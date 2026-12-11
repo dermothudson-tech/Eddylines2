@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eddyline clubs</title>
+<meta name="claude:search" content="Eddyline is a multi-club website for canoe and kayak clubs. A drop-down switches between Salmon Leap Canoe Club (black and gold) and Thomastown Paddlers Canoe Club (blue and white). Each club has a noticeboard, calendar, upcoming events, discipline pages, boat racks and membership fees, and race notices for marathon, surfski and sprint appear as upcoming events on every club that follows them.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#EEF4F2; --surface:#FFFFFF; --ink:#12262B; --muted:#546A70; --line:#D3E0DD;
+  --deep:#0A0A0A; --on-deep:#EAF6F3; --accent:#FFC72C; --on-accent:#2A2000; --stripe:#FFC72C; --warn:#FFC72C; --focus:#1B7F8C; --c-surf:var(--c-train);
+  --c-announce:var(--c-club); --c-buysell:var(--c-tip); --c-sale:var(--c-tip); --c-wanted:var(--c-gear); --c-random:var(--c-story); --c-club:#9A6B00; --c-tip:#2F7F6F; --c-story:#7A5BA6; --c-route:#1B7F8C; --c-gear:#C2571A; --c-race:#B8334A; --c-train:#3F6FB5; --c-meet:#8A7A00;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1A1E; --surface:#12262B; --ink:#E6F1EF; --muted:#9DB5B3; --line:#23404A;
+    --deep:#0A0A0A; --on-deep:#EAF6F3; --focus:#5CC5D3;
+    --c-club:#FFC72C; --c-tip:#5CC2AC; --c-story:#B79BE0; --c-route:#5CC5D3; --c-gear:#F09A62; --c-race:#F07A90; --c-train:#8DB4F0; --c-meet:#E3CC3C;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1A1E; --surface:#12262B; --ink:#E6F1EF; --muted:#9DB5B3; --line:#23404A;
+  --deep:#0A0A0A; --on-deep:#EAF6F3; --focus:#5CC5D3;
+  --c-club:#FFC72C; --c-tip:#5CC2AC; --c-story:#B79BE0; --c-route:#5CC5D3; --c-gear:#F09A62; --c-race:#F07A90; --c-train:#8DB4F0; --c-meet:#E3CC3C;
+}
+:root[data-club="thomastown"]{--bg:#EEF4FC;--surface:#FFFFFF;--ink:#10223F;--muted:#51647F;--line:#D2DDEE;--deep:#0B3D91;--on-deep:#FFFFFF;--accent:#1A63C8;--on-accent:#FFFFFF;--stripe:#FFFFFF;--warn:#F2A33A;--focus:#1A63C8;--c-club:#0B3D91;--c-surf:#7A5BA6;}
+@media (prefers-color-scheme: dark){:root[data-club="thomastown"]:not([data-theme="light"]){--bg:#08142B;--surface:#0F2347;--ink:#E8EFFC;--muted:#9FB3D6;--line:#213B68;--deep:#0B3D91;--on-deep:#FFFFFF;--focus:#8DB8FF;--accent:#2A74E0;--c-club:#8DB8FF;--c-surf:#B79BE0;}}
+:root[data-club="thomastown"][data-theme="dark"]{--bg:#08142B;--surface:#0F2347;--ink:#E8EFFC;--muted:#9FB3D6;--line:#213B68;--deep:#0B3D91;--on-deep:#FFFFFF;--focus:#8DB8FF;--accent:#2A74E0;--c-club:#8DB8FF;--c-surf:#B79BE0;}
+:root[data-club="celbridge"]{--bg:#E8F5EC;--surface:#FFFFFF;--ink:#0F2A1A;--muted:#4C6B58;--line:#CFE5D6;--deep:#0F7A3D;--on-deep:#FFFFFF;--accent:#0F7A3D;--on-accent:#FFFFFF;--stripe:#FFFFFF;--warn:#F2A33A;--focus:#0F7A3D;--c-club:#0F7A3D;}
+@media (prefers-color-scheme: dark){:root[data-club="celbridge"]:not([data-theme="light"]){--bg:#0A1F14;--surface:#112B1C;--ink:#E6F4EA;--muted:#9CC3A8;--line:#1F4A31;--deep:#0F7A3D;--on-deep:#FFFFFF;--accent:#1E9A50;--on-accent:#FFFFFF;--focus:#6FD39A;--c-club:#6FD39A;}}
+:root[data-club="celbridge"][data-theme="dark"]{--bg:#0A1F14;--surface:#112B1C;--ink:#E6F4EA;--muted:#9CC3A8;--line:#1F4A31;--deep:#0F7A3D;--on-deep:#FFFFFF;--accent:#1E9A50;--on-accent:#FFFFFF;--focus:#6FD39A;--c-club:#6FD39A;}
+:root[data-club="wild-water"]{--bg:#E4F3F8;--surface:#FFFFFF;--ink:#0A2A36;--muted:#4A6B79;--line:#C9E3EC;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#0A7C9C;--on-accent:#FFFFFF;--stripe:#FB923C;--warn:#FFC72C;--focus:#0A7C9C;--c-club:#475569;}
+@media (prefers-color-scheme: dark){:root[data-club="wild-water"]:not([data-theme="light"]){--bg:#071E28;--surface:#0E2E3B;--ink:#E3F3F8;--muted:#98BFCC;--line:#1B4A5C;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#1096BC;--on-accent:#FFFFFF;--focus:#6CCBE8;--c-club:#94A3B8;}}
+:root[data-club="wild-water"][data-theme="dark"]{--bg:#071E28;--surface:#0E2E3B;--ink:#E3F3F8;--muted:#98BFCC;--line:#1B4A5C;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#1096BC;--on-accent:#FFFFFF;--focus:#6CCBE8;--c-club:#94A3B8;}
+:root[data-club="marathon"]{--deep:#0E5560;--on-deep:#FFFFFF;--accent:#0F7C8C;--on-accent:#FFFFFF;--stripe:#8EDCE6;--focus:#0F7C8C}
+:root[data-club="surfski"]{--deep:#4B2F7C;--on-deep:#FFFFFF;--accent:#6B46B5;--on-accent:#FFFFFF;--stripe:#CDB8F5;--focus:#6B46B5}
+:root[data-club="sprint"]{--deep:#8A1F33;--on-deep:#FFFFFF;--accent:#B8334A;--on-accent:#FFFFFF;--stripe:#F5B8C4;--focus:#B8334A}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",sans-serif;margin:0;line-height:1.15}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.hero{background:var(--deep);color:var(--on-deep);padding:28px 16px 22px}
+.wrap{max-width:720px;margin:0 auto}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand h1{font-size:1.5rem;font-weight:800}
+.brand button{background:transparent;border:1px solid #ffffff55;color:var(--on-deep);border-radius:8px;padding:6px 10px;cursor:pointer}
+.hero p{margin:14px 0 0;font-family:"Bricolage Grotesque",sans-serif;font-size:1.7rem;font-weight:700;line-height:1.2;max-width:22ch}
+.hero small{display:block;margin-top:8px;opacity:.85}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--line);z-index:5;padding:10px 16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:500}
+.chip[aria-pressed="true"]{background:var(--deep);color:var(--on-deep);border-color:var(--deep)}
+.search{width:100%;margin-top:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+main{padding:16px}
+.composer,.post{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.composer summary{cursor:pointer;font-weight:700;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
+.composer .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.composer input,.composer select,.composer textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:8px}
+.composer .row>*{flex:1 1 140px}
+.btn{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;margin-top:10px}
+.post{border-left:6px solid var(--cat)}
+.meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:.88rem;flex-wrap:wrap}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--cat);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem}
+.tag{color:var(--cat);font-weight:700}
+.post h2{font-size:1.2rem;margin:8px 0 4px}
+.post p{margin:0 0 8px;max-width:68ch}
+.facts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.fact{border:1px solid var(--cat);color:var(--cat);border-radius:6px;padding:2px 8px;font-size:.85rem;font-weight:700}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.act{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}
+.act[aria-pressed="true"]{border-color:var(--cat);color:var(--cat);font-weight:700}
+.comments{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.comment{font-size:.93rem;margin:6px 0}
+.comment b{font-weight:700}
+.cform{display:flex;gap:6px;margin-top:8px}
+.cform input{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.hero{position:relative;overflow:hidden;padding-bottom:60px}
+.hero .waves{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:44px;display:block}
+.hero .kayak{position:absolute;right:16px;bottom:52px;width:104px}
+.stats{display:flex;gap:22px;margin-top:18px}
+.stats div{font-size:.85rem;opacity:.9}
+.stats b{display:block;font-family:"Bricolage Grotesque",sans-serif;font-size:1.45rem;color:var(--stripe)}
+.post{border-radius:16px;box-shadow:0 1px 2px rgba(10,40,50,.07),0 8px 20px rgba(10,40,50,.06)}
+.band{height:64px;margin:-14px -14px 12px;background:color-mix(in srgb,var(--cat) 14%,var(--surface))}
+.band svg{display:block;width:100%;height:100%}
+.composer{border-radius:16px;border-style:dashed}
+.composer summary{color:var(--muted);font-weight:500}
+.avatar{font-size:.85rem}
+.when{margin-left:auto}
+.scene{height:130px;margin:-14px -14px 12px}
+.scene svg{display:block;width:100%;height:100%}
+.scene:has(.ph){height:230px}
+.ph{display:block;width:100%;height:100%;object-fit:cover}
+#note:empty,#cnote:empty{display:none}
+.nextev{display:block;width:100%;margin:0 0 12px;text-align:left;background:var(--accent);color:var(--on-accent);border:0;border-radius:12px;padding:10px 14px;cursor:pointer;max-width:100%}
+.nextev span{font-size:.9rem}
+.nextev[hidden]{display:none}
+.evbtn{display:block;width:100%;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit}
+.evbtn b{display:block}
+.evfoot{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+.lnk{background:none;border:0;padding:0 2px;min-height:44px;margin:-14px 0;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer}
+.lnk.strong{color:var(--ink);font-weight:700}
+.lnk .ub{text-decoration:none}
+.evdet{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
+.evdet p{margin:0 0 8px}
+.ad{padding:0;overflow:hidden}
+.adbtn{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;padding:10px;cursor:pointer;color:inherit;align-items:stretch}
+.adth{flex:none;width:96px;height:96px;border-radius:10px;overflow:hidden;background:var(--bg);display:grid;place-items:center;color:var(--muted);font-size:.78rem}
+.adth img{width:100%;height:100%;object-fit:cover;display:block}
+.adtx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.adtx b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
+.price{display:inline-block;align-self:flex-start;font-weight:800;color:var(--cat);border:1px solid var(--cat);border-radius:6px;padding:1px 8px;margin:2px 0}
+.adrow{display:flex;flex-wrap:wrap;align-items:center}
+.tkc{display:inline-block;font-size:.78rem;font-weight:700;border-radius:6px;padding:2px 8px;background:var(--bg);border:1px solid var(--line);color:var(--ink);margin:2px 6px 2px 0}
+.ticks{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0}
+.ticks label{display:flex;align-items:center;gap:6px;min-height:36px}
+.composer .ticks input{width:auto;margin:0;padding:0}
+.adtx .more{font-size:.78rem;color:var(--muted);margin-top:auto}
+.pe{display:block;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:6px 0}
+.linkcard{display:block;text-decoration:none;color:inherit;border:1px solid var(--line);border-left:5px solid var(--cat);border-radius:10px;background:var(--bg);padding:10px 12px;margin:8px 0}
+.linkcard b{display:block}
+.linkcard span{display:block;font-size:.85rem;color:var(--muted);overflow-wrap:anywhere}
+.linkcard em{font-style:normal;font-weight:700;font-size:.85rem;color:var(--cat)}
+.evdet .meta{margin-bottom:4px}
+.nimg{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:10px;border:1px solid var(--line);margin:8px 0}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}
+.wd{text-align:center;font-size:.78rem;color:var(--muted)}
+.cd{min-height:46px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:3px 4px;font-size:.85rem}
+.cd.td{outline:2px solid var(--accent)}
+.bh{padding:12px 16px 0}
+.bh h2{margin:0}
+.seg{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
+.tabs .chip,.seg .chip,.thead .chip{min-height:44px;display:inline-flex;align-items:center}
+.ub{display:inline-block;background:var(--accent);color:var(--on-accent);border-radius:999px;min-width:22px;padding:1px 7px;font-size:.78rem;font-weight:800;text-align:center;margin-left:6px;line-height:1.4}
+.ub[hidden]{display:none}
+.dsc{display:inline-flex;align-items:center;min-height:44px;border:2px solid var(--accent);border-radius:999px;padding:0 16px;color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.alert .dsc{margin-top:6px}
+.crow{display:flex;gap:10px;width:100%;min-height:64px;text-align:left;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;cursor:pointer;color:inherit;font-size:1rem}
+.crow.unr{border-left-color:var(--accent)}
+.ctx{display:flex;flex-direction:column;min-width:0;flex:1}
+.cpv{font-size:.9rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ckind{font-weight:400;font-size:.8rem;color:var(--muted)}
+.cmeta{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.cmeta .ub{margin-left:0}
+.ctime{font-size:.78rem;color:var(--muted)}
+.thead{display:flex;align-items:center;gap:12px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:4;border-bottom:1px solid var(--line)}
+.ttl{display:flex;flex-direction:column;min-width:0}
+.tmsgs{display:flex;flex-direction:column;padding:8px 0}
+.cday{text-align:center;margin:14px 0 6px}
+.cday span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:.8rem;color:var(--muted)}
+.csys{align-self:center;text-align:center;font-size:.85rem;color:var(--muted);margin:6px 0}
+.cmsg{display:flex;flex-direction:column;align-items:flex-start;max-width:82%;margin:4px 0}
+.cmsg.me{align-self:flex-end;align-items:flex-end}
+.cb{padding:9px 14px;border-radius:18px 18px 18px 6px;font-size:1rem;line-height:1.4;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.cmsg.me .cb{background:var(--accent);border-color:var(--accent);color:var(--on-accent);border-radius:18px 18px 6px 18px}
+.cinfo{display:flex;gap:6px;align-items:baseline;margin:0 6px 2px;font-size:.8rem;color:var(--muted)}
+.cmsg.me .cinfo{justify-content:flex-end}
+.cinfo .cwho{margin:0;font-weight:700}
+.cinfo .ctm{margin:0;font-size:.78rem}
+.sendbtn{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer}
+.cwho{font-size:.8rem;color:var(--muted);margin:0 6px 2px}
+.ctm{font-size:.72rem;color:var(--muted);margin:2px 6px}
+.ccomp{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+.ccomp input{flex:1;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:999px;padding:0 16px;font-size:1rem;background:var(--surface);color:var(--ink)}
+.ccomp .btn{margin:0;min-height:44px;border-radius:999px;padding:0 22px}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;background:none;border:0;cursor:pointer;color:inherit;font-size:1rem;text-align:left}
+.sw .knob{width:46px;height:28px;border-radius:999px;background:var(--line);position:relative;flex:none}
+.sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked="true"] .knob{background:var(--accent)}
+.sw[aria-checked="true"] .knob::after{left:21px}
+.devsw{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50}
+body[data-view="thread"] .devsw{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+#dev-btn{min-height:44px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
+#dev-menu{position:absolute;right:0;bottom:calc(100% + 8px);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);overflow:hidden;min-width:230px}
+#dev-menu[hidden]{display:none}
+#dev-menu button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 14px;background:none;border:0;color:var(--ink);text-align:left;cursor:pointer;font-size:1rem}
+#dev-menu button[aria-checked="true"]{font-weight:800;background:var(--bg)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:12px}
+.modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:16px;padding:16px;width:100%;max-width:420px}
+.hbtns{display:flex;gap:8px;align-items:center}
+.newc{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);font-size:1.6rem;line-height:1;cursor:pointer}
+.ph3{margin:18px 0 8px;font-size:1rem}
+.segc{display:flex;margin-top:10px;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--bg)}
+.segc button{flex:1;min-height:44px;border:0;background:none;color:var(--ink);font-size:.9rem;cursor:pointer;padding:0 6px}
+.segc button[aria-checked="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+.qt{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+.qt.dim{opacity:.55}
+.qt label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+.qt input{min-height:44px;border:1px solid var(--line);border-radius:999px;padding:0 14px;font-size:1rem;background:var(--surface);color:var(--ink)}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.fbar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.cptext{white-space:pre-wrap;overflow-wrap:anywhere}
+button.cd{text-align:left;cursor:pointer;color:inherit;font:inherit;font-size:.85rem}
+.cd.sel{background:var(--deep);color:var(--on-deep);border-color:var(--deep)}
+.cd.has{background:var(--bg);font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:2px 2px 0 0}
+.alert{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.club{display:flex;align-items:center;gap:12px;min-width:0}
+.cimg{width:64px;height:64px;border-radius:12px;object-fit:cover;border:2px solid var(--stripe);flex:none}
+.cbtn{margin-top:10px;background:transparent;color:var(--on-deep);border-color:#ffffff66}
+.hero{background:var(--deep) linear-gradient(to top,transparent 0 44px,var(--stripe) 44px 52px,var(--deep) 52px)}
+.clubsel{display:inline-flex;gap:8px;align-items:center;margin-top:12px;font-size:.9rem}
+.hero{overflow:visible}
+.dd{position:relative}
+#cs-btn{display:flex;align-items:center;gap:10px;background:var(--on-deep);color:var(--deep);border:0;border-radius:8px;padding:6px 12px;font-weight:700;cursor:pointer;min-height:36px;text-align:left}
+.ddlist{position:absolute;left:0;top:calc(100% + 6px);width:min(300px,calc(100vw - 32px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);overflow:hidden;z-index:20}
+.ddlist[hidden]{display:none}
+.ddh{padding:7px 14px;font-weight:800;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:#fff}
+.ddi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:11px 14px;cursor:pointer;color:inherit;font-weight:500}
+.ddi i{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.3)}
+#cs-btn{background:none;color:inherit;border-radius:0;padding:0;font:inherit;font-weight:800;gap:8px;min-height:44px}
+.ddi[aria-selected="true"]{font-weight:800;background:var(--bg)}
+.tabs{display:flex;gap:8px;padding:14px 16px 4px;overflow-x:auto}
+#cnote{padding:4px 16px}
+section h2{margin:4px 0 8px}
+section h3{margin:18px 0 6px;font-size:1.05rem}
+.rackgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+.rk{min-height:64px;border-radius:10px;border:1px dashed var(--muted);background:var(--surface);cursor:pointer;padding:6px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.rk b{font-family:"Bricolage Grotesque",sans-serif;font-size:1.1rem}
+.rk span{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk.taken{background:var(--deep);color:var(--on-deep);border:1px solid var(--deep)}
+.rk.soon{background:var(--warn);color:#2A1A00;border-color:var(--warn)}
+.rk.over{background:#B8334A;color:#fff;border-color:#B8334A}
+.rk[aria-pressed="true"]{outline:3px solid var(--focus);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.panel input,.panel select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin:4px 6px 4px 0;max-width:100%}
+.rowline{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.st{border:1px solid currentColor;border-radius:6px;padding:2px 8px;font-weight:700;font-size:.82rem}
+.st.paid{color:var(--c-tip)}.st.soon{color:var(--c-gear)}.st.over{color:var(--c-race)}
+#note{margin-bottom:10px}
+
+.search{min-height:44px;font-size:1rem;box-shadow:0 1px 2px rgba(10,40,50,.08)}
+.composer{padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 1px 2px rgba(10,40,50,.08)}
+.composer[open]{padding-bottom:12px}
+.composer summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:44px;margin:0 -12px;padding:0 12px;color:var(--muted);font-weight:400;font-family:inherit;font-size:1rem;cursor:pointer}
+.composer summary::-webkit-details-marker{display:none}
+.composer summary::marker{content:""}
+.composer summary::before{content:"+";font-size:1.4rem;line-height:1;font-weight:300;color:var(--muted)}
+.adfoot{padding:0 12px}
+.ad .adbtn{padding-bottom:0}
+.pvbox{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;min-height:44px;border:0;border-radius:10px;background:var(--bg);color:var(--muted);font-style:italic;font-size:.92rem;cursor:pointer}
+.pvbox b{font-weight:600;font-style:normal;color:var(--ink)}
+.hero.hp{background:linear-gradient(to top,transparent 0 44px,var(--stripe) 44px 52px,transparent 52px),linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--hp) center/cover no-repeat,var(--deep)}
+.hero.hp .kayak{display:none}
+.crow .ctx b{font-weight:500}
+.crow.unr .ctx b{font-weight:800}
+.snd{font-weight:400}
+.crow.unr .snd{font-weight:800}
+.crow.unr .cpv{color:var(--ink);font-weight:400}
+.crow.unr .ctime{font-weight:800;color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="brand"><div class="club"><img id="club-img" class="cimg" alt="" hidden><div class="dd"><h1><button id="cs-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a club or discipline"><span id="cs-cur">Salmon Leap Canoe Club</span><span aria-hidden="true">&#9662;</span></button></h1><div id="cs-list" class="ddlist" role="listbox" aria-label="Clubs and disciplines" hidden></div></div></div></div>
+  <button id="club-btn" type="button" class="act cbtn" hidden>Add clubhouse photo</button><input id="club-file" type="file" accept="image/*" hidden aria-label="Choose a clubhouse photo">
+  <svg class="kayak" viewBox="0 0 120 44" aria-hidden="true"><path d="M4 28 Q60 40 116 28 Q60 18 4 28Z" style="fill:var(--stripe)"/><ellipse cx="60" cy="26" rx="12" ry="4" style="fill:var(--deep)"/><path d="M28 8 L92 40" stroke="#EAF6F3" stroke-width="3" stroke-linecap="round"/><ellipse cx="26" cy="7" rx="7" ry="3" transform="rotate(35 26 7)" fill="#EAF6F3"/><ellipse cx="94" cy="41" rx="7" ry="3" transform="rotate(35 94 41)" fill="#EAF6F3"/></svg>
+  <svg class="waves" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C50 0 100 44 150 22 S250 0 300 22 S370 40 400 20 V44 H0Z" fill="var(--bg)"/></svg>
+</div></header>
+
+<nav class="wrap tabs" id="tabs" aria-label="Club sections"><button class="chip" type="button" data-v="board" aria-pressed="true">Noticeboard</button><button class="chip" id="tab-chat" type="button" data-v="chat" aria-pressed="false">Chat 💬<span class="ub" id="chat-ub" hidden></span></button><button class="chip" type="button" data-v="cal" aria-pressed="false">Calendar</button><button class="chip" type="button" data-v="corner" aria-pressed="false">Members corner</button></nav>
+<div class="wrap meta" id="cnote" role="status"></div>
+<div class="wrap bh" id="board-h"><h2>Noticeboard</h2></div>
+<div class="bar" id="bar"><div class="wrap">
+  <div class="chips" id="chips" role="group" aria-label="Filter by topic"></div>
+  <input class="search" id="q" type="search" placeholder="Search posts, rivers, gear" aria-label="Search posts">
+</div></div>
+
+<main><div class="wrap"><section id="v-board">
+  <details class="composer" id="composer">
+    <summary>Create a post</summary>
+    <div class="row">
+      <select id="f-cat" aria-label="Topic"></select>
+      <input id="f-name" placeholder="Your name" aria-label="Your name" maxlength="30">
+    </div>
+    <input id="f-title" placeholder="Title" aria-label="Title" maxlength="90">
+    <textarea id="f-body" rows="3" placeholder="What do you want to share?" aria-label="Post text"></textarea>
+    <div class="row" id="f-extra"></div>
+    <div class="row" style="align-items:center"><input id="f-photo" type="file" accept="image/*" hidden aria-label="Choose a photo"><button class="act" type="button" id="f-photobtn" hidden>Add a photo</button><span class="meta" id="f-photoname"></span></div>
+    <button class="btn" id="f-post" type="button">Publish post</button>
+  </details>
+  <div id="soon"></div>
+  <div id="note" class="meta" role="status"></div>
+  <div id="feed"></div>
+</section><section id="v-cal" hidden></section><section id="v-corner" hidden></section><section id="v-chat" hidden></section><section id="v-thread" hidden></section><section id="v-chatprefs" hidden></section><section id="v-disc" hidden></section><section id="v-racks" hidden></section><section id="v-members" hidden></section></div></main>
+
+<div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Dermot Hudson</button><div id="dev-menu" role="menu" hidden></div></div>
+<div id="modal" class="modal" hidden></div>
+<script>
+(function(){
+var CATS=[{id:"buysell",name:"Buy / Sell"},{id:"random",name:"Random"},{id:"announce",name:"Committee Notices",short:"Committee Notice"}];
+var OLDCATS=[{id:"sale",name:"Buy / Sell"},{id:"wanted",name:"Buy / Sell"},{id:"tip",name:"Tips"},{id:"story",name:"Stories"},{id:"route",name:"River routes"},{id:"gear",name:"Gear feedback"},{id:"race",name:"Races"},{id:"train",name:"Training"},{id:"meet",name:"Meet-ups"}];
+var posts=[
+ {id:10,cat:"tip",user:"Aoife Nolan",title:"Paddling the tidal Liffey through Dublin",body:"Below Islandbridge the river is tidal and busy. Check tide times, keep clear of boats and paddle with company. An evening trip under the Ha’penny Bridge at slack water is a great way to see the city.",facts:["Tidal","Check tide times"],art:"hapenny",likes:34,comments:[{u:"Joe",t:"Did this at dusk last summer. Unbeatable."}]},
+ {id:9,cat:"route",user:"Conor Byrne",title:"Lucan to Islandbridge: the quiet stretch near the city",body:"Tree-lined banks, herons and a few weirs. Look at each weir from the bank first and portage if you are unsure. Check the river level before you go.",facts:["Grade I to II","Check river level"],art:"weir",likes:27,comments:[]},
+ {id:8,cat:"race",user:"Liffey Descent crew",title:"Training for the Liffey Descent",body:"The Liffey Descent is a long river marathon from Straffan down to Islandbridge, with several weirs on the way. Build up steady 15 to 20 km paddles and practise quick portages.",facts:["Straffan to Islandbridge","Weirs"],art:"dusk",likes:19,comments:[]},
+ {id:1,cat:"route",user:"Mara Quinn",title:"Upper Tay: Aberfeldy to Grandtully",body:"Friendly Grade II with one proper rapid at Grandtully. Water is clearest after a dry week. Park at the lower car park and arrange a shuttle with a friend.",facts:["Grade II","14 km","3 hours"],likes:23,comments:[{u:"Joe",t:"Did this last month, the rapid at the end was great fun."}]},
+ {id:2,cat:"tip",user:"Dev Patel",title:"Stop fighting the eddy: lean downstream",body:"Most new paddlers capsize on eddy turns because they lean upstream. Edge the boat into the turn, lean toward the downstream side and keep your paddle on the water for a brace.",facts:[],likes:41,comments:[]},
+ {id:3,cat:"gear",user:"Sofia Lindgren",title:"Six months with the Werner Shuna paddle",body:"Light and quiet in the water. The adjustable ferrule is handy but loosened twice, so I now check it before launch. Would buy again for touring, not for racing.",facts:["4 out of 5"],likes:15,comments:[{u:"Ken",t:"Same experience with the ferrule, a drop of thread lock fixed it."}]},
+ {id:4,cat:"meet",user:"Riverside Paddlers",title:"Sunday morning social paddle",body:"Easy flatwater loop, all abilities welcome. Tea and cake afterwards. Bring a buoyancy aid and a dry bag.",facts:["Sun, 9:30","Flatwater","Free"],rsvp:12,likes:9,comments:[]},
+ {id:5,cat:"train",user:"Coach Adaeze",title:"A simple 6-week 10 km race build",body:"Two technique sessions, one interval session and one long steady paddle each week. Add a short core workout on rest days. Keep one full day off.",facts:["6 weeks","4 sessions/week"],likes:30,comments:[]},
+ {id:6,cat:"race",user:"Tom Ferris",title:"Winter series results and what I learned",body:"Finished 14th out of 60 in a cold, windy final. Biggest lesson: warm up properly, my start cost me three places.",facts:["Race report"],likes:12,comments:[]},
+ {id:7,cat:"story",user:"Hannah Oyelaran",title:"My first night paddle under a full moon",body:"We launched at dusk and glided in silence for an hour. Wear a head torch and tell someone your plan. It was the calmest I have ever felt on the water.",facts:[],likes:57,comments:[{u:"Mara",t:"Beautiful. Adding this to my list for spring."}]}
+];
+var nextId=11, filter="all", query="", liked={}, rsvped={}, open={};
+var $=function(s){return document.querySelector(s)};
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+var editPost=null, openAd={}, delPend=null;
+function isAd(p){return p.cat==="buysell"||p.cat==="sale"||p.cat==="wanted"}
+function adTypes(p){return (p.types&&p.types.length)?p.types:(p.cat==="wanted"?["Wanted"]:p.cat==="sale"?["Sell"]:[])}
+function tagChips(p){return adTypes(p).map(function(t){return '<span class="tkc">'+esc(t)+'</span>'}).join("")}
+function ownAd(p){return !!((p.by&&p.by===uid)||p.user===DEVU.name)}
+function adCard(p){
+ var th=p.photo?'<img src="/_blob/'+esc(p.photo)+'" alt="">':'<span>No photo</span>';
+ return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><button class="adbtn" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><span class="adth">'+th+'</span><span class="adtx"><b>'+esc(p.title)+(ownAd(p)?ubadge(tidFor(p)):'')+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></span></button><div class="evfoot adfoot"><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+ubadge(tidFor(p))+'</button>')+'</div></article>';
+}
+function escA(s){return esc(s).replace(/"/g,"&quot;")}
+function canEditPost(p){return live&&!p.mock&&(isAdmin||(p.by&&p.by===uid))}
+function editForm(p){return '<input class="pe pe-t" aria-label="Title" maxlength="90" value="'+escA(p.title)+'">'+(isAd(p)?'<input class="pe pe-p" aria-label="Price" placeholder="Price, e.g. \u20ac150" maxlength="30" value="'+escA(p.price||"")+'"><div class="ticks">'+["Buy","Sell"].map(function(t){return '<label><input class="tk" type="checkbox" value="'+t+'"'+(adTypes(p).indexOf(t)>-1?' checked':'')+'> '+t+'</label>'}).join("")+'</div>':'')+'<textarea class="pe pe-b" aria-label="Post text" rows="4">'+esc(p.body)+'</textarea>'+(AS?'<label class="meta" style="display:block">'+(p.photo?'Replace the photo':'Add a photo')+'</label><input class="pe-f" type="file" accept="image/*" aria-label="Photo">':'')+'<div class="actions"><button class="btn" type="button" data-a="psave">Save changes</button><button class="act" type="button" data-a="pcancel">Cancel</button></div>'}
+function cat(id){return CATS.concat(OLDCATS).filter(function(c){return c.id===id})[0]||{id:id,name:"Post"}}
+function cssVar(id){return "var(--c-"+id+")"}
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+function scene(x){return '<div class="scene" aria-hidden="true"><svg viewBox="0 0 400 130" preserveAspectRatio="xMidYMid slice">'+x+'</svg></div>'}
+var KAYAK='<path d="M70 112 Q90 119 110 112 Q90 107 70 112Z" fill="#F2B705"/>';
+var ART={
+ hapenny:scene(`<rect width="400" height="130" fill="#BFD9E3"/><circle cx="330" cy="28" r="16" fill="#F6E3A1"/><rect x="0" y="58" width="84" height="36" fill="#8C6B5C"/><rect x="14" y="46" width="24" height="12" fill="#A57F6D"/><rect x="316" y="54" width="84" height="40" fill="#7B8A93"/><rect x="340" y="40" width="26" height="14" fill="#93A1A8"/><rect y="92" width="400" height="38" fill="#2B6A78"/><path d="M118 70 Q200 48 282 70" fill="none" stroke="#20312F" stroke-width="4"/><path d="M118 62 Q200 40 282 62" fill="none" stroke="#20312F" stroke-width="2"/><path d="M128 92 Q200 54 272 92" fill="none" stroke="#20312F" stroke-width="6"/><path d="M128 92 Q200 130 272 92" fill="none" stroke="#20312F" stroke-width="6" opacity=".35"/><circle cx="160" cy="52" r="3" fill="#F2B705"/><circle cx="200" cy="47" r="3" fill="#F2B705"/><circle cx="240" cy="52" r="3" fill="#F2B705"/><path d="M30 104h60M310 110h70M150 120h90" stroke="#fff" stroke-width="2" opacity=".4"/>`+KAYAK),
+ weir:scene(`<rect width="400" height="130" fill="#C8E2D8"/><path d="M0 78 Q80 50 160 74 T400 66 V100 H0Z" fill="#5E9A6B"/><circle cx="40" cy="70" r="18" fill="#2F6B4A"/><circle cx="350" cy="58" r="22" fill="#2F6B4A"/><circle cx="320" cy="68" r="14" fill="#3C7F58"/><rect y="96" width="400" height="34" fill="#3E8A8C"/><path d="M150 96h120" stroke="#fff" stroke-width="6"/><path d="M160 104h100M170 112h80" stroke="#fff" stroke-width="3" opacity=".7"/>`+KAYAK),
+ dusk:scene(`<rect width="400" height="130" fill="#F0C9A0"/><circle cx="90" cy="60" r="20" fill="#F7E0B8"/><path d="M0 92V66h40v-12h30v16h40V50h26v22h50V60h40v32Z" fill="#2E3E4B"/><path d="M300 18l3 74h-6Z" fill="#2E3E4B"/><path d="M330 92V64h30V52h40v40Z" fill="#2E3E4B"/><rect y="92" width="400" height="38" fill="#2C5666"/><path d="M20 100h70M200 108h110M120 120h80" stroke="#F0C9A0" stroke-width="2" opacity=".45"/>`+KAYAK)
+};
+
+function renderChips(){
+  var sn=$("#soon");if(sn)sn.hidden=(filter!=="all");
+  var all=[{id:"all",name:"All"}].concat(CATS);
+  $("#chips").innerHTML=all.map(function(c){
+    return '<button class="chip" type="button" data-f="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+c.name+'</button>';
+  }).join("");
+}
+function renderFeed(){
+  var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
+  var q=query.toLowerCase();
+  var list=posts.concat(mockAds(),mockPosts()).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(p){
+    if(filter!=="all"&&p.cat!==filter&&!(filter==="buysell"&&(p.cat==="sale"||p.cat==="wanted")))return false;
+    return !q||(p.title+" "+p.body+" "+p.user).toLowerCase().indexOf(q)>-1;
+  });
+  if(!list.length){$("#feed").innerHTML='<div class="empty">No posts match yet. Be the first to share one.</div>';return}
+  $("#feed").innerHTML=list.map(function(p){
+    if(isAd(p)&&!openAd[p.id])return adCard(p);
+    var c=cat(p.cat), isLiked=!!liked[p.id];
+    var h='<article class="post" style="--cat:'+(p.col||cssVar(p.cat))+'" data-id="'+p.id+'">';
+    if(p.photo)h+='<div class="scene"><img class="ph" src="/_blob/'+esc(p.photo)+'" alt="Photo shared by '+esc(p.user)+'"></div>';else if(p.art)h+=ART[p.art];else if(p.cat==="route"||p.cat==="meet")h+='<div class="band" aria-hidden="true"><svg viewBox="0 0 400 64" preserveAspectRatio="none"><path d="M0 44 C60 8 110 62 180 34 S300 6 400 38" fill="none" stroke="var(--cat)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"'+(p.cat==="meet"?' stroke-dasharray="2 10"':'')+'/></svg></div>';
+    h+='<div class="meta"><span class="avatar" aria-hidden="true" style="background:hsl('+hue(p.user)+' 45% 36%)">'+esc(p.user.charAt(0).toUpperCase())+'</span><span>'+esc(p.user)+'</span><span class="tag">'+esc(c.short||c.name)+'</span><span class="when">'+(p.when||(["3h","6h","1d","2d","3d","5d","1w"][p.id%7]+" ago"))+'</span></div>';
+    h+=(editPost===String(p.id))?editForm(p):'<h2>'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+'<p>'+esc(p.body)+'</p>';if(p.nf)h+=nfHtml(p.nf);h+=linkCard(p.body);h+=previewBox(p);
+    if(p.facts&&p.facts.length)h+='<div class="facts">'+p.facts.map(function(f){return '<span class="fact">'+esc(f)+'</span>'}).join("")+'</div>';
+    h+='<div class="actions">';
+    h+='<button class="act" type="button" data-a="like" aria-pressed="'+isLiked+'">'+(isLiked?"♥ Liked":"♡ Like")+' · '+(p.likes+(isLiked?1:0))+'</button>';
+    if(p.cat==="meet")h+='<button class="act" type="button" data-a="rsvp" aria-pressed="'+!!rsvped[p.id]+'">'+(rsvped[p.id]?"You’re going":"I’m in")+' · '+((p.rsvp||0)+(rsvped[p.id]?1:0))+' going</button>';
+    if(isAd(p)){if(!ownAd(p))h+='<button class="act dsc" type="button" data-a="discuss">'+(adTypes(p).indexOf("Sell")>-1?'Message Seller 💬':'Message Poster 💬')+ubadge(tidFor(p))+'</button>'}
+    else h+='<button class="act dsc" type="button" data-a="discuss">Discuss 💬'+tcountS(tidFor(p))+ubadge(tidFor(p))+'</button>';
+    if(isAd(p))h+='<button class="act" type="button" data-a="adclose">Close</button>';
+    if(canEditPost(p)){h+='<button class="act" type="button" data-a="pedit">Edit</button>';h+='<button class="act" type="button" data-a="pdel">'+(delPend===String(p.id)?'Tap again to delete':'Delete')+'</button>'}
+    h+='</div>';
+    if(open[p.id]){
+      h+='<div class="comments">'+(p.comments.length?p.comments.map(function(c){return '<div class="comment"><b>'+esc(c.u)+'</b> '+esc(c.t)+'</div>'}).join(""):'<div class="comment" style="color:var(--muted)">No comments yet. Add the first one.</div>');
+      h+='<div class="cform"><input aria-label="Add a comment" placeholder="Add a comment" maxlength="300"><button class="act" type="button" data-a="send">Post</button></div></div>';
+    }
+    return h+'</article>';
+  }).join("");
+}
+function renderExtra(){
+  var c=$("#f-cat").value, x=$("#f-extra");
+  if(c==="buysell")x.innerHTML='<input id="x1" placeholder="Price, e.g. \u20ac150" aria-label="Price" maxlength="30"><div class="ticks" style="flex:1 1 100%"><label><input class="tk" type="checkbox" value="Buy"> Buy</label><label><input class="tk" type="checkbox" value="Sell"> Sell</label></div>';
+  else if(c==="route")x.innerHTML='<input id="x1" placeholder="River or section" aria-label="River or section"><select id="x2" aria-label="Grade"><option>Flatwater</option><option>Grade I</option><option>Grade II</option><option>Grade III</option><option>Grade IV</option></select><input id="x3" placeholder="Distance (km)" aria-label="Distance in kilometres" inputmode="decimal">';
+  else if(c==="meet")x.innerHTML='<input id="x1" placeholder="Date and time" aria-label="Date and time"><input id="x2" placeholder="Meeting point" aria-label="Meeting point">';
+  else if(c==="gear")x.innerHTML='<input id="x1" placeholder="Product name" aria-label="Product name"><select id="x2" aria-label="Rating"><option>5 out of 5</option><option>4 out of 5</option><option>3 out of 5</option><option>2 out of 5</option><option>1 out of 5</option></select>';
+  else x.innerHTML="";
+}
+function init(){
+  buildCatSelect();
+  $("#f-cat").addEventListener("change",renderExtra);
+  renderChips();renderExtra();renderFeed();
+}
+$("#chips").addEventListener("click",function(e){
+  var b=e.target.closest("[data-f]");if(!b)return;
+  filter=b.getAttribute("data-f");renderChips();renderFeed();
+});
+$("#q").addEventListener("input",function(e){query=e.target.value;renderFeed()});
+$("#feed").addEventListener("click",function(e){
+  var b=e.target.closest("[data-a]");if(!b)return;
+  var art=b.closest(".post"), id=art.getAttribute("data-id");
+  var p=posts.concat(mockAds(),mockPosts()).filter(function(x){return String(x.id)===id})[0], a=b.getAttribute("data-a");
+  if(a==="like"){if(live&&!(p&&p.mock)){toggle(p&&p.shared?"adlikes":"likes",id);return}liked[id]=!liked[id]}
+  if(a==="rsvp"){if(live){toggle("rsvps",id);return}rsvped[id]=!rsvped[id]}
+  if(a==="discuss"){if(p.shared&&isAd(p))openThreadFor(tidFor(p),p.user,"dm","","Re: "+p.title);else openThreadFor(tidFor(p),p.title,"post",p.shared?"":CL.id,"");return}
+  if(a!=="pdel")delPend=null;
+  if(a==="pdel"){if(delPend!==id){delPend=id;renderFeed();return}delPend=null;if(live)DB.doc((p&&p.shared?"ads":col("posts"))+"/"+id).delete().catch(function(){note("Couldn\u2019t delete. You may need Contributor access.")});return}
+  if(a==="adopen"){openAd[id]=true;renderFeed();return}
+  if(a==="adclose"){delete openAd[id];renderFeed();return}
+  if(a==="pedit"){editPost=id;openAd[id]=true;renderFeed();return}
+  if(a==="pcancel"){editPost=null;renderFeed();return}
+  if(a==="psave"){var t2=art.querySelector(".pe-t").value.trim(),b2=art.querySelector(".pe-b").value.trim();if(!t2||!b2)return;var f2=art.querySelector(".pe-f"),fl=f2&&f2.files[0],pr=art.querySelector(".pe-p"),pv=pr?pr.value.trim():null,tkb=art.querySelectorAll(".tk"),tv=tkb.length?Array.prototype.filter.call(tkb,function(x){return x.checked}).map(function(x){return x.value}):null;if(tv&&!tv.length){note("Tick at least one: Buy or Sell.");return}editPost=null;
+  var done=function(d){if(pv!==null)d.price=pv;if(tv)d.types=tv;if(live)DB.doc((p&&p.shared?"ads":col("posts"))+"/"+id).update(d).catch(function(){note("Couldn\u2019t save your changes.")});renderFeed()};
+  if(fl&&AS){note("Uploading\u2026");resize(fl).then(function(b){return AS.upload(b)}).then(function(r){note("");done({title:t2,body:b2,photo:r.id})}).catch(function(){note("Couldn\u2019t upload the photo, so nothing was changed.");editPost=id;renderFeed()})}else done({title:t2,body:b2});return}
+  if(a==="cmt")open[id]=!open[id];
+  if(a==="send"){
+    var inp=art.querySelector(".cform input"), t=inp.value.trim();
+    if(!t){inp.focus();return}
+    if(live&&!(p&&p.mock)){addComment(id,t,p&&p.shared);return}p.comments.push({u:"You",t:t});
+  }
+  renderFeed();
+  if(a==="cmt"||a==="send"){var n=document.querySelector('.post[data-id="'+id+'"] .cform input');if(n&&a==="send")n.focus()}
+});
+$("#f-post").addEventListener("click",function(){
+  var title=$("#f-title").value.trim(), body=$("#f-body").value.trim();
+  if(!title||!body){(title?$("#f-body"):$("#f-title")).focus();return}
+  var c=$("#f-cat").value, facts=[], v=function(i){var el=$(i);return el?el.value.trim():""};
+  if(c==="route"){if(v("#x1"))facts.push(v("#x1"));facts.push(v("#x2"));if(v("#x3"))facts.push(v("#x3")+" km")}
+  if(c==="meet"){if(v("#x1"))facts.push(v("#x1"));if(v("#x2"))facts.push(v("#x2"))}
+  if(c==="gear"){if(v("#x1"))facts.push(v("#x1"));facts.push(v("#x2"))}
+  var tk=Array.prototype.map.call(document.querySelectorAll("#f-extra .tk:checked"),function(x){return x.value});
+  if(c==="buysell"&&!tk.length){note("Tick at least one: Buy or Sell.");return}
+  if(live){publishLive(c,title,body,facts,c==="buysell"?v("#x1"):"",tk);return}
+  posts.unshift({id:nextId++,ts:Date.now(),when:"Just now",cat:c,user:$("#f-name").value.trim()||"You",title:title,body:body,facts:facts,likes:0,comments:[],rsvp:0});
+  $("#f-title").value="";$("#f-body").value="";
+  filter="all";query="";$("#q").value="";
+  $("#composer").open=false;renderChips();renderFeed();window.scrollTo({top:0});
+});
+try{localStorage.removeItem("eddyline-theme")}catch(e){}
+document.documentElement.removeAttribute("data-theme");
+var live=false, uid=null, names={}, DB=null, USR=null, AS=null, fileBlob=null, S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};
+var CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
+function col(n){return CL.prefix+n}
+function seaBanner(){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice"><rect width="400" height="200" fill="#9ED8E8"/><circle cx="320" cy="50" r="26" fill="#FFE9A8"/><path d="M0 120Q50 100 100 120T200 120T300 120T400 120V200H0Z" fill="#2E86A6"/><path d="M0 150Q50 132 100 150T200 150T300 150T400 150V200H0Z" fill="#1F6E8F"/><path d="M120 128Q200 142 290 126Q200 122 120 128Z" fill="#F2C230"/><circle cx="205" cy="116" r="6" fill="#10223F"/><path d="M205 122v8M165 108l80 24" stroke="#10223F" stroke-width="3" stroke-linecap="round"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
+function hut(a,b){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="'+b+'"/><rect y="86" width="120" height="34" fill="#2B6A78"/><rect x="22" y="48" width="76" height="40" fill="#F2EDE4"/><path d="M14 50 60 20l46 30Z" fill="'+a+'"/><rect x="52" y="62" width="16" height="26" fill="'+a+'"/><rect x="30" y="58" width="14" height="12" fill="#BFD9E3"/><rect x="76" y="58" width="14" height="12" fill="#BFD9E3"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
+function snap(ref,fn){var cid=CL.id;UN.push(ref.onSnapshot(function(x){if(cid===CL.id)fn(x)},function(){}))}
+function note(m){var n=$("#note");if(n)n.textContent=m||""}
+function ago(ts){var s=(Date.now()-ts)/1000;if(s<90)return "Just now";if(s<3600)return Math.round(s/60)+"m ago";if(s<86400)return Math.round(s/3600)+"h ago";return Math.round(s/86400)+"d ago"}
+function rebuild(){
+  var by=function(a,id){return a.filter(function(x){return x.post===id})};
+  posts=S.posts.map(function(d){
+    var id=d.id,p=d.data,lk=by(S.likes,id),rs=by(S.rsvps,id);
+    liked[id]=lk.some(function(x){return x.user===uid});
+    rsvped[id]=rs.some(function(x){return x.user===uid});
+    return {id:id,cat:p.cat,title:p.title,body:p.body,facts:p.facts||[],art:p.art,photo:p.photo,when:ago(p.ts||0),ts:p.ts||0,by:p.user||"",price:p.price||"",types:p.types||[],
+      user:p.user?(names[p.user]||"A paddler"):(p.name||"A paddler"),
+      likes:(p.baseLikes||0)+lk.filter(function(x){return x.user!==uid}).length,
+      rsvp:(p.baseRsvp||0)+rs.filter(function(x){return x.user!==uid}).length,
+      comments:by(S.comments,id).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}})};
+  });
+  posts=posts.concat(S.ads.filter(adVisible).map(adObj)).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
+  ensureLegacy();
+  renderFeed();
+}
+function resolveNames(){
+  if(!USR||!USR.profiles)return;
+  var ids={};S.posts.forEach(function(d){if(d.data.user)ids[d.data.user]=1});S.comments.forEach(function(c){if(c.user)ids[c.user]=1});S.ads.forEach(function(d){if(d.data.user)ids[d.data.user]=1});S.adcomments.forEach(function(c){if(c.user)ids[c.user]=1});
+  var list=Object.keys(ids);if(!list.length)return;
+  USR.profiles(list).then(function(ps){list.forEach(function(i){if(ps[i]&&ps[i].name)names[i]=ps[i].name});rebuild()}).catch(function(){});
+}
+function sub(k){
+  snap(DB.collection(col(k)),function(s){
+    S[k]=s.docs.map(function(d){return k==="posts"?{id:d.id,data:d.data()}:d.data()});
+    if(k==="posts")S.posts.sort(function(a,b){return (b.data.ts||0)-(a.data.ts||0)});
+    if(live){rebuild();resolveNames()}
+  });
+}
+function toggle(coll,pid){
+  if(!uid){note("Sign in to take part.");return}
+  var ref=DB.doc((coll==="adlikes"?coll:col(coll))+"/"+pid+"_"+uid), on=(coll==="likes"||coll==="adlikes")?liked[pid]:rsvped[pid];
+  (on?ref.delete():ref.set({post:pid,user:uid})).catch(function(){note("You need Contributor access to react. Ask the owner to invite you.")});
+}
+function addComment(pid,t,sh){
+  if(!uid){note("Sign in to take part.");return}
+  DB.collection(sh?"adcomments":col("comments")).add({post:pid,user:uid,text:t,ts:Date.now()}).catch(function(){note("Couldn’t add your comment. You may need Contributor access.")});
+}
+function resize(f){return createImageBitmap(f).then(function(bm){var k=Math.min(1,1280/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(function(ok){cv.toBlob(ok,"image/jpeg",.82)})})}
+function publishLive(c,title,body,facts,price,types){
+  if(!uid){note("Sign in to post.");return}
+  note("Posting…");
+  var up=(fileBlob&&AS)?resize(fileBlob).then(function(b){return AS.upload(b)}).then(function(r){return r.id}):Promise.resolve(null);
+  up.then(function(pid){
+    var d={cat:c,title:title,body:body,facts:facts,user:uid,ts:Date.now()};if(price)d.price=price;if(types&&types.length)d.types=types;
+    posts.unshift({id:"tmp"+d.ts,cat:c,title:title,body:body,facts:[],photo:pid||"",price:price||"",types:types||[],when:"Just now",ts:d.ts,by:uid,user:"You",likes:0,rsvp:0,comments:[],shared:(c==="buysell"||c==="random"||(c==="announce"&&!!CL.disc)),disc:(c==="announce"&&CL.disc)?CL.disc:""});renderFeed();
+    if(pid)d.photo=pid;
+    if(c==="buysell"||c==="random"||(c==="announce"&&CL.disc)){d.club=CL.id;if(c==="announce")d.disc=CL.disc;return DB.doc("ads/a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set(d)}
+    return DB.doc(col("posts")+"/p"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set(d);
+  }).then(function(){
+    $("#f-title").value="";$("#f-body").value="";fileBlob=null;$("#f-photoname").textContent="";
+    $("#composer").open=false;filter="all";renderChips();note("");window.scrollTo({top:0});
+  }).catch(function(){posts=posts.filter(function(p){return String(p.id).indexOf("tmp")!==0});renderFeed();note("Couldn’t post. You may need Contributor access, or the photo may be too large.")});
+}
+var isAdmin=true,dbOn=false,sel=null,pd=null,view="board",LS={racks:{},members:{},waitlist:{},notices:{}};
+var FEES={Adult:120,Student:70,Junior:50,Family:200};
+var DISC=[{id:"marathon",name:"Marathon",d:"Long-distance races on rivers and flatwater, often with portages."},{id:"surfski",name:"Surfski",d:"Open-water racing in long, fast sit-on-top boats on the sea, bays and lakes."},{id:"sprint",name:"Sprint",d:"Short straight-line races on flatwater, from a few hundred metres up to 1,000 m."}];
+var DN={marathon:"Marathon",surfski:"Surfski",sprint:"Sprint",club:"Club event",open:"Open event"}, FOL={marathon:true,surfski:true,sprint:true}, NC={};
+var today=new Date().toISOString().slice(0,10);
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+function days(d){return Math.round((new Date(d)-new Date(today))/86400000)}
+function fdate(d){return d?new Date(d).toLocaleDateString("en-IE",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}):""}
+function cnote(m){$("#cnote").textContent=m||""}
+function fail(){cnote("Couldn’t save. Only club officers can change this.")}
+function nColl(o){return (o.disc==="club"&&CL.prefix)?col("notices"):"notices"}
+function put(c,id,o){
+ if(!dbOn){LS[c][id]=o;drawClub();return}
+ if(c==="notices"){var t=nColl(o),old=NSRC[id],p=DB.doc(t+"/"+id).set(o).catch(fail);if(old&&old!==t)DB.doc(old+"/"+id).delete().catch(fail);return p}
+ return DB.doc(col(c)+"/"+id).set(o).catch(fail)}
+function del(c,id){
+ if(!dbOn){delete LS[c][id];drawClub();return}
+ if(c==="notices")return DB.doc((NSRC[id]||"notices")+"/"+id).delete().catch(fail);
+ return DB.doc(col(c)+"/"+id).delete().catch(fail)}
+function rid(i){return "r"+String(1000+i).slice(1)}
+function stat(d){var n=days(d);return n<0?["over","Overdue"]:n<=30?["soon","Due soon"]:["paid","Paid"]}
+function drawRacks(){
+ var el=$("#v-racks");if(!el)return;
+ var ids=Object.keys(LS.racks).sort(),occ=ids.filter(function(i){return LS.racks[i].who}).length,h="<h2>Boat racks</h2>";
+ if(!ids.length){
+  h+=isAdmin?'<div class="panel"><p>Set up your club’s rack spaces. You can change allocations at any time.</p><input id="rk-n" type="number" min="1" max="60" placeholder="How many spaces?" aria-label="Number of rack spaces"><button class="btn" data-a="setup" type="button">Create racks</button></div>':'<p class="empty">Your club hasn’t set up its racks yet.</p>';
+  el.innerHTML=h;return}
+ h+='<p class="meta">'+occ+' of '+ids.length+' spaces taken. Gold means the allocation ends within 60 days. Red means it has ended.</p><div class="rackgrid">';
+ ids.forEach(function(i){var r=LS.racks[i],c="rk";if(r.who){c+=" taken";if(r.until){var d=days(r.until);if(d<0)c+=" over";else if(d<=60)c+=" soon"}}
+  h+='<button class="'+c+'" type="button" data-r="'+i+'" aria-pressed="'+(sel===i)+'"><b>'+r.n+'</b><span>'+(r.who?esc(r.who):"Free")+'</span></button>'});
+ h+='</div>';
+ if(sel&&LS.racks[sel]){var r=LS.racks[sel];
+  h+='<div class="panel"><h3>Space '+r.n+'</h3>';
+  if(isAdmin)h+='<datalist id="mlist">'+Object.keys(LS.members).map(function(m){return '<option value="'+esc(LS.members[m].name)+'">'}).join("")+'</datalist><input id="rk-who" list="mlist" placeholder="Member" value="'+esc(r.who||"")+'" aria-label="Member"><input id="rk-boat" placeholder="Boat" value="'+esc(r.boat||"")+'" aria-label="Boat"><input id="rk-until" type="date" value="'+esc(r.until||addDays(today,365))+'" aria-label="Allocated until"><div><button class="btn" data-a="save" type="button">Save allocation</button> <button class="act" data-a="free" type="button">Free this space</button></div>';
+  else h+=r.who?'<p>'+esc(r.who)+(r.boat?', '+esc(r.boat):'')+(r.until?', until '+fdate(r.until):'')+'</p>':'<p>This space is free. Join the waiting list below.</p>';
+  h+='</div>'}
+ var tk=ids.filter(function(i){return LS.racks[i].who});
+ h+='<h3>Who has which space</h3>'+(tk.length?tk.map(function(i){var r=LS.racks[i];return '<div class="rowline"><span><b>Space '+r.n+'</b> '+esc(r.who)+(r.boat?', '+esc(r.boat):'')+'</span><span class="meta">'+(r.until?'until '+fdate(r.until):'')+'</span></div>'}).join(""):'<p class="meta">No allocations yet.</p>');
+ var w=Object.keys(LS.waitlist).sort(function(a,b){return (LS.waitlist[a].ts||0)-(LS.waitlist[b].ts||0)});
+ h+='<h3>Waiting list</h3>'+(w.length?w.map(function(k,i){return '<div class="rowline"><span>'+(i+1)+'. '+esc(LS.waitlist[k].name)+'</span>'+(isAdmin?'<button class="act" data-a="wdel" data-id="'+k+'" type="button">Remove</button>':'')+'</div>'}).join(""):'<p class="meta">Nobody is waiting.</p>')+'<div class="panel"><input id="wl-n" placeholder="Your name" aria-label="Your name" maxlength="40"><button class="act" data-a="join" type="button">Join waiting list</button></div>';
+ el.innerHTML=h;
+}
+function drawMembers(){
+ var el=$("#v-members");if(!el)return;
+ var h="<h2>Members and fees</h2>";
+ if(!isAdmin){el.innerHTML=h+'<p class="empty">Membership records are visible to club officers only.</p>';return}
+ var ids=Object.keys(LS.members),c={paid:0,soon:0,over:0},owed=0;
+ ids.forEach(function(i){var m=LS.members[i],s=stat(m.paidUntil)[0];c[s]++;if(s==="over")owed+=FEES[m.type]||0});
+ h+='<p class="meta">'+c.paid+' paid, '+c.soon+' due soon, '+c.over+' overdue. Outstanding: €'+owed+'.</p>';
+ h+='<div class="panel"><input id="mb-n" placeholder="Member name" aria-label="Member name" maxlength="40"><select id="mb-t" aria-label="Membership type">'+Object.keys(FEES).map(function(k){return '<option value="'+k+'">'+k+' (€'+FEES[k]+')</option>'}).join("")+'</select><input id="mb-d" type="date" value="'+addDays(today,365)+'" aria-label="Paid until"><button class="btn" data-a="madd" type="button">Add member</button></div>';
+ h+=ids.length?ids.sort(function(a,b){return LS.members[a].name.localeCompare(LS.members[b].name)}).map(function(i){var m=LS.members[i],s=stat(m.paidUntil);return '<div class="rowline"><span><b>'+esc(m.name)+'</b> <span class="meta">'+esc(m.type)+', €'+(FEES[m.type]||0)+'</span></span><span><span class="st '+s[0]+'">'+s[1]+' until '+fdate(m.paidUntil)+'</span> <button class="act" data-a="mpaid" data-id="'+i+'" type="button">Mark paid for a year</button> <button class="act" data-a="mdel" data-id="'+i+'" type="button">'+(pd===i?'Tap again to remove':'Remove')+'</button></span></div>'}).join(""):'<p class="empty">No members yet. Add your first member above.</p>';
+ h+='<p class="meta">Record payments by hand for now. Online card payments can be added later.</p>';
+ el.innerHTML=h;
+}
+function drawClub(){drawRacks();drawMembers();drawDisc();drawCal();drawSoon();drawCorner();clubBtn();drawChatBadges()}
+var editId=null, calSel=null, calMode="month", fDisc="all", fClub="all", ALL={}, allOn=false;
+var CAL={y:+today.slice(0,4),m:+today.slice(5,7)-1}, DCOL={marathon:"var(--c-route)",surfski:"var(--c-surf)",sprint:"var(--c-race)",club:"var(--c-club)",open:"var(--c-gear)"};
+function linkCard(t){
+ var m=/https:\/\/[^\s<>"']+/.exec(t||"");if(!m)return "";
+ var u=m[0].replace(/[.,;:!?)\]]+$/,""),host="";
+ try{host=new URL(u).hostname.replace(/^www\./,"")}catch(e){return ""}
+ return '<a class="linkcard" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"><b>'+esc(host)+'</b><span>'+esc(u.length>60?u.slice(0,57)+"…":u)+'</span><em>Open link</em></a>';
+}
+function fdateW(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
+function nfHtml(f){var u=f.url||("/_blob/"+f.id);return f.type==="image"?'<img class="nimg" src="'+esc(u)+'" alt="Event notice">':'<a class="act" style="display:inline-block;text-decoration:none;margin:6px 0" href="'+esc(u)+'" target="_blank" rel="noopener">View event notice'+(f.name?' ('+esc(f.name)+')':'')+'</a>'}
+function p2(n){return String(n).padStart(2,"0")}
+function visEv0(){return Object.keys(LS.notices).filter(function(k){var n=LS.notices[k];return n.date&&(FOL[n.disc]||n.disc==="club"||n.disc==="open")}).map(function(k){return {id:k,n:LS.notices[k]}}).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))})}
+function alertCard(t,s){return '<div class="alert"><b>'+esc(t)+'</b><div class="meta">'+esc(s)+'</div></div>'}
+function when2(d){return d===0?"today":d===1?"tomorrow":"in "+d+" days"}
+function drawNext(){
+ var b=$("#next");if(!b)return;
+ var e=visEv().filter(function(x){return days(x.n.date)>=0})[0];
+ if(!e){b.hidden=false;b.innerHTML='<b>No upcoming events</b><br><span>'+(isAdmin?'Add one in the Calendar and it will show here.':'Check back soon.')+'</span>';return}
+ var n=e.n,d=days(n.date);b.hidden=false;
+ b.innerHTML='<b>Next event: '+esc(n.title)+'</b><br><span>'+(d===0?"Today":d===1?"Tomorrow":"In "+d+" days")+', '+fdate(n.date)+(n.time?', '+esc(n.time):'')+(n.place?', '+esc(n.place):'')+'</span>';
+}
+var openEv=null;
+function fdateL(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}
+function evCard(e){
+ var n=e.n,o=openEv===e.id,col=DCOL[n.disc];
+ var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+DN[n.disc]+(n.place?", "+n.place:"");
+ var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b>'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-discuss="'+e.id+'">💬 Discuss'+tcountS(evTid(e))+ubadge(evTid(e))+'</button></div>';
+ if(o){
+  h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(DN[n.disc])+'</div>';
+  h+=(n.body?'<p>'+esc(n.body)+'</p>':'<p class="meta">No further details yet.</p>')+(n.nf?nfHtml(n.nf):"");
+  if(isAdmin&&!n.mock)h+='<button class="act" data-evedit="'+e.id+'" type="button">Edit event</button>';
+  h+='</div>';
+ }
+ return h+'</div>';
+}
+$("#soon").addEventListener("click",function(e){
+ if(e.target.closest("[data-viewall]")){calMode="all";ensureAll();setView("cal");drawCal();return}
+ var b=e.target.closest("[data-ev],[data-evedit],[data-discuss]");if(!b)return;
+ if(b.hasAttribute("data-discuss")){var did=b.getAttribute("data-discuss"),dv=visEv().filter(function(x){return x.id===did})[0];if(dv)openThreadFor(evTid(dv),dv.n.title,"event",dv.n.disc==="club"?CL.id:"");return}
+ if(b.hasAttribute("data-evedit")){editId=b.getAttribute("data-evedit");var n=LS.notices[editId];if(n&&n.date){CAL.y=+n.date.slice(0,4);CAL.m=+n.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView();return}
+ var id=b.getAttribute("data-ev");openEv=openEv===id?null:id;drawSoon();
+});
+function drawSoon(){
+ var el=$("#soon");if(!el)return;var h="";
+ visEv().filter(function(e){return days(e.n.date)>=0}).slice(0,3).forEach(function(e){h+=evCard(e)});
+ el.innerHTML=h?'<div class="rowline" style="border:0;padding:0 0 6px;align-items:center"><h3 style="margin:0">Upcoming events</h3><button class="lnk strong" type="button" data-viewall="1">View all</button></div>'+h:"";
+}
+function drawCal(){
+ var el=$("#v-cal");if(!el)return;
+ var y=CAL.y,m=CAL.m,first=new Date(Date.UTC(y,m,1)),dim=new Date(Date.UTC(y,m+1,0)).getUTCDate(),off=(first.getUTCDay()+6)%7,pre=y+"-"+p2(m+1)+"-";
+ var mon=first.toLocaleDateString("en-IE",{month:"long",year:"numeric",timeZone:"UTC"}),ev=visEv(),by={};
+ ev.forEach(function(e){(by[e.n.date]=by[e.n.date]||[]).push(e)});
+ var seg='<div class="seg" role="group" aria-label="Calendar view"><button class="chip" type="button" data-m="month" aria-pressed="'+(calMode==="month")+'">Month</button><button class="chip" type="button" data-m="all" aria-pressed="'+(calMode==="all")+'">All events</button></div>';
+ if(calMode==="all"){drawAll(el,seg);return}
+ var h='<h2>Calendar</h2>'+seg+'<div class="rowline"><button class="act" data-a="prev" type="button">Previous</button><b>'+mon+'</b><button class="act" data-a="next" type="button">Next</button></div><div class="calgrid">';
+ h+=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(function(w){return '<div class="wd">'+w+'</div>'}).join("");
+ for(var i=0;i<off;i++)h+='<div></div>';
+ for(var d=1;d<=dim;d++){var iso=pre+p2(d),l=by[iso]||[];
+  h+='<button type="button" class="cd'+(l.length?' has':'')+(iso===today?' td':'')+(iso===calSel?' sel':'')+'" data-d="'+iso+'" aria-pressed="'+(iso===calSel)+'" aria-label="'+d+(l.length?', '+l.length+(l.length>1?' events':' event'):'')+'"><span>'+d+'</span><br>'+l.slice(0,3).map(function(e){return '<i class="dot" style="background:'+DCOL[e.n.disc]+'"></i>'}).join("")+'</button>'}
+ h+='</div>';
+ var ml=calSel?ev.filter(function(e){return e.n.date===calSel}):[];
+ if(calSel)h+='<h3>'+esc(fdateL(calSel))+'</h3>';
+ h+=ml.length?ml.map(function(e){var n=e.n;return '<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+DCOL[n.disc]+'">'+DN[n.disc]+'</span><div class="meta">'+(n.time?esc(n.time)+(n.place?', ':''):'')+esc(n.place||"")+'</div>'+dlink(e.id,n,n.disc==="club"?CL.id:"")+'</span><span class="meta">'+fdate(n.date)+(isAdmin?' <button class="act" data-a="cedit" data-id="'+e.id+'" type="button">Edit</button> <button class="act" data-a="cdel" data-id="'+e.id+'" type="button">Remove</button>':'')+'</span></div>'}).join(""):(calSel?'<p class="meta">No events on this date.</p>':'<p class="meta">Tap a date to see its events.</p>');
+ if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Add to the calendar</h3><select id="c-d" aria-label="Type">'+(CL.disc?DISC.filter(function(d){return d.id===CL.disc}):[{id:"club",name:"Club event"},{id:"open",name:"Open event"}].concat(DISC)).map(function(d){return '<option value="'+d.id+'">'+d.name+'</option>'}).join("")+'</select><input id="c-t" placeholder="Event name" aria-label="Event name" maxlength="90"><input id="c-dt" type="date" aria-label="Event date"><input id="c-tm" type="time" aria-label="Start time"><input id="c-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="c-b" placeholder="Details" aria-label="Details" maxlength="300" style="width:100%"><label class="meta" for="c-f" style="display:block;margin-top:8px">Attach the event notice (image or PDF, optional)</label><input id="c-f" type="file" accept="image/*,application/pdf"><button class="btn" data-a="cadd" type="button">Add event</button><p class="meta">Club events show only on this club. Open events show on every club. Discipline events show on every club that follows that discipline.</p></div>';
+ el.innerHTML=h;
+ if(calSel&&!editId&&$("#c-dt"))$("#c-dt").value=calSel;
+ if(editId&&LS.notices[editId]&&isAdmin){var en=LS.notices[editId];$("#c-d").value=en.disc;$("#c-t").value=en.title;$("#c-dt").value=en.date||"";$("#c-tm").value=en.time||"";if(en.nf)$("#c-f").insertAdjacentHTML("afterend",'<div class="meta">A notice is attached. Choose a file to replace it.</div>');$("#c-p").value=en.place||"";$("#c-b").value=en.body||"";var sb=$("[data-a=cadd]");sb.textContent="Save changes";sb.insertAdjacentHTML("afterend",' <button class="act" data-a="ccancel" type="button">Cancel</button>');$("#v-cal .panel h3").textContent="Edit event"}
+}
+$("#v-cal").addEventListener("click",function(e){
+ var dl=e.target.closest("[data-dtid]");if(dl){openThreadFor(dl.getAttribute("data-dtid"),dl.getAttribute("data-dtitle"),"event",dl.getAttribute("data-dclub"));return}
+ var mb=e.target.closest("[data-m]");if(mb){calMode=mb.getAttribute("data-m");if(calMode==="all")ensureAll();drawCal();return}
+ var dd=e.target.closest("[data-d]");if(dd){var d0=dd.getAttribute("data-d"),keep={};["c-d","c-t","c-tm","c-p","c-b"].forEach(function(i){var x=$("#"+i);if(x)keep[i]=x.value});calSel=(calSel===d0)?null:d0;drawCal();Object.keys(keep).forEach(function(i){var x=$("#"+i);if(x&&!editId)x.value=keep[i]});return}
+ var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
+ if(a==="prev"){calSel=null;CAL.m--;if(CAL.m<0){CAL.m=11;CAL.y--}drawCal()}
+ if(a==="next"){calSel=null;CAL.m++;if(CAL.m>11){CAL.m=0;CAL.y++}drawCal()}
+ if(a==="cadd"){var t=$("#c-t").value.trim(),dt=$("#c-dt").value;if(!t||!dt)return;var nid=editId||"k"+Date.now().toString(36),old=(editId&&LS.notices[editId])||null,nts=(old&&old.ts)||Date.now(),f=$("#c-f").files[0],o={disc:$("#c-d").value,title:t,date:dt,time:$("#c-tm").value,place:$("#c-p").value.trim(),body:$("#c-b").value.trim(),ts:nts};editId=null;
+  var fin=function(nf){if(nf)o.nf=nf;else if(old&&old.nf)o.nf=old.nf;calSel=dt;CAL.y=+dt.slice(0,4);CAL.m=+dt.slice(5,7)-1;put("notices",nid,o);if(!dbOn)feedRefresh()};
+  if(!f){fin(null);return}
+  var img=f.type.indexOf("image/")===0;
+  if(!dbOn||!AS){fin({url:URL.createObjectURL(f),type:img?"image":"pdf",name:f.name});return}
+  cnote("Uploading…");(img?resize(f):Promise.resolve(f)).then(function(b){return AS.upload(b)}).then(function(r){cnote("");fin({id:r.id,type:img?"image":"pdf",name:f.name})}).catch(function(){cnote("Couldn’t upload the notice, so the event was not saved.")})}
+ if(a==="cedit"){editId=b.getAttribute("data-id");drawCal();var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView()}
+ if(a==="ccancel"){editId=null;drawCal()}
+ if(a==="cdel"){del("notices",b.getAttribute("data-id"));if(!dbOn)feedRefresh()}
+});
+function ensureAll(){
+ if(!dbOn||allOn)return;allOn=true;
+ CLUBS.filter(function(c){return !c.disc}).forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(calMode==="all")drawCal()},function(){})});
+}
+function allEvents(){
+ var out=[];
+ if(dbOn){CLUBS.filter(function(c){return !c.disc}).forEach(function(c){var m=ALL[c.id]||{};Object.keys(m).forEach(function(k){var n=m[k];if(!n.date)return;out.push({id:k,n:n,club:(!c.prefix&&n.disc!=="club")?"":c.id})})})}
+ else Object.keys(LS.notices).forEach(function(k){var n=LS.notices[k];if(n.date)out.push({id:k,n:n,club:n.disc==="club"?CL.id:""})});
+ var tt={};out.forEach(function(x){tt[(x.n.title||"").trim().toLowerCase()]=1});
+ return out.concat(mockEvents().filter(function(m){return !tt[m.n.title.toLowerCase()]}).map(function(e){return {id:e.id,n:e.n,club:""}}));
+}
+function dlink(id,n,club){var tid="ev:"+(n.disc==="club"?club+":":"")+ekey(id,n);return '<div class="evfoot"><button class="lnk strong" type="button" data-dtid="'+esc(tid)+'" data-dtitle="'+escA(n.title)+'" data-dclub="'+esc(n.disc==="club"?club:"")+'">💬 Discuss'+tcountS(tid)+ubadge(tid)+'</button></div>'}
+function drawAll(el,seg){
+ ensureAll();
+ var evs=allEvents().filter(function(x){
+  if(CL.disc)return x.n.disc===CL.disc||x.n.disc==="open";
+  if(fDisc!=="all"&&x.n.disc!==fDisc)return false;
+  if(fClub!=="all"&&x.club&&x.club!==fClub)return false;
+  return true}).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))});
+ var h='<h2>Calendar</h2>'+seg+(CL.disc?'':'<div class="fbar"><select id="f-disc" aria-label="Filter by discipline"><option value="all">All types</option>'+["marathon","surfski","sprint","open","club"].map(function(d){return '<option value="'+d+'"'+(fDisc===d?' selected':'')+'>'+DN[d]+'</option>'}).join("")+'</select><select id="f-club" aria-label="Filter by club"><option value="all">All clubs</option>'+CLUBS.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+c.id+'"'+(fClub===c.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join("")+'</select></div>');
+ if(!evs.length)h+='<p class="meta">No events match these filters.</p>';
+ var yr="";
+ evs.forEach(function(x){var n=x.n,y=n.date.slice(0,4);
+  if(y!==yr){yr=y;h+='<h3>'+y+'</h3>'}
+  h+='<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+DCOL[n.disc]+'">'+DN[n.disc]+'</span><div class="meta">'+(x.club?esc(cn(x.club))+', ':'')+(n.time?esc(n.time)+', ':'')+esc(n.place||"")+'</div>'+dlink(x.id,n,x.club)+'</span><span class="meta">'+fdate(n.date)+'</span></div>'});
+ el.innerHTML=h;
+}
+$("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal()}if(e.target.id==="f-club"){fClub=e.target.value;drawCal()}});
+var CP={}, cornerTab="about", cornerEdit=false;
+var CK=[["about","About"],["membership","Membership"],["policies","Policies"],["committee","Committee"],["contact","Contact Us"]];
+function drawCorner(){
+ var el=$("#v-corner");if(!el)return;
+ var h='<h2>Members corner</h2><div class="chips" role="group" aria-label="Members corner sections">'+CK.map(function(k){return '<button class="chip" type="button" data-k="'+k[0]+'" aria-pressed="'+(cornerTab===k[0])+'">'+k[1]+'</button>'}).join("")+'</div>';
+ var txt=CP[cornerTab]||"",label=CK.filter(function(k){return k[0]===cornerTab})[0][1];
+ h+='<div class="panel"><h3 style="margin-top:0">'+label+'</h3>';
+ if(cornerEdit&&isAdmin)h+='<textarea id="cp-t" rows="10" style="width:100%" aria-label="'+label+' text">'+esc(txt)+'</textarea><div class="actions"><button class="btn" type="button" data-a="cpsave">Save</button><button class="act" type="button" data-a="cpcancel">Cancel</button></div>';
+ else{h+=txt?'<div class="cptext">'+esc(txt)+'</div>':'<p class="meta">Nothing here yet.</p>';if(isAdmin)h+='<button class="act" type="button" data-a="cpedit" style="margin-top:8px">'+(txt?'Edit':'Add content')+'</button>'}
+ el.innerHTML=h+'</div>';
+}
+$("#v-corner").addEventListener("click",function(e){
+ var k=e.target.closest("[data-k]");if(k){cornerTab=k.getAttribute("data-k");cornerEdit=false;drawCorner();return}
+ var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
+ if(a==="cpedit"){cornerEdit=true;drawCorner();$("#cp-t").focus()}
+ if(a==="cpcancel"){cornerEdit=false;drawCorner()}
+ if(a==="cpsave"){var o=Object.assign({},CP);o[cornerTab]=$("#cp-t").value.trim();cornerEdit=false;if(dbOn)DB.doc(col("club")+"/pages").set(o).catch(fail);else{CP=o;drawCorner()}}
+});
+
+var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_MOCK=true, CHAT_KEY="eddyline-chat-v3", CH=null, curT=null, ret={view:"board",scroll:0}, MOCKC={};
+function mk(who,text,ago,me){var o={who:who,text:text,ts:Date.now()-ago};if(me)o.me=true;return o}
+function sy(text,ago){return {sys:true,text:text,ts:Date.now()-ago}}
+function seedThreads(){
+ var H=3600000,D=86400000,t={};
+ function add(id,kind,title,club,msgs,un,mn,sub){t[id]={id:id,kind:kind,title:title,club:club,sub:sub||"",msgs:msgs,unread:un||0,mentionUnread:mn||0}}
+ add("g:general","global","General","",[sy("Global channel, open to every club",6*D),mk("Mara Quinn","Welcome everyone. Share race news and lifts here.",5*D),mk("Dermot Hudson","Anyone heading to the open water session on Saturday?",3*H),mk("Conor Byrne","@You I can bring a spare boat if you need one.",2*H)],2,1);
+ add("g:lifts","global","Race lifts and logistics","",[sy("Global channel, open to every club",8*D),mk("Aoife Nolan","Two seats free from Dublin to the next race.",D)],0);
+ CLUBS.filter(function(c){return !c.disc}).forEach(function(c){
+  var m=[sy("Channel created for "+c.name,9*D)],u=0;
+  if(c.id==="thomastown"){m.push(mk("Dermot Hudson","Training this Thursday at 7, usual spot.",5*H),mk("Mara Quinn","I'll bring the new paddles to try.",4*H),mk("Dermot Hudson","Bring a light too, it gets dark early.",1*H));u=3}
+  add("c:"+c.id+":chat","club","Club chat",c.id,m,u);
+ });
+ add("c:thomastown:coach","club","Coaching and training","thomastown",[sy("Channel created for Thomastown Paddlers Canoe Club",12*D),mk("Coach Adaeze","The interval plan is in the Members corner.",2*D)],0);
+ add("ev:mock-junior5k","event","Junior & U23 5km","",[sy("Thread started for Junior & U23 5km",4*D),mk("Dermot Hudson","Who is driving the juniors up on the day?",D),mk("Mara Quinn","I can take three. Meeting at the clubhouse at 7.",20*H)],1);
+ add("ev:mock-stringers","event","Stringers surfski race","",[sy("Thread started for Stringers surfski race",3*D),mk("Conor Byrne","Is the safety boat confirmed?",30*H),mk("Dermot Hudson","Entries close on Friday.",26*H),mk("Aoife Nolan","Leashes are compulsory.",6*H),mk("Conor Byrne","Thanks, I'll pick one up.",5*H)],4);
+ add("ev:mock-sprintnats","event","Sprint national championships","",[sy("Thread started for Sprint national championships",5*D),mk("Mara Quinn","Heats are posted on the noticeboard.",2*D),mk("You","Thanks, I'll check my lane.",2*D-H,true)],0);
+ add("post:thomastown:mock-agm","post","Annual General Meeting","thomastown",[sy("Thread started for Annual General Meeting",30*H),mk("Dermot Hudson","Shouldn't it be held in May? Easier for the juniors.",20*H),mk("Mara Quinn","May works for me too.",18*H)],0);
+ add("post:mock-surf-notice","post","Surfski season calendar published","",[sy("Thread started for Surfski season calendar published",5*H),mk("Conor Byrne","Is the calendar final or still draft?",3*H)],1);
+ add("dm:mock-ergo","dm","Dermot Hudson","",[sy("Private conversation. Only you and Dermot Hudson can see this.",2*D),mk("You","Hi Dermot, is the ergometer still available?",D,true),mk("Dermot Hudson","Yes, still here. Collection from Thomastown on Saturday?",3*H)],1,0,"Re: Paddling ergometer");
+ add("dm:mock-wings","dm","Conor Byrne","",[sy("Private conversation. Only you and Conor Byrne can see this.",D),mk("You","I have a pair of wing paddles you can borrow for a week.",8*H,true),mk("Conor Byrne","Brilliant, thank you. When suits?",6*H)],0,0,"Re: Wings wanted");
+ return t;
+}
+function migrateChat(o){
+ var T=o.threads;o.prefs=o.prefs||{};o.pinned=o.pinned||{};
+ Object.keys(T).forEach(function(k){var t=T[k];if(!t||t.kind!=="event"||t.club||k.indexOf("ev:mock-")===0)return;
+  var m=MOCKMAP[(t.title||"").trim().toLowerCase()];if(!m)return;
+  var id="ev:"+m,tg=T[id];
+  if(!tg){t.id=id;T[id]=t}
+  else{t.msgs.filter(function(x){return !x.sys}).forEach(function(x){if(!tg.msgs.some(function(y){return y.ts===x.ts&&y.text===x.text}))tg.msgs.push(x)});tg.msgs.sort(function(a,b){return a.ts-b.ts});tg.unread=(tg.unread||0)+(t.unread||0);tg.mentionUnread=(tg.mentionUnread||0)+(t.mentionUnread||0)}
+  delete T[k];
+  if(o.prefs[k]){o.prefs[id]=o.prefs[k];delete o.prefs[k]}
+  if(o.pinned[k]){o.pinned[id]=true;delete o.pinned[k]}
+ });
+ return o;
+}
+function loadChat(){try{var r=localStorage.getItem(CHAT_KEY);if(r){var o=JSON.parse(r);if(o&&o.threads)return migrateChat(o)}}catch(e){}return {v:1,threads:seedThreads(),prefs:{},quiet:false,pinned:{}}}
+function saveChat(){try{localStorage.setItem(CHAT_KEY,JSON.stringify(CH))}catch(e){}}
+CH=loadChat();
+function mockEvents(){
+ if(!CHAT_MOCK)return [];
+ function d(n){return new Date(Date.now()+n*86400000).toISOString().slice(0,10)}
+ function ev(id,title,n,time){return {id:id,n:{disc:"open",place:"Venue to be confirmed",body:"Sample open event for the chat prototype.",ts:1,mock:true,title:title,date:d(n),time:time}}}
+ return [ev("mock-junior5k","Junior & U23 5km",6,"10:00"),ev("mock-stringers","Stringers surfski race",13,"11:00"),ev("mock-sprintnats","Sprint national championships",27,"09:30")];
+}
+function visEv(){var real=visEv0(),tt={};real.forEach(function(e){tt[(e.n.title||"").trim().toLowerCase()]=1});return real.concat(mockEvents().filter(function(m){return !tt[m.n.title.toLowerCase()]})).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))})}
+function mockAds(){
+ if(!CHAT_MOCK)return [];
+ function ad(id,title,body,price,types,user,ago,likes){return {id:id,mock:true,shared:true,cat:"buysell",title:title,body:body,facts:[],photo:"",price:price,types:types,when:ago>=86400000?Math.round(ago/86400000)+"d ago":Math.round(ago/3600000)+"h ago",ts:Date.now()-ago,by:"",club:"",user:user,likes:likes,rsvp:0,comments:(MOCKC[id]=MOCKC[id]||[])}}
+ return [ad("mock-ergo","Paddling ergometer","Paddling ergometer in good condition. Collection from Thomastown.","\u20ac350",["Sell"],"Dermot Hudson",2*86400000,2),ad("mock-wings","Wings wanted","Looking for a pair of wing paddles for surfski training. Any condition considered.","Up to \u20ac250",["Buy"],"Conor Byrne",86400000,0)];
+}
+function tidFor(p){return p.shared?(isAd(p)?"dm:"+p.id:"post:"+p.id):"post:"+CL.id+":"+p.id}
+function previewBox(p){
+ if(isAd(p))return "";
+ var t=CH.threads[tidFor(p)];if(!t)return "";
+ var ms=allMsgs(t).filter(function(m){return !m.sys});if(!ms.length)return "";
+ var lm=ms[ms.length-1],tx=lm.text.length>80?lm.text.slice(0,77)+"\u2026":lm.text;
+ return '<button class="pvbox" type="button" data-a="discuss">💬 <b>'+esc(lm.me?"You":lm.who)+':</b> \u201c'+esc(tx)+'\u201d</button>';
+}
+function mockPosts(){
+ if(!CHAT_MOCK)return [];
+ function mp(id,cat,title,body,user,hrs,o){return {id:id,mock:true,cat:cat,title:title,body:body,facts:[],photo:"",price:"",types:[],when:hrs+"h ago",ts:Date.now()-hrs*3600000,by:"",user:user,likes:o.likes||0,rsvp:0,comments:[],shared:!!o.shared,disc:o.disc||""}}
+ var out=[mp("mock-random","random","Lost: blue dry bag at Islandbridge","Left on the pontoon after Saturday's session. Message me if you spot it.","Mara Quinn",9,{shared:true,likes:2})];
+ if(!CL.disc||CL.disc==="surfski")out.push(mp("mock-surf-notice","announce","Surfski season calendar published","The race calendar for the new season is now on the Calendar tab. Entries open next week.","Surfski Committee",5,{shared:true,disc:"surfski",likes:6}));
+ if(CL.id==="thomastown")out.push(mp("mock-agm","announce","Annual General Meeting","The AGM is planned for next month. Agenda to follow.","Coach Adaeze",30,{likes:4}));
+ return out;
+}
+function adVisible(d){var dd=d.data.disc;return !dd||!CL.disc||dd===CL.disc}
+function tcountS(tid){var t=CH.threads[tid],n=t?allMsgs(t).filter(function(m){return !m.sys}).length:0;return n?" "+n:""}
+function ekey(id,n){var k=MOCKMAP[(n.title||"").trim().toLowerCase()];return (k&&!n.mock&&n.disc!=="club")?k:id}
+function evTid(e){return "ev:"+(e.n.disc==="club"?CL.id+":":"")+ekey(e.id,e.n)}
+function effUnread(t){if(!t)return 0;var p=CH.prefs[t.id]||"all";return p==="off"?0:p==="mentions"?(t.mentionUnread||0):(t.unread||0)}
+function ubadge(tid){var n=effUnread(CH.threads[tid]);return n?'<span class="ub" aria-label="'+n+' unread">'+n+'</span>':""}
+function visT(){return Object.keys(CH.threads).map(function(k){return CH.threads[k]}).filter(function(t){
+ if(t.kind==="global"||t.kind==="dm")return true;
+ if(t.kind==="club")return !CL.disc&&t.club===CL.id;
+ return !tclub(t)||tclub(t)===CL.id})}
+function allMsgs(t){
+ var base=t.msgs;
+ if(t.kind==="post"&&live){
+  var pr=t.id.split(":");
+  if(pr[1]===CL.id){
+   var pid=pr.slice(2).join(":"),lc=S.comments.filter(function(c){return c.post===pid}).map(function(c){return {who:c.user?(c.user===uid?"You":(names[c.user]||"A paddler")):(c.name||"A paddler"),me:!!(c.user&&c.user===uid),text:c.text,ts:c.ts||0}});
+   if(lc.length){var sm=base.filter(function(x){return x.sys}),rest=base.filter(function(x){return !x.sys}).concat(lc);rest.sort(function(a,b){return a.ts-b.ts});return sm.concat(rest)}
+  }
+ }
+ return base;
+}
+function ensureLegacy(){
+ var by={},ch=false;
+ S.comments.forEach(function(c){by[c.post]=true});
+ posts.forEach(function(p){
+  if(p.shared||p.mock||!by[p.id])return;
+  var tid="post:"+CL.id+":"+p.id;
+  if(!CH.threads[tid]){CH.threads[tid]={id:tid,kind:"post",title:p.title,club:CL.id,sub:"",msgs:[sy("Earlier comments from the noticeboard are shown here",0)],unread:0,mentionUnread:0};ch=true}
+ });
+ if(ch)saveChat();
+}
+function lastTs(t){var m=allMsgs(t),mx=0;m.forEach(function(x){if(x.ts>mx)mx=x.ts});return mx}
+function totalUnread(){return visT().reduce(function(a,t){return a+effUnread(t)},0)}
+function drawChatBadges(){var n=totalUnread(),el=$("#chat-ub");if(el){el.textContent=n||"";el.hidden=!n}if(view==="chat")drawInbox();if(view==="cal")drawCal()}
+function chatTime(ts){var d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return d.toLocaleTimeString("en-IE",{hour:"2-digit",minute:"2-digit"});if(d.toDateString()===new Date(Date.now()-86400000).toDateString())return "Yesterday";return d.toLocaleDateString("en-IE",{day:"numeric",month:"short"})}
+function dayLabel(ts){var d=new Date(ts);if(d.toDateString()===new Date().toDateString())return "Today";if(d.toDateString()===new Date(Date.now()-86400000).toDateString())return "Yesterday";return d.toLocaleDateString("en-IE",{weekday:"short",day:"numeric",month:"short"})}
+function tclub(t){if(t.club)return t.club;var p=t.id.split(":");return (t.kind==="event"&&p.length>2)?p[1]:""}
+function kindLabel(t){if(t.kind==="event")return tclub(t)?"📍 Club Event":"🌍 Shared Event";return {global:"Global",club:"📍 Club",event:"Event",dm:"DM",post:"Post"}[t.kind]||""}
+function subLabel(t){
+ if(t.kind==="global")return "Global channel, all clubs";
+ if(t.kind==="club")return "Club channel, "+cn(t.club);
+ var w=tclub(t)?cn(tclub(t)):"shared by all clubs";
+ if(t.kind==="dm")return "Private message, "+(t.sub||"");
+ return (t.kind==="event"?"Event thread, ":"Post thread, ")+w;
+}
+function drawInbox(){
+ var el=$("#v-chat");if(!el)return;
+ var ts=visT().sort(function(a,b){var pa=CH.pinned&&CH.pinned[a.id]?1:0,pb=CH.pinned&&CH.pinned[b.id]?1:0;return (pb-pa)||(lastTs(b)-lastTs(a))});
+ var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="chip" type="button" data-c="prefs">Notifications</button><button class="newc" type="button" data-c="newchat" aria-label="New chat">+</button></span></div><p class="meta">🌍 Global channels and Shared Events appear in every club. 📍 Club Events are confined to subscribers. DMs are private.</p>';
+ h+=ts.map(function(t){
+  var g=t.kind==="global",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",
+   sn=(lm&&!lm.sys)?(lm.me?"You":lm.who.split(" ")[0]):"",tx=lm?lm.text:"No messages yet";
+  return '<button class="crow'+(g?' glob':'')+(n?' unr':'')+'" type="button" data-t="'+esc(t.id)+'"><span class="ctx"><b>'+(pn?'📌 ':'')+(g?'🌍 ':'')+esc(t.title)+'</b><span class="cpv"><span class="ckind">'+kindLabel(t)+'</span> '+(sn?'<span class="snd">'+esc(sn)+':</span> ':'')+esc(tx)+'</span></span><span class="cmeta"><span class="ctime">'+chatTime(lastTs(t))+'</span>'+(n?'<span class="ub">'+n+'</span>':(off?'<span aria-label="Muted">🔕</span>':''))+'</span></button>';
+ }).join("");
+ el.innerHTML=h;
+}
+function drawMsgs(){
+ var t=CH.threads[curT],box=$("#tmsgs");if(!t||!box)return;
+ var h="",day="";
+ allMsgs(t).forEach(function(m){
+  if(m.sys){h+='<div class="csys">'+esc(m.text)+'</div>';return}
+  var dl=dayLabel(m.ts);if(dl!==day){day=dl;h+='<div class="cday"><span>'+esc(dl)+'</span></div>'}
+  h+='<div class="cmsg'+(m.me?' me':'')+'"><div class="cinfo"><span class="cwho">'+(m.me?'You':esc(m.who))+'</span><span aria-hidden="true">·</span><span class="ctm">'+chatTime(m.ts)+'</span></div><div class="cb">'+esc(m.text)+'</div></div>';
+ });
+ box.innerHTML=h;
+}
+function drawThread(){
+ var t=CH.threads[curT],el=$("#v-thread");if(!t||!el)return;
+ el.innerHTML='<div class="thead"><button class="chip" type="button" data-c="back">&#8249; Back</button><div class="ttl"><b>'+(t.kind==="global"?'🌍 ':'')+esc(t.title)+'</b><span class="meta">'+esc(subLabel(t))+'</span></div><button class="chip" type="button" data-c="pin" aria-pressed="'+!!(CH.pinned&&CH.pinned[t.id])+'" style="margin-left:auto">📌 '+(CH.pinned&&CH.pinned[t.id]?'Pinned':'Pin')+'</button></div><div id="tmsgs" class="tmsgs"></div><div class="ccomp"><input id="cin" type="text" placeholder="Message" aria-label="Message" maxlength="500" autocomplete="off"><button class="sendbtn" type="button" data-c="send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-4-7.5L3 11.5Z" fill="currentColor"/></svg></button></div>';
+ drawMsgs();
+}
+function openThread(id){
+ if(!CH.threads[id])return;
+ ret={view:view==="thread"?ret.view:view,scroll:window.scrollY};
+ curT=id;var t=CH.threads[id];t.unread=0;t.mentionUnread=0;saveChat();
+ setView("thread");drawThread();renderFeed();drawSoon();drawChatBadges();
+ window.scrollTo(0,document.body.scrollHeight);
+}
+function openThreadFor(tid,title,kind,club,sub){
+ if(!CH.threads[tid]){CH.threads[tid]={id:tid,kind:kind,title:title,club:club||"",sub:sub||"",msgs:[sy(kind==="dm"?"Private conversation. Only you and "+title+" can see this.":"Thread started for "+title,0)],unread:0,mentionUnread:0};saveChat()}
+ openThread(tid);
+}
+function closeThread(){
+ var r=ret;curT=null;
+ setView(r.view,true);renderFeed();drawSoon();drawChatBadges();drawCal();
+ window.scrollTo(0,r.scroll);
+}
+function sendMsg(){
+ var i=$("#cin"),tx=i?i.value.trim():"";if(!tx||!curT)return;
+ CH.threads[curT].msgs.push(mk("You",tx,0,true));saveChat();
+ i.value="";drawMsgs();window.scrollTo(0,document.body.scrollHeight);i.focus();
+}
+function drawPrefs(){
+ var el=$("#v-chatprefs");if(!el)return;
+ var ts=visT().sort(function(a,b){return lastTs(b)-lastTs(a)}),q=!!CH.quiet,from=CH.qFrom||"22:00",to=CH.qTo||"07:00";
+ var h='<div class="thead"><button class="chip" type="button" data-c="prefsback">&#8249; Back</button><div class="ttl"><b>Notifications</b><span class="meta">'+esc(CL.name)+'</span></div></div>';
+ h+='<h3 class="ph3">Quiet hours</h3><div class="panel"><button class="sw" type="button" role="switch" aria-checked="'+q+'" data-q="1"><span class="knob"></span><span><b>Pause notifications</b><span class="meta" style="display:block">'+(q?'Paused from '+from+' to '+to:'Off. You can still set the times.')+'</span></span></button><div class="qt'+(q?'':' dim')+'"><label>From<input type="time" data-qt="from" value="'+from+'"></label><label>To<input type="time" data-qt="to" value="'+to+'"></label></div></div>';
+ [["global","Global channels 🌍"],["club","Club channels"],["event","Event threads"],["dm","Direct messages"],["post","Post discussions"]].forEach(function(g){
+  var list=ts.filter(function(t){return t.kind===g[0]});if(!list.length)return;
+  h+='<h3 class="ph3">'+g[1]+'</h3>';
+  list.forEach(function(t){var cur=CH.prefs[t.id]||"all";
+   h+='<div class="panel"><b>'+esc(t.title)+'</b><div class="segc" role="radiogroup" aria-label="Notifications for '+escA(t.title)+'">'+[["all","All"],["mentions","Mentions only"],["off","Off"]].map(function(o){return '<button type="button" role="radio" aria-checked="'+(cur===o[0])+'" data-p="'+esc(t.id)+'" data-pv="'+o[0]+'">'+o[1]+'</button>'}).join("")+'</div></div>';
+  });
+ });
+ h+='<p class="meta">Prototype only. No notifications are sent.</p><button class="act" type="button" data-c="reset" style="min-height:44px">Reset demo data</button>';
+ el.innerHTML=h;
+}
+function chatClick(e){
+ var r=e.target.closest("[data-t]");if(r){openThread(r.getAttribute("data-t"));return}
+ var p=e.target.closest("[data-p]");if(p){CH.prefs[p.getAttribute("data-p")]=p.getAttribute("data-pv");saveChat();drawPrefs();drawChatBadges();return}
+ if(e.target.closest("[data-q]")){CH.quiet=!CH.quiet;saveChat();drawPrefs();return}
+ var c=e.target.closest("[data-c]");if(!c)return;var a=c.getAttribute("data-c");
+ if(a==="prefs"){ret={view:"chat",scroll:window.scrollY};setView("chatprefs");drawPrefs()}
+ if(a==="prefsback"){setView("chat",true);window.scrollTo(0,ret.scroll)}
+ if(a==="newchat")openModal();
+ if(a==="back")closeThread();
+ if(a==="pin"&&curT){CH.pinned=CH.pinned||{};if(CH.pinned[curT])delete CH.pinned[curT];else CH.pinned[curT]=true;saveChat();c.setAttribute("aria-pressed",!!CH.pinned[curT]);c.textContent="📌 "+(CH.pinned[curT]?"Pinned":"Pin")}
+ if(a==="send")sendMsg();
+ if(a==="reset"){CH={v:1,threads:seedThreads(),prefs:{},quiet:false,pinned:{}};saveChat();drawPrefs();renderFeed();drawSoon();drawChatBadges()}
+}
+["v-chat","v-thread","v-chatprefs"].forEach(function(id){$("#"+id).addEventListener("click",chatClick)});
+$("#v-chatprefs").addEventListener("change",function(e){var k=e.target.getAttribute("data-qt");if(k==="from"||k==="to"){CH[k==="from"?"qFrom":"qTo"]=e.target.value||(k==="from"?"22:00":"07:00");saveChat();drawPrefs()}});
+$("#v-thread").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="cin"){e.preventDefault();sendMsg()}});
+var USERS=[{id:"dermot",name:"Dermot Hudson",role:"admin"},{id:"mara",name:"Mara Quinn",role:"member"},{id:"conor",name:"Conor Byrne",role:"member"}], DEVU=USERS[0], realAdmin=true;
+try{var du=localStorage.getItem("eddyline-devuser");DEVU=USERS.filter(function(u){return u.id===du})[0]||USERS[0]}catch(e){}
+function canCommittee(){return (dbOn?realAdmin:true)&&(DEVU.role==="admin"||DEVU.role==="committee")}
+function buildCatSelect(){var sel=$("#f-cat"),cur=sel.value;sel.innerHTML=CATS.filter(function(c){return c.id!=="announce"||canCommittee()}).map(function(c){return '<option value="'+c.id+'">'+esc(c.short||c.name)+'</option>'}).join("");if(cur&&Array.prototype.some.call(sel.options,function(o){return o.value===cur}))sel.value=cur;renderExtra()}
+function applyRole(){
+ buildCatSelect();isAdmin=(dbOn?realAdmin:true)&&DEVU.role==="admin";
+ var b=$("#dev-btn");if(b)b.textContent="Dev: "+DEVU.name;
+ buildDev();drawClub();renderFeed();drawSoon();
+}
+function buildDev(){
+ var m=$("#dev-menu");if(!m)return;
+ m.innerHTML=USERS.map(function(u){return '<button type="button" role="menuitemradio" aria-checked="'+(u.id===DEVU.id)+'" data-du="'+u.id+'"><span>'+esc(u.name)+'</span><span class="meta">'+(u.role==="admin"?"Admin":"Member")+'</span></button>'}).join("");
+}
+function closeDev(){var m=$("#dev-menu");if(m&&!m.hidden){m.hidden=true;$("#dev-btn").setAttribute("aria-expanded","false")}}
+$("#dev-btn").addEventListener("click",function(e){e.stopPropagation();var m=$("#dev-menu");m.hidden=!m.hidden;this.setAttribute("aria-expanded",String(!m.hidden))});
+$("#dev-menu").addEventListener("click",function(e){var b=e.target.closest("[data-du]");if(!b)return;DEVU=USERS.filter(function(u){return u.id===b.getAttribute("data-du")})[0]||USERS[0];try{localStorage.setItem("eddyline-devuser",DEVU.id)}catch(x){}closeDev();applyRole()});
+document.addEventListener("click",closeDev);
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){closeDev();closeModal()}});
+function openModal(){
+ var m=$("#modal");
+ m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin:0 0 4px">New chat</h3><p class="meta" style="margin:0 0 10px">Prototype only. Choose someone to message.</p>'+USERS.filter(function(u){return u.id!==DEVU.id}).map(function(u){return '<button class="crow" type="button" data-nc="'+u.id+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+(u.role==="admin"?"Admin":"Member")+'</span></span></button>'}).join("")+'<button class="act" type="button" data-nc="" style="min-height:44px;margin-top:4px">Cancel</button></div>';
+ m.hidden=false;
+}
+function closeModal(){var m=$("#modal");if(m)m.hidden=true}
+$("#modal").addEventListener("click",function(e){
+ if(e.target===this){closeModal();return}
+ var b=e.target.closest("[data-nc]");if(!b)return;
+ var id=b.getAttribute("data-nc");closeModal();
+ if(id){var u=USERS.filter(function(x){return x.id===id})[0];ret={view:view,scroll:window.scrollY};openThreadFor("dm:chat:"+id,u.name,"dm","","Direct chat")}
+});
+function feedRefresh(){if(live)rebuild();else renderFeed()}
+function noticePosts(){
+ return Object.keys(LS.notices).filter(function(k){return FOL[LS.notices[k].disc]||LS.notices[k].disc==="club"}).map(function(k){
+  var d=LS.notices[k],id="n"+k,by=function(a){return a.filter(function(x){return x.post===id})},lk=by(S.likes);
+  if(dbOn)liked[id]=lk.some(function(x){return x.user===uid});
+  return {id:id,cat:"race",disc:d.disc,nf:d.nf,col:DCOL[d.disc],user:d.disc==="club"?"Club officers":DN[d.disc]+" page",title:d.title,body:d.body||"",facts:[d.date?fdate(d.date)+(d.time?", "+d.time:""):"",d.place||""].filter(Boolean),when:ago(d.ts||0),ts:d.ts||0,rsvp:0,
+   likes:lk.filter(function(x){return x.user!==uid}).length,
+   comments:dbOn?by(S.comments).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}}):(NC[id]=NC[id]||[])};
+ });
+}
+function drawDisc(){
+ var el=$("#v-disc");if(!el)return;
+ var h='<h2>Disciplines</h2><p class="meta">A race notice posted on a discipline page also appears on the noticeboard of every club that follows that discipline.</p>';
+ if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Post a race notice</h3><select id="n-d" aria-label="Discipline">'+DISC.map(function(d){return '<option value="'+d.id+'">'+d.name+'</option>'}).join("")+'</select><input id="n-t" placeholder="Race name" aria-label="Race name" maxlength="90"><input id="n-dt" type="date" aria-label="Race date"><input id="n-tm" type="time" aria-label="Start time"><input id="n-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="n-b" placeholder="Details, entry and deadlines" aria-label="Details" maxlength="300" style="width:100%"><button class="btn" data-a="npost" type="button">Post race notice</button></div>';
+ DISC.forEach(function(d){
+  var ns=Object.keys(LS.notices).filter(function(k){return LS.notices[k].disc===d.id}).sort(function(a,b){return (LS.notices[a].date||"").localeCompare(LS.notices[b].date||"")});
+  h+='<div class="panel"><h3 style="margin-top:0">'+d.name+'</h3><p>'+d.d+'</p>';
+  h+=isAdmin?'<button class="act" data-a="fol" data-id="'+d.id+'" aria-pressed="'+!!FOL[d.id]+'" type="button">'+(FOL[d.id]?'Club follows this discipline':'Club does not follow this discipline')+'</button>':'<span class="st '+(FOL[d.id]?'paid':'soon')+'">'+(FOL[d.id]?'Followed by the club':'Not followed')+'</span>';
+  h+=ns.length?ns.map(function(k){var n=LS.notices[k];return '<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="meta">'+esc(n.place||"")+'</span>'+(n.body?'<div class="meta">'+esc(n.body)+'</div>':'')+'</span><span class="meta">'+fdate(n.date)+(n.time?", "+esc(n.time):"")+(isAdmin?' <button class="act" data-a="nedit" data-id="'+k+'" type="button">Edit</button> <button class="act" data-a="ndel" data-id="'+k+'" type="button">Remove</button>':'')+'</span></div>'}).join(""):'<p class="meta">No race notices yet.</p>';
+  h+='</div>';
+ });
+ el.innerHTML=h;
+}
+$("#v-disc").addEventListener("click",function(e){
+ var b=e.target.closest("[data-a]");if(!b)return;
+ var a=b.getAttribute("data-a"),id=b.getAttribute("data-id");
+ if(a==="npost"){var t=$("#n-t").value.trim();if(!t)return;put("notices","k"+Date.now().toString(36),{disc:$("#n-d").value,title:t,date:$("#n-dt").value,time:$("#n-tm").value,place:$("#n-p").value.trim(),body:$("#n-b").value.trim(),ts:Date.now()});if(!dbOn)feedRefresh()}
+ if(a==="nedit"){editId=id;var en=LS.notices[id];if(en&&en.date){CAL.y=+en.date.slice(0,4);CAL.m=+en.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView()}
+ if(a==="ndel"){del("notices",id);if(!dbOn)feedRefresh()}
+ if(a==="fol"){FOL[id]=!FOL[id];if(dbOn)DB.doc(col("club")+"/follows").set({follows:FOL}).catch(fail);else{drawClub();feedRefresh()}}
+});
+function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","disc","racks","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0})}
+$("#tabs").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b)setView(b.getAttribute("data-v"))});
+$("#v-racks").addEventListener("click",function(e){
+ var b=e.target.closest("[data-r],[data-a]");if(!b)return;
+ if(b.hasAttribute("data-r")){sel=b.getAttribute("data-r");drawRacks();return}
+ var a=b.getAttribute("data-a"),v=function(i){return $(i).value.trim()};
+ if(a==="setup"){var n=Math.min(60,parseInt($("#rk-n").value,10)||0);if(!n)return;var p=Promise.resolve();for(var i=1;i<=n;i++)(function(i){p=p.then(function(){return put("racks",rid(i),{n:i,who:"",boat:"",until:""})})})(i)}
+ if(a==="save"&&sel){if(!v("#rk-who"))return;put("racks",sel,{n:LS.racks[sel].n,who:v("#rk-who"),boat:v("#rk-boat"),until:$("#rk-until").value})}
+ if(a==="free"&&sel)put("racks",sel,{n:LS.racks[sel].n,who:"",boat:"",until:""});
+ if(a==="join"){if(!v("#wl-n"))return;put("waitlist","w"+Date.now().toString(36),{name:v("#wl-n"),ts:Date.now()})}
+ if(a==="wdel")del("waitlist",b.getAttribute("data-id"));
+});
+$("#v-members").addEventListener("click",function(e){
+ var b=e.target.closest("[data-a]");if(!b)return;
+ var a=b.getAttribute("data-a"),id=b.getAttribute("data-id");
+ if(a==="madd"){var n=$("#mb-n").value.trim();if(!n)return;put("members","m"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{name:n,type:$("#mb-t").value,paidUntil:$("#mb-d").value||addDays(today,365)})}
+ if(a==="mpaid"){var m=LS.members[id];put("members",id,{name:m.name,type:m.type,paidUntil:addDays(days(m.paidUntil)>0?m.paidUntil:today,365)})}
+ if(a==="mdel"){if(pd!==id){pd=id;drawMembers();return}pd=null;del("members",id)}
+});
+function mergeN(){
+ var o={};NSRC={};
+ Object.keys(SH).forEach(function(k){var n=SH[k];if(CL.disc?(n.disc===CL.disc||n.disc==="open"):(n.disc!=="club"||!CL.prefix)){o[k]=n;NSRC[k]="notices"}});
+ Object.keys(OWN).forEach(function(k){o[k]=OWN[k];NSRC[k]=col("notices")});
+ LS.notices=o}
+function docs(s){var o={};s.docs.forEach(function(d){o[d.id]=d.data()});return o}
+function subAds(){
+ snap(DB.collection("ads"),function(s){S.ads=s.docs.map(function(d){return {id:d.id,data:d.data()}});if(live){rebuild();resolveNames()}});
+ snap(DB.collection("adlikes"),function(s){S.adlikes=s.docs.map(function(d){return d.data()});if(live)rebuild()});
+ snap(DB.collection("adcomments"),function(s){S.adcomments=s.docs.map(function(d){return d.data()});if(live){rebuild();resolveNames()}});
+}
+function cn(id){var c=CLUBS.filter(function(x){return x.id===id})[0];return c?c.name:""}
+function adObj(d){
+ var id=d.id,p=d.data,by=function(a){return a.filter(function(x){return x.post===id})},lk=by(S.adlikes);
+ liked[id]=lk.some(function(x){return x.user===uid});
+ return {id:id,shared:true,disc:p.disc||"",cat:p.cat||"buysell",title:p.title,body:p.body,facts:[],photo:p.photo,price:p.price||"",types:p.types||[],when:ago(p.ts||0),ts:p.ts||0,by:p.user||"",club:p.club||"",
+  user:p.user?(names[p.user]||"A paddler"):(p.name||"A paddler"),
+  likes:lk.filter(function(x){return x.user!==uid}).length,rsvp:0,
+  comments:by(S.adcomments).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}})};
+}
+function clubSubs(){
+ snap(DB.collection("notices"),function(s){SH=docs(s);mergeN();drawClub();feedRefresh()});
+ if(CL.disc){snap(DB.doc(col("club")+"/info"),function(s){var d=s.exists?s.data():null;showClub(d&&d.photo);clubBtn()});return}
+ ["racks","members","waitlist"].forEach(function(k){snap(DB.collection(col(k)),function(s){LS[k]=docs(s);drawClub()})});
+ if(CL.prefix)snap(DB.collection(col("notices")),function(s){OWN=docs(s);mergeN();drawClub();feedRefresh()});
+ snap(DB.doc(col("club")+"/info"),function(s){var d=s.exists?s.data():null;showClub(d&&d.photo);clubBtn()});
+ snap(DB.doc(col("club")+"/pages"),function(s){CP=s.exists?s.data():{};drawCorner()});
+ snap(DB.doc(col("club")+"/follows"),function(s){FOL=(s.exists&&s.data().follows)||{marathon:true,surfski:true,sprint:true};drawClub();feedRefresh()});
+}
+function startClub(){
+ UN.forEach(function(u){try{if(typeof u==="function")u()}catch(e){}});UN=[];
+ S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};LS={racks:{},members:{},waitlist:{},notices:{}};SH={};OWN={};NSRC={};
+ FOL={marathon:true,surfski:true,sprint:true};
+ CP={};cornerEdit=false;posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
+ showClub(null);live=true;$("#f-name").hidden=true;
+ clubSubs();["posts","likes","rsvps","comments"].forEach(sub);subAds();
+ renderChips();renderFeed();drawClub();
+}
+function setClub(id){
+ CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
+ document.documentElement.setAttribute("data-club",CL.id);
+ document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members"||v==="corner")});buildDD();showClub(null);
+ try{localStorage.setItem("eddyline-club",CL.id)}catch(e){}
+ setView("board");
+ if(dbOn)startClub();else drawClub();
+}
+var SW={"salmon-leap":"linear-gradient(135deg,#0A0A0A 50%,#FFC72C 50%)","thomastown":"linear-gradient(135deg,#0B3D91 50%,#FFFFFF 50%)","celbridge":"linear-gradient(135deg,#0F7A3D 50%,#FFFFFF 50%)","wild-water":"linear-gradient(135deg,#0A7C9C 50%,#FB923C 50%)","marathon":"#1B7F8C","surfski":"#7A5BA6","sprint":"#B8334A"};
+function buildDD(){
+ var grp=function(t,c,list){return '<div class="ddh" style="background:'+c+'">'+t+'</div>'+list.map(function(x){return '<button type="button" role="option" class="ddi" data-c="'+x.id+'" aria-selected="'+(CL.id===x.id)+'"><i style="background:'+SW[x.id]+'"></i>'+esc(x.name)+'</button>'}).join("")};
+ $("#cs-list").innerHTML=grp("Clubs","#1E3A5F",CLUBS.filter(function(x){return !x.disc}))+grp("Disciplines","#6B3FA0",CLUBS.filter(function(x){return x.disc}));
+ $("#cs-cur").textContent=CL.name;
+}
+function closeDD(){var l=$("#cs-list");if(l&&!l.hidden){l.hidden=true;$("#cs-btn").setAttribute("aria-expanded","false")}}
+$("#cs-btn").addEventListener("click",function(e){e.stopPropagation();var l=$("#cs-list");l.hidden=!l.hidden;this.setAttribute("aria-expanded",String(!l.hidden))});
+$("#cs-list").addEventListener("click",function(e){var b=e.target.closest("[data-c]");if(!b)return;closeDD();var id=b.getAttribute("data-c");if(location.hash.slice(1)!==id)location.hash=id});
+document.addEventListener("click",closeDD);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDD()});
+window.addEventListener("hashchange",function(){setClub(location.hash.slice(1))});
+(function(){var n=[["Mara Quinn","Dagger Axiom",120],["Dev Patel","Pyranha Fusion",15],["Sofia Lindgren","Valley Etain",-20],["Tom Ferris","Epic V7",300],["Hannah Oyelaran","Perception Sound",45]];
+ for(var i=1;i<=18;i++)LS.racks[rid(i)]={n:i,who:"",boat:"",until:""};
+ n.forEach(function(x,i){LS.racks[rid(i*2+1)]={n:i*2+1,who:x[0],boat:x[1],until:addDays(today,x[2])};LS.members["d"+i]={name:x[0],type:["Adult","Student","Adult","Family","Junior"][i],paidUntil:addDays(today,x[2]+(i===2?0:200))}});
+ LS.waitlist.w1={name:"Conor Byrne",ts:1};
+ LS.notices.d1={disc:"marathon",title:"Spring marathon race",date:addDays(today,30),place:"Venue to be confirmed",body:"Sample notice. Entries open soon.",ts:Date.now()-18000000};
+ LS.notices.d2={disc:"surfski",title:"Open water surfski race",date:addDays(today,45),place:"Venue to be confirmed",body:"Sample notice. Check conditions on the day.",ts:Date.now()-36000000};
+ LS.notices.d3={disc:"sprint",title:"Season opener regatta",date:addDays(today,60),place:"Venue to be confirmed",body:"Sample notice. Age groups to be announced.",ts:Date.now()-72000000};
+ LS.notices.d4={disc:"club",title:"Club social paddle",date:addDays(today,3),time:"19:00",place:"Clubhouse",body:"Sample event.",ts:Date.now()-3600000}})();
+drawClub();
+$("#club-btn").addEventListener("click",function(){$("#club-file").click()});
+$("#club-file").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;
+ if(!dbOn||!AS){showClub(null,URL.createObjectURL(f));clubBtn();return}
+ cnote("Uploading…");resize(f).then(function(b){return AS.upload(b)}).then(function(r){return DB.doc(col("club")+"/info").set({photo:r.id})}).then(function(){cnote("")}).catch(function(){cnote("Couldn’t upload the photo. Only club officers can change it.")})});
+function showClub(id,url){
+ var im=$("#club-img"),hero=document.querySelector(".hero"),u=url||(id?"/_blob/"+id:(CL.photoURL||""));
+ if(CL.disc){im.hidden=true;if(u){hero.style.setProperty("--hp",'url("'+u+'")');hero.classList.add("hp")}else hero.classList.remove("hp");return}
+ hero.classList.remove("hp");
+ if(!u){im.hidden=true;return}
+ im.src=u;im.hidden=false;
+}
+function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!((CL.disc?canCommittee():isAdmin)&&(AS||!dbOn));b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo")}
+$("#f-photobtn").addEventListener("click",function(){$("#f-photo").click()});
+$("#f-photo").addEventListener("change",function(e){fileBlob=e.target.files[0]||null;$("#f-photoname").textContent=fileBlob?fileBlob.name:""});
+init();
+if(window.claude&&window.claude.use){posts=[];LS={racks:{},members:{},waitlist:{},notices:{}};renderFeed()}
+buildDev();applyRole();
+(function(){var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}setClub(h||v||CLUBS[0].id)})();
+if(window.claude&&window.claude.use){
+  Promise.all([claude.use("db"),claude.use("user"),claude.use("assets")]).then(function(r){
+    DB=r[0];USR=r[1];AS=r[2];
+    if(AS)$("#f-photobtn").hidden=false;
+    if(!DB)return;
+    return Promise.resolve(USR&&USR.id?USR.id():null).then(function(id){uid=id;dbOn=true;realAdmin=false;isAdmin=false;startClub();Promise.resolve(USR&&USR.canEdit?USR.canEdit():false).then(function(v){realAdmin=!!v;applyRole()})});
+  }).catch(function(){});
+}
+})();
+</script>
+</body>
+</html>
