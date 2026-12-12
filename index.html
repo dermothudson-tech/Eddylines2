@@ -112,7 +112,9 @@ main{padding:16px}
 .lnk.strong{color:var(--ink);font-weight:700}
 .lnk .ub{text-decoration:none}
 .actions .lnk{min-height:0;margin:0}
-.actions .lnk[aria-pressed="true"]{color:var(--cat);font-weight:700}
+.actions .lnk[aria-pressed="true"]{color:var(--cat);font-weight:400}
+.alert .evfoot .lnk[aria-pressed="true"],.adfoot .lnk[aria-pressed="true"]{color:var(--cat,var(--accent));font-weight:400}
+.actions .lnk.strong,.alert .evfoot .lnk.strong,.adfoot .lnk.strong{font-weight:400}
 .evdet{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .evdet p{margin:0 0 8px}
 .ad{padding:0;overflow:hidden}
@@ -318,6 +320,7 @@ var posts=[
  {id:7,cat:"story",user:"Hannah Oyelaran",title:"My first night paddle under a full moon",body:"We launched at dusk and glided in silence for an hour. Wear a head torch and tell someone your plan. It was the calmest I have ever felt on the water.",facts:[],likes:57,comments:[{u:"Mara",t:"Beautiful. Adding this to my list for spring."}]}
 ];
 var nextId=11, filter="all", query="", liked={}, rsvped={}, open={};
+var likeRows=[],likePending={},likesLoaded=false;
 var $=function(s){return document.querySelector(s)};
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
 var editPost=null, openAd={}, delPend=null;
@@ -327,7 +330,8 @@ function tagChips(p){return adTypes(p).map(function(t){return '<span class="tkc"
 function ownAd(p){return !!((p.by&&p.by===uid)||p.user===DEVU.name)}
 function adCard(p){
  var th=p.photo?'<img src="'+esc(p.photo)+'" alt="">':'<span>No photo</span>';
- return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><button class="adbtn" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><span class="adth">'+th+'</span><span class="adtx"><b>'+esc(p.title)+(ownAd(p)?ubadge(tidFor(p)):'')+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></span></button><div class="evfoot adfoot"><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+ubadge(tidFor(p))+'</button>')+'</div></article>';
+ var isLiked=hasLike("ad",p.id),likeCount=countLikes("ad",p.id);
+ return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><button class="adbtn" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><span class="adth">'+th+'</span><span class="adtx"><b>'+esc(p.title)+(ownAd(p)?ubadge(tidFor(p)):'')+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></span></button><div class="evfoot adfoot"><button class="lnk strong" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled("ad",p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+' · '+likeCount+'</button><span aria-hidden="true">·</span><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+ubadge(tidFor(p))+'</button>')+'</div></article>';
 }
 function escA(s){return esc(s).replace(/"/g,"&quot;")}
 function canEditPost(p){return !p.mock&&(isAdmin||(live&&p.by&&p.by===uid)||(!live&&p.by===DEVU.id))}
@@ -360,14 +364,14 @@ function renderFeed(){
   if(!list.length){$("#feed").innerHTML='<div class="empty">No posts match yet. Be the first to share one.</div>';return}
   $("#feed").innerHTML=list.map(function(p){
     if(isAd(p)&&!openAd[p.id])return adCard(p);
-    var c=cat(p.cat), isLiked=!!liked[p.id];
+    var c=cat(p.cat), likeType=isAd(p)?"ad":"post", isLiked=hasLike(likeType,p.id), likeCount=countLikes(likeType,p.id);
     var h='<article class="post" style="--cat:'+(p.col||cssVar(p.cat))+'" data-id="'+p.id+'">';
     if(p.photo)h+='<div class="scene"><img class="ph" src="'+esc(p.photo)+'" alt="Photo shared by '+esc(p.user)+'"></div>';else if(p.art)h+=ART[p.art];else if(p.cat==="route"||p.cat==="meet")h+='<div class="band" aria-hidden="true"><svg viewBox="0 0 400 64" preserveAspectRatio="none"><path d="M0 44 C60 8 110 62 180 34 S300 6 400 38" fill="none" stroke="var(--cat)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"'+(p.cat==="meet"?' stroke-dasharray="2 10"':'')+'/></svg></div>';
     h+='<div class="meta"><span class="avatar" aria-hidden="true" style="background:hsl('+hue(p.user)+' 45% 36%)">'+esc(p.user.charAt(0).toUpperCase())+'</span><span>'+esc(p.user)+'</span><span class="tag">'+esc(c.short||c.name)+'</span><span class="when">'+(p.when||(["3h","6h","1d","2d","3d","5d","1w"][p.id%7]+" ago"))+'</span></div>';
     h+=(editPost===String(p.id))?editForm(p):'<h2>'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+'<p>'+esc(p.body)+'</p>';if(p.nf)h+=nfHtml(p.nf,"View attached file");h+=linkCard(p.body);h+=previewBox(p);
     if(p.facts&&p.facts.length)h+='<div class="facts">'+p.facts.map(function(f){return '<span class="fact">'+esc(f)+'</span>'}).join("")+'</div>';
     h+='<div class="actions">';
-    h+='<button class="'+(isAd(p)?"act":"lnk")+'" type="button" data-a="like" aria-pressed="'+isLiked+'">'+(isLiked?"♥ Liked":"♡ Like")+' · '+(p.likes+(isLiked?1:0))+'</button>';
+    h+='<button class="'+(isAd(p)?"act":"lnk")+'" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled(likeType,p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+' · '+likeCount+'</button>';
     if(p.cat==="meet")h+='<button class="act" type="button" data-a="rsvp" aria-pressed="'+!!rsvped[p.id]+'">'+(rsvped[p.id]?"You’re going":"I’m in")+' · '+((p.rsvp||0)+(rsvped[p.id]?1:0))+' going</button>';
     if(isAd(p)){if(!ownAd(p))h+='<button class="act dsc" type="button" data-a="discuss">'+(adTypes(p).indexOf("Sell")>-1?'Message Seller 💬':'Message Poster 💬')+ubadge(tidFor(p))+'</button>'}
     else h+='<button class="lnk strong" type="button" data-a="discuss">Discuss 💬'+ubadge(tidFor(p))+'</button>';
@@ -393,18 +397,44 @@ function init(){
   buildCatSelect();
   $("#f-cat").addEventListener("change",renderExtra);
   renderChips();renderExtra();renderFeed();
-  loadCloudMessages();subscribeToChatMessages();
+  loadLikes();loadCloudMessages();subscribeToChatMessages();
 }
 $("#chips").addEventListener("click",function(e){
   var b=e.target.closest("[data-f]");if(!b)return;
   filter=b.getAttribute("data-f");renderChips();renderFeed();
 });
 $("#q").addEventListener("input",function(e){query=e.target.value;renderFeed()});
+function itemMatchesLike(row,type,id){return row.item_type===type&&String(row.item_id)===String(id)}
+function hasLike(type,id){return likeRows.some(function(row){return itemMatchesLike(row,type,id)&&row.user_name===DEVU.name})}
+function countLikes(type,id){return likeRows.filter(function(row){return itemMatchesLike(row,type,id)}).length}
+function likeDisabled(type,id){return !likesLoaded||!!likePending[type+":"+id]?" disabled":""}
+async function loadLikes(){
+  try{
+    var result=await supabaseClient.from("likes").select("item_type,item_id,user_name");
+    if(result.error)throw result.error;
+    likeRows=result.data||[];likesLoaded=true;renderFeed();drawSoon();
+  }catch(error){console.error("Supabase likes load failed",error);note("Couldn’t load likes. Check the likes table policies and reload.")}
+}
+async function toggleLike(type,id){
+  var key=type+":"+id;
+  if(!likesLoaded||likePending[key])return;
+  likePending[key]=true;
+  var alreadyLiked=hasLike(type,id);
+  try{
+    var result=alreadyLiked
+      ? await supabaseClient.from("likes").delete().eq("item_type",type).eq("item_id",String(id)).eq("user_name",DEVU.name)
+      : await supabaseClient.from("likes").insert({item_type:type,item_id:String(id),user_name:DEVU.name});
+    if(result.error)throw result.error;
+    if(alreadyLiked)likeRows=likeRows.filter(function(row){return !(itemMatchesLike(row,type,id)&&row.user_name===DEVU.name)});
+    else likeRows.push({item_type:type,item_id:String(id),user_name:DEVU.name});
+  }catch(error){console.error("Supabase like update failed",error);note("Couldn’t update this like.")}
+  finally{delete likePending[key];renderFeed();drawSoon()}
+}
 $("#feed").addEventListener("click",function(e){
   var b=e.target.closest("[data-a]");if(!b)return;
   var art=b.closest(".post"), id=art.getAttribute("data-id");
   var p=posts.concat(mockAds(),mockPosts()).filter(function(x){return String(x.id)===id})[0], a=b.getAttribute("data-a");
-  if(a==="like")liked[id]=!liked[id];
+  if(a==="like"){toggleLike(isAd(p)?"ad":"post",id);return}
   if(a==="rsvp")rsvped[id]=!rsvped[id];
   if(a==="discuss"){if(p.shared&&isAd(p))openThreadFor(tidFor(p),p.user,"dm","","Re: "+p.title);else openThreadFor(tidFor(p),p.title,"post",p.shared?"":CL.id,"");return}
   if(a!=="pdel")delPend=null;
@@ -659,9 +689,9 @@ function drawNext(){
 var openEv=null;
 function fdateL(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}
 function evCard(e){
- var n=e.n,o=openEv===e.id,col=DCOL[n.disc];
+ var n=e.n,o=openEv===e.id,col=DCOL[n.disc],likeId=evTid(e),isLiked=hasLike("event",likeId),likeCount=countLikes("event",likeId);
  var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+DN[n.disc]+(n.place?", "+n.place:"");
- var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b>'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-discuss="'+e.id+'">💬 Discuss'+ubadge(evTid(e))+'</button></div>';
+ var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b>'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+' · '+likeCount+'</button><span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-discuss="'+e.id+'">💬 Discuss'+ubadge(evTid(e))+'</button></div>';
  if(o){
   h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(DN[n.disc])+'</div>';
   h+=(n.body?'<p>'+esc(n.body)+'</p>':'<p class="meta">No further details yet.</p>')+(n.nf?nfHtml(n.nf):"");
@@ -671,6 +701,8 @@ function evCard(e){
  return h+'</div>';
 }
 $("#soon").addEventListener("click",function(e){
+ var like=e.target.closest("[data-event-like]");
+ if(like){toggleLike("event",like.getAttribute("data-event-like"));return}
  if(e.target.closest("[data-viewall]")){calMode="all";ensureAll();setView("cal");drawCal();return}
  var b=e.target.closest("[data-ev],[data-evedit],[data-discuss]");if(!b)return;
  if(b.hasAttribute("data-discuss")){var did=b.getAttribute("data-discuss"),dv=visEv().filter(function(x){return x.id===did})[0];if(dv)openThreadFor(evTid(dv),dv.n.title,"event",dv.n.disc==="club"?CL.id:"");return}
