@@ -295,11 +295,12 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
   <div id="feed"></div>
 </section><section id="v-cal" hidden></section><section id="v-corner" hidden></section><section id="v-chat" hidden></section><section id="v-thread" hidden></section><section id="v-chatprefs" hidden></section><section id="v-disc" hidden></section><section id="v-racks" hidden></section><section id="v-members" hidden></section></div></main>
 
-<div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Dermot Hudson</button><div id="dev-menu" role="menu" hidden></div></div>
+<div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
 <script>
 (function(){
-if(new URLSearchParams(location.search).get("dev")==="true")document.querySelector(".devsw").classList.add("enabled");
+var DEV_MODE=new URLSearchParams(location.search).get("dev")==="true";
+if(DEV_MODE)document.querySelector(".devsw").classList.add("enabled");
 var CATS=[{id:"buysell",name:"Buy / Sell"},{id:"random",name:"Random"},{id:"announce",name:"Committee Notices",short:"Committee Notice"},{id:"results",name:"Race Results"}];
 var OLDCATS=[{id:"sale",name:"Buy / Sell"},{id:"wanted",name:"Buy / Sell"},{id:"tip",name:"Tips"},{id:"story",name:"Stories"},{id:"route",name:"River routes"},{id:"gear",name:"Gear feedback"},{id:"race",name:"Races"},{id:"train",name:"Training"},{id:"meet",name:"Meet-ups"}];
 var posts=[
@@ -577,7 +578,7 @@ async function publishLive(facts){
     $("#composer").open=false;filter="all";query="";$("#q").value="";renderChips();renderFeed();note("");window.scrollTo({top:0});
   }catch(error){console.error(error);note("Couldn’t post. Check your Supabase table and storage policies, then try again.")}
 }
-var isAdmin=true,dbOn=false,sel=null,pd=null,view="board",LS={racks:{},members:{},waitlist:{},notices:{}};
+var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={racks:{},members:{},waitlist:{},notices:{}};
 var FEES={Adult:120,Student:70,Junior:50,Family:200};
 var DISC=[{id:"marathon",name:"Marathon",d:"Long-distance races on rivers and flatwater, often with portages."},{id:"surfski",name:"Surfski",d:"Open-water racing in long, fast sit-on-top boats on the sea, bays and lakes."},{id:"sprint",name:"Sprint",d:"Short straight-line races on flatwater, from a few hundred metres up to 1,000 m."}];
 var DN={marathon:"Marathon",surfski:"Surfski",sprint:"Sprint",club:"Club event",open:"Open event"}, FOL={marathon:true,surfski:true,sprint:true}, NC={};
@@ -966,12 +967,11 @@ function chatClick(e){
 ["v-chat","v-thread","v-chatprefs"].forEach(function(id){$("#"+id).addEventListener("click",chatClick)});
 $("#v-chatprefs").addEventListener("change",function(e){var k=e.target.getAttribute("data-qt");if(k==="from"||k==="to"){CH[k==="from"?"qFrom":"qTo"]=e.target.value||(k==="from"?"22:00":"07:00");saveChat();drawPrefs()}});
 $("#v-thread").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="cin"){e.preventDefault();sendMsg()}});
-var USERS=[{id:"dermot",name:"Dermot Hudson",role:"admin"},{id:"mara",name:"Mara Quinn",role:"member"},{id:"conor",name:"Conor Byrne",role:"member"}], DEVU=USERS[0], realAdmin=true;
-try{var du=localStorage.getItem("eddyline-devuser");DEVU=USERS.filter(function(u){return u.id===du})[0]||USERS[0]}catch(e){}
-function canCommittee(){return (dbOn?realAdmin:true)&&(DEVU.role==="admin"||DEVU.role==="committee")}
-function buildCatSelect(){var sel=$("#f-cat"),cur=sel.value;sel.innerHTML=CATS.filter(function(c){return c.id!=="announce"||(DEVU.role==="admin"||DEVU.role==="committee")}).map(function(c){return '<option value="'+c.id+'">'+esc(c.short||c.name)+'</option>'}).join("");if(cur&&Array.prototype.some.call(sel.options,function(o){return o.value===cur}))sel.value=cur;renderExtra()}
+var USERS=[{id:"dermot",name:"Dermot Hudson",role:"admin"},{id:"mara",name:"Mara Quinn",role:"member"},{id:"conor",name:"Conor Byrne",role:"member"}], DEVU=USERS[1], realAdmin=true;
+try{if(DEV_MODE){var du=localStorage.getItem("eddyline-devuser");DEVU=USERS.filter(function(u){return u.id===du})[0]||USERS[1]}}catch(e){}
+function buildCatSelect(){var sel=$("#f-cat"),cur=sel.value;sel.innerHTML=CATS.filter(function(c){return c.id!=="announce"||isAdmin}).map(function(c){return '<option value="'+c.id+'">'+esc(c.short||c.name)+'</option>'}).join("");if(cur&&Array.prototype.some.call(sel.options,function(o){return o.value===cur}))sel.value=cur;renderExtra()}
 function applyRole(){
- buildCatSelect();isAdmin=(dbOn?realAdmin:true)&&DEVU.role==="admin";
+ isAdmin=DEV_MODE&&(dbOn?realAdmin:true)&&DEVU.role==="admin";buildCatSelect();
  var b=$("#dev-btn");if(b)b.textContent="Dev: "+DEVU.name;
  buildDev();drawClub();renderFeed();drawSoon();
 }
@@ -1209,7 +1209,7 @@ function showClub(id,url){
  if(!u){im.hidden=true;return}
  im.src=u;im.hidden=false;
 }
-function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!((CL.disc?canCommittee():isAdmin)&&(AS||!dbOn));b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo")}
+function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!(isAdmin&&(AS||!dbOn));b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo")}
 $("#f-photobtn").addEventListener("click",function(){$("#f-photo").click()});
 $("#f-photo").addEventListener("change",function(e){fileBlob=e.target.files[0]||null;$("#f-photoname").textContent=fileBlob?fileBlob.name:""});
  $("#f-photobtn").hidden=false;
