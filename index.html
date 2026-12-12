@@ -178,9 +178,8 @@ main{padding:16px}
 .sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .sw[aria-checked="true"] .knob{background:var(--accent)}
 .sw[aria-checked="true"] .knob::after{left:21px}
-.devsw{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:50}
+.devsw{display:none;position:fixed;top:80px;right:16px;bottom:auto;z-index:50}
 .devsw.enabled{display:block}
-body[data-view="thread"] .devsw{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 #dev-btn{min-height:44px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
 #dev-menu{position:absolute;right:0;bottom:calc(100% + 8px);background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.3);overflow:hidden;min-width:230px}
 #dev-menu[hidden]{display:none}
