@@ -467,7 +467,7 @@ $("#f-post").addEventListener("click",function(){
 try{localStorage.removeItem("eddyline-theme")}catch(e){}
 document.documentElement.removeAttribute("data-theme");
 var supabaseClient=window.supabase&&window.supabase.createClient("https://wbehmhwxevgzmvfbcrnl.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndiZWhtaHd4ZXZnem12ZmJjcm5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjY1OTMsImV4cCI6MjExMjYwMjU5M30.h99GLrkJwl5tTI9qCBh_0nurg8N0b6_tQvWJdK6WdHM");
-var live=false, uid=null, names={}, DB=null, USR=null, AS=null, fileBlob=null, postsLoadVersion=0, appStatus=supabaseClient?"ready":"failed", S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};
+var live=false, uid=null, names={}, DB=null, USR=null, AS=null, fileBlob=null, postsLoadVersion=0, headerPhotoLoadVersion=0, appStatus=supabaseClient?"ready":"failed", S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};
 try{uid=localStorage.getItem("eddyline-visitor-id")}catch(e){}
 if(!uid){uid="visitor-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);try{localStorage.setItem("eddyline-visitor-id",uid)}catch(e){}}
 var CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
@@ -1104,10 +1104,9 @@ function adObj(d){
 }
 function clubSubs(){
  snap(DB.collection("notices"),function(s){SH=docs(s);mergeN();drawClub();feedRefresh()});
- if(CL.disc){snap(DB.doc(col("club")+"/info"),function(s){var d=s.exists?s.data():null;showClub(d&&d.photo);clubBtn()});return}
+ if(CL.disc)return;
  ["racks","members","waitlist"].forEach(function(k){snap(DB.collection(col(k)),function(s){LS[k]=docs(s);drawClub()})});
  if(CL.prefix)snap(DB.collection(col("notices")),function(s){OWN=docs(s);mergeN();drawClub();feedRefresh()});
- snap(DB.doc(col("club")+"/info"),function(s){var d=s.exists?s.data():null;showClub(d&&d.photo);clubBtn()});
  snap(DB.doc(col("club")+"/pages"),function(s){CP=s.exists?s.data():{};drawCorner()});
  snap(DB.doc(col("club")+"/follows"),function(s){FOL=(s.exists&&s.data().follows)||{marathon:true,surfski:true,sprint:true};drawClub();feedRefresh()});
 }
@@ -1173,6 +1172,7 @@ function setClub(id){
  CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
  document.documentElement.setAttribute("data-club",CL.id);
  document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members"||v==="corner")});buildDD();showClub(null);
+ loadClubHeaderPhoto();clubBtn();
  try{localStorage.setItem("eddyline-club",CL.id)}catch(e){}
  setView("board");
  startClub();
@@ -1200,16 +1200,40 @@ window.addEventListener("hashchange",function(){setClub(location.hash.slice(1))}
 drawClub();
 $("#club-btn").addEventListener("click",function(){$("#club-file").click()});
 $("#club-file").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;
- if(!dbOn||!AS){showClub(null,URL.createObjectURL(f));clubBtn();return}
- cnote("Uploading…");resize(f).then(function(b){return AS.upload(b)}).then(function(r){return DB.doc(col("club")+"/info").set({photo:r.id})}).then(function(){cnote("")}).catch(function(){cnote("Couldn’t upload the photo. Only club officers can change it.")})});
-function showClub(id,url){
- var im=$("#club-img"),hero=document.querySelector(".hero"),u=url||(id?id:(CL.photoURL||""));
+ var clubId=CL.id;
+ if(!supabaseClient||!AS){cnote("Supabase is unavailable. The header photo was not changed.");e.target.value="";return}
+ if(f.type.indexOf("image/")!==0){cnote("Choose an image file for the header photo.");e.target.value="";return}
+ cnote("Uploading…");
+ resize(f).then(function(b){return AS.upload(b,f.name)}).then(function(r){
+  return supabaseClient.from("club_settings").upsert({club_id:clubId,header_photo_url:r.url,updated_at:new Date().toISOString()},{onConflict:"club_id"}).then(function(result){
+   if(result.error)throw result.error;
+   if(CL.id===clubId)showClub(r.url);
+  });
+ }).then(function(){cnote("")}).catch(function(error){
+  console.error("Supabase header photo save failed",error);
+  cnote("Couldn’t save the photo. Check the club_settings table and storage policies.");
+ }).then(function(){e.target.value=""})});
+function showClub(url){
+ var im=$("#club-img"),hero=document.querySelector(".hero"),u=url||CL.photoURL||"";
  if(CL.disc){im.hidden=true;if(u){hero.style.setProperty("--hp",'url("'+u+'")');hero.classList.add("hp")}else hero.classList.remove("hp");return}
  hero.classList.remove("hp");
  if(!u){im.hidden=true;return}
  im.src=u;im.hidden=false;
 }
-function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!(isAdmin&&(AS||!dbOn));b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo")}
+function loadClubHeaderPhoto(){
+ if(!supabaseClient)return;
+ var clubId=CL.id,version=++headerPhotoLoadVersion;
+ supabaseClient.from("club_settings").select("header_photo_url").eq("club_id",clubId).maybeSingle().then(function(result){
+  if(result.error)throw result.error;
+  if(version!==headerPhotoLoadVersion||CL.id!==clubId)return;
+  var url=result.data&&typeof result.data.header_photo_url==="string"?result.data.header_photo_url:null;
+  showClub(url);cnote("");
+ }).catch(function(error){
+  console.error("Supabase header photo load failed",error);
+  if(version===headerPhotoLoadVersion&&CL.id===clubId)cnote("Couldn’t load the header photo. Check the club_settings table and policies.");
+ });
+}
+function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!(isAdmin&&AS);b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo")}
 $("#f-photobtn").addEventListener("click",function(){$("#f-photo").click()});
 $("#f-photo").addEventListener("change",function(e){fileBlob=e.target.files[0]||null;$("#f-photoname").textContent=fileBlob?fileBlob.name:""});
  $("#f-photobtn").hidden=false;
