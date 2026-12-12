@@ -20,8 +20,7 @@ when a club or discipline is selected. Create the table with:
 ```sql
 create table public.club_settings (
   club_id text primary key,
-  header_photo_url text not null,
-  updated_at timestamptz not null default now()
+  photo_url text not null
 );
 
 alter table public.club_settings enable row level security;

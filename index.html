@@ -1203,14 +1203,15 @@ $("#club-file").addEventListener("change",function(e){var f=e.target.files[0];if
  var clubId=CL.id;
  if(!supabaseClient||!AS){cnote("Supabase is unavailable. The header photo was not changed.");e.target.value="";return}
  if(f.type.indexOf("image/")!==0){cnote("Choose an image file for the header photo.");e.target.value="";return}
- cnote("Uploading…");
+ var stage="image processing/storage upload";cnote("Uploading…");
  resize(f).then(function(b){return AS.upload(b,f.name)}).then(function(r){
-  return supabaseClient.from("club_settings").upsert({club_id:clubId,header_photo_url:r.url,updated_at:new Date().toISOString()},{onConflict:"club_id"}).then(function(result){
+  stage="club_settings upsert";
+  return supabaseClient.from("club_settings").upsert({club_id:clubId,photo_url:r.url},{onConflict:"club_id"}).then(function(result){
    if(result.error)throw result.error;
    if(CL.id===clubId)showClub(r.url);
   });
  }).then(function(){cnote("")}).catch(function(error){
-  console.error("Supabase header photo save failed",error);
+  console.error("Header photo "+stage+" failed for club "+clubId,error);
   cnote("Couldn’t save the photo. Check the club_settings table and storage policies.");
  }).then(function(){e.target.value=""})});
 function showClub(url){
@@ -1223,10 +1224,10 @@ function showClub(url){
 function loadClubHeaderPhoto(){
  if(!supabaseClient)return;
  var clubId=CL.id,version=++headerPhotoLoadVersion;
- supabaseClient.from("club_settings").select("header_photo_url").eq("club_id",clubId).maybeSingle().then(function(result){
+ supabaseClient.from("club_settings").select("photo_url").eq("club_id",clubId).maybeSingle().then(function(result){
   if(result.error)throw result.error;
   if(version!==headerPhotoLoadVersion||CL.id!==clubId)return;
-  var url=result.data&&typeof result.data.header_photo_url==="string"?result.data.header_photo_url:null;
+  var url=result.data&&typeof result.data.photo_url==="string"?result.data.photo_url:null;
   showClub(url);cnote("");
  }).catch(function(error){
   console.error("Supabase header photo load failed",error);
