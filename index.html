@@ -252,8 +252,9 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 .ad .adbtn{padding-bottom:0}
 .pvbox{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;min-height:44px;border:0;border-radius:10px;background:var(--bg);color:var(--muted);font-style:italic;font-size:.92rem;cursor:pointer}
 .pvbox b{font-weight:600;font-style:normal;color:var(--ink)}
-.hero.hp{background:linear-gradient(to top,transparent 0 44px,var(--stripe) 44px 52px,transparent 52px),linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--hp) center/cover no-repeat,var(--deep)}
+.hero.hp{height:clamp(200px,28vw,380px);background:linear-gradient(to top,transparent 0 44px,var(--stripe) 44px 52px,transparent 52px),linear-gradient(rgba(0,0,0,.42),rgba(0,0,0,.42)),var(--hp) center/cover no-repeat,var(--deep)}
 .hero.hp .kayak{display:none}
+@media (min-width:768px){.hero.hp{height:clamp(200px,28vw,380px)}}
 .crow .ctx b,.crow .snd{font-weight:400}
 .crow.unr .ctx b,.crow.unr .snd{font-weight:700}
 .crow.unr .cpv{color:var(--ink);font-weight:400}
@@ -505,7 +506,7 @@ function sub(k){
     if(live){rebuild();resolveNames()}
   },function(error){if(k==="posts"){console.error("Supabase posts listener failed",error);note("Couldn’t load posts. Check your Supabase table policies and reload.")}});
 }
-function resize(f){return createImageBitmap(f).then(function(bm){var k=Math.min(1,1280/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(function(ok){cv.toBlob(ok,"image/jpeg",.82)})})}
+function resize(f){return createImageBitmap(f).then(function(bm){var k=Math.min(1,2400/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(function(ok){cv.toBlob(ok,"image/jpeg",.9)})})}
 AS=supabaseClient?{upload:function(file,name){
   var safeName=(name||"upload").replace(/[^a-zA-Z0-9._-]/g,"_"),path=uid+"/"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)+"-"+safeName;
   return supabaseClient.storage.from("photos").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false}).then(function(result){
@@ -1215,12 +1216,14 @@ $("#club-file").addEventListener("change",function(e){var f=e.target.files[0];if
  }).then(function(){e.target.value=""})});
 function showClub(url){
  var im=$("#club-img"),hero=document.getElementById("hero"),u=url||CL.photoURL||"";
- if(url){hero.style.backgroundImage='url("'+url+'")';hero.style.backgroundSize="cover";hero.style.backgroundPosition="center"}
- else{hero.style.backgroundImage="";hero.style.backgroundSize="";hero.style.backgroundPosition=""}
- if(CL.disc){im.hidden=true;if(u){hero.style.setProperty("--hp",'url("'+u+'")');hero.classList.add("hp")}else hero.classList.remove("hp");return}
+ if(CL.disc){
+  if(url){hero.style.backgroundImage='url("'+url+'")';hero.style.backgroundSize="cover";hero.style.backgroundPosition="center"}
+  else{hero.style.backgroundImage="";hero.style.backgroundSize="";hero.style.backgroundPosition=""}
+  im.hidden=true;if(u){hero.style.setProperty("--hp",'url("'+u+'")');hero.classList.add("hp")}else hero.classList.remove("hp");return
+ }
+ hero.style.removeProperty("background-image");hero.style.removeProperty("background-size");hero.style.removeProperty("background-position");
  hero.classList.remove("hp");
- if(!u){im.hidden=true;return}
- im.src=u;im.hidden=false;
+ im.src=u;im.hidden=!u;
 }
 function loadClubHeaderPhoto(){
  if(!supabaseClient)return;
