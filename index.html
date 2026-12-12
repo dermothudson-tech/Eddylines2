@@ -111,6 +111,8 @@ main{padding:16px}
 .lnk{background:none;border:0;padding:0 2px;min-height:44px;margin:-14px 0;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer}
 .lnk.strong{color:var(--ink);font-weight:700}
 .lnk .ub{text-decoration:none}
+.actions .lnk{min-height:0;margin:0}
+.actions .lnk[aria-pressed="true"]{color:var(--cat);font-weight:700}
 .evdet{margin-top:8px;border-top:1px solid var(--line);padding-top:8px}
 .evdet p{margin:0 0 8px}
 .ad{padding:0;overflow:hidden}
@@ -365,10 +367,10 @@ function renderFeed(){
     h+=(editPost===String(p.id))?editForm(p):'<h2>'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+'<p>'+esc(p.body)+'</p>';if(p.nf)h+=nfHtml(p.nf,"View attached file");h+=linkCard(p.body);h+=previewBox(p);
     if(p.facts&&p.facts.length)h+='<div class="facts">'+p.facts.map(function(f){return '<span class="fact">'+esc(f)+'</span>'}).join("")+'</div>';
     h+='<div class="actions">';
-    h+='<button class="act" type="button" data-a="like" aria-pressed="'+isLiked+'">'+(isLiked?"♥ Liked":"♡ Like")+' · '+(p.likes+(isLiked?1:0))+'</button>';
+    h+='<button class="'+(isAd(p)?"act":"lnk")+'" type="button" data-a="like" aria-pressed="'+isLiked+'">'+(isLiked?"♥ Liked":"♡ Like")+' · '+(p.likes+(isLiked?1:0))+'</button>';
     if(p.cat==="meet")h+='<button class="act" type="button" data-a="rsvp" aria-pressed="'+!!rsvped[p.id]+'">'+(rsvped[p.id]?"You’re going":"I’m in")+' · '+((p.rsvp||0)+(rsvped[p.id]?1:0))+' going</button>';
     if(isAd(p)){if(!ownAd(p))h+='<button class="act dsc" type="button" data-a="discuss">'+(adTypes(p).indexOf("Sell")>-1?'Message Seller 💬':'Message Poster 💬')+ubadge(tidFor(p))+'</button>'}
-    else h+='<button class="act dsc" type="button" data-a="discuss">Discuss 💬'+tcountS(tidFor(p))+ubadge(tidFor(p))+'</button>';
+    else h+='<button class="lnk strong" type="button" data-a="discuss">Discuss 💬'+ubadge(tidFor(p))+'</button>';
     if(isAd(p))h+='<button class="act" type="button" data-a="adclose">Close</button>';
     if(canEditPost(p)){h+='<button class="act" type="button" data-a="pedit">Edit</button>';h+='<button class="act" type="button" data-a="pdel">'+(delPend===String(p.id)?'Tap again to delete':'Delete')+'</button>'}
     h+='</div>';
@@ -659,7 +661,7 @@ function fdateL(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"long"
 function evCard(e){
  var n=e.n,o=openEv===e.id,col=DCOL[n.disc];
  var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+DN[n.disc]+(n.place?", "+n.place:"");
- var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b>'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-discuss="'+e.id+'">💬 Discuss'+tcountS(evTid(e))+ubadge(evTid(e))+'</button></div>';
+ var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b>'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-discuss="'+e.id+'">💬 Discuss'+ubadge(evTid(e))+'</button></div>';
  if(o){
   h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(DN[n.disc])+'</div>';
   h+=(n.body?'<p>'+esc(n.body)+'</p>':'<p class="meta">No further details yet.</p>')+(n.nf?nfHtml(n.nf):"");
