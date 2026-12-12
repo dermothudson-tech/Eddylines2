@@ -262,7 +262,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 </style>
 </head>
 <body>
-<header class="hero"><div class="wrap">
+<header id="hero" class="hero"><div class="wrap">
   <div class="brand"><div class="club"><img id="club-img" class="cimg" alt="" hidden><div class="dd"><h1><button id="cs-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a club or discipline"><span id="cs-cur">Salmon Leap Canoe Club</span><span aria-hidden="true">&#9662;</span></button></h1><div id="cs-list" class="ddlist" role="listbox" aria-label="Clubs and disciplines" hidden></div></div></div></div>
   <button id="club-btn" type="button" class="act cbtn" hidden>Add clubhouse photo</button><input id="club-file" type="file" accept="image/*" hidden aria-label="Choose a clubhouse photo">
   <svg class="kayak" viewBox="0 0 120 44" aria-hidden="true"><path d="M4 28 Q60 40 116 28 Q60 18 4 28Z" style="fill:var(--stripe)"/><ellipse cx="60" cy="26" rx="12" ry="4" style="fill:var(--deep)"/><path d="M28 8 L92 40" stroke="#EAF6F3" stroke-width="3" stroke-linecap="round"/><ellipse cx="26" cy="7" rx="7" ry="3" transform="rotate(35 26 7)" fill="#EAF6F3"/><ellipse cx="94" cy="41" rx="7" ry="3" transform="rotate(35 94 41)" fill="#EAF6F3"/></svg>
@@ -1215,7 +1215,9 @@ $("#club-file").addEventListener("change",function(e){var f=e.target.files[0];if
   cnote("Couldn’t save the photo. Check the club_settings table and storage policies.");
  }).then(function(){e.target.value=""})});
 function showClub(url){
- var im=$("#club-img"),hero=document.querySelector(".hero"),u=url||CL.photoURL||"";
+ var im=$("#club-img"),hero=document.getElementById("hero"),u=url||CL.photoURL||"";
+ if(url){hero.style.backgroundImage='url("'+url+'")';hero.style.backgroundSize="cover";hero.style.backgroundPosition="center"}
+ else{hero.style.backgroundImage="";hero.style.backgroundSize="";hero.style.backgroundPosition=""}
  if(CL.disc){im.hidden=true;if(u){hero.style.setProperty("--hp",'url("'+u+'")');hero.classList.add("hp")}else hero.classList.remove("hp");return}
  hero.classList.remove("hp");
  if(!u){im.hidden=true;return}
@@ -1236,7 +1238,9 @@ function loadClubHeaderPhoto(){
    return;
   }
   if(version!==headerPhotoLoadVersion||CL.id!==clubId)return;
-  showClub(result.data.photo_url||null);
+  var photo_url=result.data.photo_url||null;
+  console.log("Fetched photo URL:", photo_url);
+  showClub(photo_url);
  }).catch(function(error){
   console.error("Supabase header photo load failed for club "+clubId,error);
   if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
