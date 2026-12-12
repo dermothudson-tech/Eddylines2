@@ -298,7 +298,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 <div id="modal" class="modal" hidden></div>
 <script>
 (function(){
-var DEV_MODE=new URLSearchParams(location.search).get("dev")==="true";
+var DEV_MODE=new URLSearchParams(location.search).get("dev")==="true" || location.hostname.endsWith(".app.github.dev");
 if(DEV_MODE)document.querySelector(".devsw").classList.add("enabled");
 var CATS=[{id:"buysell",name:"Buy / Sell"},{id:"random",name:"Random"},{id:"announce",name:"Committee Notices",short:"Committee Notice"},{id:"results",name:"Race Results"}];
 var OLDCATS=[{id:"sale",name:"Buy / Sell"},{id:"wanted",name:"Buy / Sell"},{id:"tip",name:"Tips"},{id:"story",name:"Stories"},{id:"route",name:"River routes"},{id:"gear",name:"Gear feedback"},{id:"race",name:"Races"},{id:"train",name:"Training"},{id:"meet",name:"Meet-ups"}];
