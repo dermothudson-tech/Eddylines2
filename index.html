@@ -1224,14 +1224,22 @@ function showClub(url){
 function loadClubHeaderPhoto(){
  if(!supabaseClient)return;
  var clubId=CL.id,version=++headerPhotoLoadVersion;
- supabaseClient.from("club_settings").select("photo_url").eq("club_id",clubId).maybeSingle().then(function(result){
-  if(result.error)throw result.error;
+ supabaseClient.from("club_settings").select('photo_url').eq('club_id', CL.id).maybeSingle().then(function(result){
+  if(result.error){
+   console.error("Supabase header photo load failed for club "+clubId,result.error);
+   if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
+   return;
+  }
+  if(!result.data){
+   console.info("No club header photo found for club "+clubId);
+   if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
+   return;
+  }
   if(version!==headerPhotoLoadVersion||CL.id!==clubId)return;
-  var url=result.data&&typeof result.data.photo_url==="string"?result.data.photo_url:null;
-  showClub(url);cnote("");
+  showClub(result.data.photo_url||null);
  }).catch(function(error){
-  console.error("Supabase header photo load failed",error);
-  if(version===headerPhotoLoadVersion&&CL.id===clubId)cnote("Couldn’t load the header photo. Check the club_settings table and policies.");
+  console.error("Supabase header photo load failed for club "+clubId,error);
+  if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
  });
 }
 function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!(isAdmin&&AS);b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo")}
