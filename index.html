@@ -388,6 +388,7 @@ function init(){
   buildCatSelect();
   $("#f-cat").addEventListener("change",renderExtra);
   renderChips();renderExtra();renderFeed();
+  loadCloudMessages();subscribeToChatMessages();
 }
 $("#chips").addEventListener("click",function(e){
   var b=e.target.closest("[data-f]");if(!b)return;
@@ -915,10 +916,22 @@ function closeThread(){
  setView(r.view,true);renderFeed();drawSoon();drawChatBadges();drawCal();
  window.scrollTo(0,r.scroll);
 }
-function sendMsg(){
- var i=$("#cin"),tx=i?i.value.trim():"";if(!tx||!curT)return;
- CH.threads[curT].msgs.push(mk("You",tx,0,true));saveChat();
- i.value="";drawMsgs();window.scrollTo(0,document.body.scrollHeight);i.focus();
+var sendingMsg=false,chatLiveIds={},chatCloudThreads={};
+async function sendMsg(){
+ var i=$("#cin"),tx=i?i.value.trim():"",threadId=curT;if(!tx||!threadId||sendingMsg)return;
+ if(!supabaseClient){note("Supabase is unavailable. Check your Supabase setup.");return}
+ sendingMsg=true;
+ try{
+  var result=await supabaseClient.from("messages").insert({thread_id:threadId,user_name:"You",text:tx}).select("*").single();
+  if(result.error)throw result.error;
+  if(result.data)applyCloudMessages([result.data],false);
+  if(i&&curT===threadId&&i.value.trim()===tx)i.value="";
+  saveChat();if(curT===threadId){drawMsgs();window.scrollTo(0,document.body.scrollHeight);if(i)i.focus()}
+  drawInbox();drawChatBadges();
+ }catch(error){
+  console.error("Supabase chat send failed",error);
+  note("Couldn’t send your message. Check the messages table policies and try again.");
+ }finally{sendingMsg=false}
 }
 function drawPrefs(){
  var el=$("#v-chatprefs");if(!el)return;
@@ -1101,6 +1114,58 @@ function startClub(){
  S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};cornerEdit=false;posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
  showClub(null);live=true;$("#f-name").hidden=false;
  renderChips();renderFeed();drawClub();loadPosts();
+}
+function chatThreadForMessage(threadId){
+ var t=CH.threads[threadId];if(t)return t;
+ var parts=threadId.split(":"),kind={g:"global",c:"club",ev:"event",dm:"dm",post:"post"}[parts[0]]||"post";
+ var title=parts.slice(1).join(":")||"Conversation",club=parts[0]==="c"?(parts[1]||""):"";
+ t=CH.threads[threadId]={id:threadId,kind:kind,title:title,club:club,sub:"",msgs:[],unread:0,mentionUnread:0};
+ return t;
+}
+function chatMessageFromRow(row){
+ if(!row||typeof row.thread_id!=="string"||!row.thread_id||typeof row.text!=="string")return null;
+ var ts=Date.parse(row.created_at);
+ return {id:row.id,who:typeof row.user_name==="string"&&row.user_name?row.user_name:"A paddler",text:row.text,ts:Number.isFinite(ts)?ts:Date.now(),me:row.user_name==="You"};
+}
+function applyCloudMessages(rows,replaceHistory){
+ var grouped={};
+ rows.forEach(function(row){var msg=chatMessageFromRow(row);if(!msg)return;(grouped[row.thread_id]=grouped[row.thread_id]||[]).push(msg)});
+ Object.keys(grouped).forEach(function(threadId){
+  var t=chatThreadForMessage(threadId),cloud=grouped[threadId].sort(function(a,b){return a.ts-b.ts});
+  if(replaceHistory){
+   t.msgs=t.msgs.filter(function(m){return m.sys||chatLiveIds[m.id]});
+   chatCloudThreads[threadId]=true;
+  }else{
+   if(!chatCloudThreads[threadId])t.msgs=t.msgs.filter(function(m){return m.sys});
+   chatCloudThreads[threadId]=true;
+   cloud.forEach(function(msg){if(msg.id)chatLiveIds[msg.id]=true});
+  }
+  cloud.forEach(function(msg){if(!msg.id||!t.msgs.some(function(existing){return existing.id===msg.id}))t.msgs.push(msg)});
+  t.msgs.sort(function(a,b){return a.ts-b.ts});
+ });
+ if(Object.keys(grouped).length){saveChat();if(curT&&grouped[curT])drawMsgs();drawInbox();drawChatBadges()}
+}
+async function loadCloudMessages(){
+ if(!supabaseClient)return;
+ try{
+  var result=await supabaseClient.from("messages").select("*").order("created_at",{ascending:true});
+  if(result.error)throw result.error;
+  applyCloudMessages(Array.isArray(result.data)?result.data:[],true);
+ }catch(error){
+  console.error("Supabase chat load failed",error);
+  note("Couldn’t load chat history. Check the messages table policies and reload.");
+ }
+}
+function subscribeToChatMessages(){
+ if(!supabaseClient)return;
+ supabaseClient.channel("public:messages").on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},function(payload){
+  if(payload&&payload.new)applyCloudMessages([payload.new],false);
+ }).subscribe(function(status,error){
+  if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||error){
+   console.error("Supabase chat realtime subscription failed",error||status);
+   note("Live chat updates are unavailable. Check the messages Realtime settings.");
+  }
+ });
 }
 function setClub(id){
  CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
