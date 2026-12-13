@@ -265,11 +265,22 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 .crow.unr .ctx b,.crow.unr .snd{font-weight:700}
 .crow.unr .cpv{color:var(--ink);font-weight:400}
 .crow.unr .ctime{font-weight:800;color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+
+.mbox{max-height:88vh;overflow:auto}
+.mbox .btn{margin-top:6px}
+.arow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.arow>span:first-child{flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.amsg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.92rem}
+.amsg[hidden]{display:none}
+.pill{display:inline-block;font-size:.75rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted);background:var(--surface)}
+.brand #acct-btn{flex:none;min-height:44px}
+#mnote:empty{display:none}
+#mnote{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--warn);border-radius:10px;padding:8px 12px;margin-top:8px;margin-bottom:4px}
 </style>
 </head>
 <body>
 <header id="hero" class="hero"><div class="wrap">
-  <div class="brand"><div class="club"><img id="club-img" class="cimg" alt="" hidden><div class="dd"><h1><button id="cs-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a club or discipline"><span id="cs-cur">Salmon Leap Canoe Club</span><span aria-hidden="true">&#9662;</span></button></h1><div id="cs-list" class="ddlist" role="listbox" aria-label="Clubs and disciplines" hidden></div></div></div></div>
+  <div class="brand"><div class="club"><img id="club-img" class="cimg" alt="" hidden><div class="dd"><h1><button id="cs-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a club or discipline"><span id="cs-cur">Salmon Leap Canoe Club</span><span aria-hidden="true">&#9662;</span></button></h1><div id="cs-list" class="ddlist" role="listbox" aria-label="Clubs and disciplines" hidden></div></div></div><button id="acct-btn" type="button" aria-haspopup="dialog" hidden>Account</button></div>
   <button id="club-btn" type="button" class="act cbtn" hidden>Add clubhouse photo</button><input id="club-file" type="file" accept="image/*" hidden aria-label="Choose a clubhouse photo">
   <svg class="kayak" viewBox="0 0 120 44" aria-hidden="true"><path d="M4 28 Q60 40 116 28 Q60 18 4 28Z" style="fill:var(--stripe)"/><ellipse cx="60" cy="26" rx="12" ry="4" style="fill:var(--deep)"/><path d="M28 8 L92 40" stroke="#EAF6F3" stroke-width="3" stroke-linecap="round"/><ellipse cx="26" cy="7" rx="7" ry="3" transform="rotate(35 26 7)" fill="#EAF6F3"/><ellipse cx="94" cy="41" rx="7" ry="3" transform="rotate(35 94 41)" fill="#EAF6F3"/></svg>
   <svg class="waves" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C50 0 100 44 150 22 S250 0 300 22 S370 40 400 20 V44 H0Z" fill="var(--bg)"/></svg>
@@ -277,6 +288,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 
 <nav class="wrap tabs" id="tabs" aria-label="Club sections"><button class="chip" type="button" data-v="board" aria-pressed="true">Noticeboard</button><button class="chip" id="tab-chat" type="button" data-v="chat" aria-pressed="false">Chat 💬<span class="ub" id="chat-ub" hidden></span></button><button class="chip" type="button" data-v="cal" aria-pressed="false">Calendar</button><button class="chip" type="button" data-v="corner" aria-pressed="false">Members corner</button></nav>
 <div class="wrap meta" id="cnote" role="status"></div>
+<div class="wrap meta" id="mnote" role="status"></div>
 <div class="wrap bh" id="board-h"><h2>Noticeboard</h2></div>
 <div class="bar" id="bar"><div class="wrap">
   <div class="chips" id="chips" role="group" aria-label="Filter by topic"></div>
@@ -507,7 +519,7 @@ $("#f-post").addEventListener("click",function(){
 });
 try{localStorage.removeItem("eddyline-theme")}catch(e){}
 document.documentElement.removeAttribute("data-theme");
-var supabaseClient=window.supabase&&window.supabase.createClient("https://wbehmhwxevgzmvfbcrnl.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndiZWhtaHd4ZXZnem12ZmJjcm5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjY1OTMsImV4cCI6MjExMjYwMjU5M30.h99GLrkJwl5tTI9qCBh_0nurg8N0b6_tQvWJdK6WdHM");
+var supabaseClient=window.supabase&&window.supabase.createClient("https://rhmpjksoypabwqfjzddn.supabase.co","sb_publishable_cYlR2g4irGVwCToJwXGDaw_nE6km3Fe",{auth:{flowType:"pkce"}});
 var live=false, uid=null, liveName="", names={}, DB=null, USR=null, AS=null, fileBlob=null, postsLoadVersion=0, headerPhotoLoadVersion=0, appStatus=supabaseClient?"ready":"failed", S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};
 try{uid=localStorage.getItem("eddyline-visitor-id")}catch(e){}
 if(!uid){uid="visitor-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);try{localStorage.setItem("eddyline-visitor-id",uid)}catch(e){}}
@@ -589,7 +601,7 @@ async function publishLive(facts){
       body:postBody,
       facts:Array.isArray(facts)?facts:[],
       user:String(uid||""),
-      name:String(nameInput.value||"").trim()||"Paddler",
+      name:String(currentDisplayName()||"").trim()||String(nameInput.value||"").trim()||"Paddler",
       club:CL.id,
       shared:(postCategory==="buysell"||postCategory==="random"||(postCategory==="announce"&&!!CL.disc)),
       disc:(postCategory==="announce"&&CL.disc)?CL.disc:""
@@ -943,7 +955,7 @@ function subLabel(t){
 function drawInbox(){
  var el=$("#v-chat");if(!el)return;
  var ts=visT().sort(function(a,b){var pa=CH.pinned&&CH.pinned[a.id]?1:0,pb=CH.pinned&&CH.pinned[b.id]?1:0;return (pb-pa)||(lastTs(b)-lastTs(a))});
- var nameAction=DEV_MODE?"":'<button class="chip" type="button" data-c="change-name">Change name</button>';
+ var nameAction='<button class="chip" type="button" data-c="change-name">Change name</button>';
  var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="chip" type="button" data-c="prefs">Notifications</button>'+nameAction+'<button class="newc" type="button" data-c="newchat" aria-label="New chat">+</button></span></div><p class="meta">🌍 Global channels and Shared Events appear in every club. 📍 Club Events are confined to subscribers. DMs are private.</p>';
  h+=ts.map(function(t){
   var g=t.kind==="global",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",
@@ -1035,24 +1047,22 @@ $("#v-thread").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.targ
 var USERS=[{id:"dermot",name:"Dermot Hudson",role:"admin"},{id:"mara",name:"Mara Quinn",role:"member"},{id:"conor",name:"Conor Byrne",role:"member"}], DEVU=USERS[1], realAdmin=true;
 try{if(DEV_MODE){var du=localStorage.getItem("eddyline-devuser");DEVU=USERS.filter(function(u){return u.id===du})[0]||USERS[1]}}catch(e){}
 function visitorSuffix(){var parts=String(uid||"").split("-"),randomPart=parts.length>1?parts[parts.length-1]:String(uid||"");return randomPart.slice(0,4).toLowerCase()}
-function currentDisplayName(){return DEV_MODE?DEVU.name:liveName}
-function currentIdentityName(){return DEV_MODE?DEVU.name:liveName+"#"+visitorSuffix()}
+function currentDisplayName(){return liveName}
+function currentIdentityName(){return liveName+"#"+visitorSuffix()}
 function displayAuthorName(name){return String(name||"").replace(/#[a-z0-9]{4}$/i,"")}
 function isCurrentLikeUser(name){
- if(DEV_MODE)return name===DEVU.name;
  var suffix=String(name||"").match(/#([a-z0-9]{4})$/i);
  return suffix?suffix[1].toLowerCase()===visitorSuffix():name===liveName;
 }
 function isCurrentMessageAuthor(name){
  if(name==="You")return true;
- if(DEV_MODE)return name===DEVU.name;
  var suffix=String(name||"").match(/#([a-z0-9]{4})$/i);
  return suffix?suffix[1].toLowerCase()===visitorSuffix():name===liveName;
 }
 function buildCatSelect(){var sel=$("#f-cat"),cur=sel.value;sel.innerHTML=CATS.filter(function(c){return c.id!=="announce"||isAdmin}).map(function(c){return '<option value="'+c.id+'">'+esc(c.short||c.name)+'</option>'}).join("");if(cur&&Array.prototype.some.call(sel.options,function(o){return o.value===cur}))sel.value=cur;renderExtra()}
 function applyRole(){
- if(!DEV_MODE){try{liveName=(localStorage.getItem("eddyline-display-name")||"").trim()}catch(e){}if(!liveName)openNameModal(true)}
- isAdmin=DEV_MODE&&(dbOn?realAdmin:true)&&DEVU.role==="admin";buildCatSelect();
+ 
+ isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");buildCatSelect();
  var b=$("#dev-btn");if(b)b.textContent="Dev: "+DEVU.name;
  buildDev();drawClub();renderFeed();drawSoon();
 }
@@ -1082,7 +1092,7 @@ $("#modal").addEventListener("click",function(e){
  if(e.target===this){if(!requireLiveName)closeModal();return}
  var closeLikerList=e.target.closest("[data-likers-close]");if(closeLikerList){closeModal();return}
  var saveName=e.target.closest("[data-name-save]");
- if(saveName){var input=$("#live-name-input"),value=input?input.value.trim():"";if(!value){if(input)input.focus();return}liveName=value.slice(0,30);try{localStorage.setItem("eddyline-display-name",liveName)}catch(x){}requireLiveName=false;closeModal();renderFeed();drawSoon();drawInbox();if(curT)drawMsgs();return}
+ if(saveName){var input=$("#live-name-input"),value=input?input.value.trim():"";if(!value){if(input)input.focus();return}liveName=value.slice(0,30);try{localStorage.setItem("eddyline-display-name",liveName)}catch(x){}saveProfileName();requireLiveName=false;closeModal();renderFeed();drawSoon();drawInbox();if(curT)drawMsgs();return}
  if(e.target.closest("[data-name-cancel]")){closeModal();return}
  var b=e.target.closest("[data-nc]");if(!b)return;
  var id=b.getAttribute("data-nc");closeModal();
@@ -1205,7 +1215,7 @@ function clubSubs(){
 function startClub(){
  UN.forEach(function(u){try{if(typeof u==="function")u()}catch(e){}});UN=[];
  S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};cornerEdit=false;posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
- showClub(null);live=true;$("#f-name").hidden=false;
+ showClub(null);live=true;$("#f-name").hidden=true;
  renderChips();renderFeed();drawClub();loadPosts();
 }
 function chatThreadForMessage(threadId){
@@ -1283,7 +1293,7 @@ function setClub(id){
  CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
  document.documentElement.setAttribute("data-club",CL.id);
  document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members"||v==="corner")});buildDD();showClub(null);
- loadClubHeaderPhoto();clubBtn();
+ isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");buildCatSelect();loadClubHeaderPhoto();clubBtn();membershipNote();
  try{localStorage.setItem("eddyline-club",CL.id)}catch(e){}
  setView("board");
  startClub();
@@ -1299,7 +1309,7 @@ $("#cs-btn").addEventListener("click",function(e){e.stopPropagation();var l=$("#
 $("#cs-list").addEventListener("click",function(e){var b=e.target.closest("[data-c]");if(!b)return;closeDD();var id=b.getAttribute("data-c");if(location.hash.slice(1)!==id)location.hash=id});
 document.addEventListener("click",closeDD);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDD()});
-window.addEventListener("hashchange",function(){setClub(location.hash.slice(1))});
+window.addEventListener("hashchange",function(){if(authOK)setClub(location.hash.slice(1))});
 (function(){var n=[["Mara Quinn","Dagger Axiom",120],["Dev Patel","Pyranha Fusion",15],["Sofia Lindgren","Valley Etain",-20],["Tom Ferris","Epic V7",300],["Hannah Oyelaran","Perception Sound",45]];
  for(var i=1;i<=18;i++)LS.racks[rid(i)]={n:i,who:"",boat:"",until:""};
  n.forEach(function(x,i){LS.racks[rid(i*2+1)]={n:i*2+1,who:x[0],boat:x[1],until:addDays(today,x[2])};LS.members["d"+i]={name:x[0],type:["Adult","Student","Adult","Family","Junior"][i],paidUntil:addDays(today,x[2]+(i===2?0:200))}});
@@ -1365,9 +1375,199 @@ function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!(isAdmin&&AS);b.t
 $("#f-photobtn").addEventListener("click",function(){$("#f-photo").click()});
 $("#f-photo").addEventListener("change",function(e){fileBlob=e.target.files[0]||null;$("#f-photoname").textContent=fileBlob?fileBlob.name:""});
  $("#f-photobtn").hidden=false;
-init();
-buildDev();applyRole();
-(function(){var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}setClub(h||v||CLUBS[0].id)})();
+/* ---------- Accounts, membership and roles (Supabase Auth) ---------- */
+var session=null,myMs=[],authOK=false,authResolve=null;
+function getErr(e){return (e&&e.message)||"Something went wrong. Please try again."}
+function rankOf(r){return r==="admin"?3:r==="committee"?2:r==="member"?1:0}
+function clubsList(){return CLUBS.filter(function(c){return !c.disc})}
+// Best active role for the club being viewed. Discipline pages use your best role in any club.
+function curRole(){var best=null;myMs.forEach(function(m){if(m.status!=="active")return;if((CL.disc||m.club_id===CL.id)&&rankOf(m.role)>rankOf(best))best=m.role});return best}
+function isStaff(){var r=curRole();return r==="committee"||r==="admin"}
+function adminClubs(){return myMs.filter(function(m){return m.status==="active"&&m.role==="admin"}).map(function(m){return m.club_id})}
+function membershipNote(){
+ var n=$("#mnote");if(!n||!authOK)return;
+ var mine=CL.disc||myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"});
+ n.textContent=mine?"":"You’re not a member of "+CL.name+" yet, so you can’t see its posts. Open Account to request to join.";
+}
+function saveProfileName(){if(session)supabaseClient.from("profiles").update({display_name:liveName}).eq("id",uid).then(function(){})}
+
+async function loadAuth(){
+ var s=await supabaseClient.auth.getSession();
+ session=s.data.session;
+ if(!session){myMs=[];return}
+ uid=session.user.id;
+ var r=await supabaseClient.from("memberships").select("club_id,role,status").eq("user_id",uid);
+ if(r.error)throw r.error;
+ myMs=r.data||[];
+ var p=await supabaseClient.from("profiles").select("display_name").eq("id",uid).maybeSingle();
+ var md=session.user.user_metadata||{};
+ liveName=(p.data&&p.data.display_name)||md.display_name||"Paddler";
+}
+function applyAccess(){
+ isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");
+ buildCatSelect();clubBtn();drawClub();membershipNote();
+}
+
+function setModal(html,required){
+ requireLiveName=!!required;
+ var m=$("#modal");
+ m.innerHTML='<div class="mbox" role="dialog" aria-modal="true"><p class="amsg" id="au-msg" role="status" hidden></p>'+html+'</div>';
+ m.hidden=false;
+ if(required){var f=m.querySelector("input,select");if(f)f.focus()}
+ return m;
+}
+function amsg(t){var p=$("#au-msg");if(!p)return;p.textContent=t||"";p.hidden=!t}
+
+function showAuth(mode,msg){
+ var up=mode==="up";
+ setModal('<h3 style="margin:0 0 8px">'+(up?"Create your account":"Sign in to Eddyline")+'</h3>'
+  +(up?'<input class="pe" id="au-name" placeholder="Your name" autocomplete="name" maxlength="30">':'')
+  +'<input class="pe" id="au-email" type="email" placeholder="Email" autocomplete="email">'
+  +'<input class="pe" id="au-pass" type="password" placeholder="Password (8+ characters)" autocomplete="'+(up?"new-password":"current-password")+'">'
+  +'<div class="arow"><button class="btn" type="button" data-auth="'+(up?"signup":"signin")+'">'+(up?"Create account":"Sign in")+'</button>'
+  +'<button class="act" type="button" data-auth="'+(up?"to-in":"to-up")+'">'+(up?"I have an account":"Create an account")+'</button></div>'
+  +(up?'':'<button class="lnk" type="button" data-auth="reset">Forgot password?</button>'),true);
+ amsg(msg);
+}
+function openRecovery(){
+ setModal('<h3 style="margin:0 0 8px">Choose a new password</h3><input class="pe" id="au-pass" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button class="btn" type="button" data-auth="newpass">Save password</button>',true);
+}
+function showJoin(){
+ var pend=myMs.filter(function(m){return m.status==="pending"}),joined={};
+ myMs.forEach(function(m){joined[m.club_id]=1});
+ var opts=clubsList().filter(function(c){return !joined[c.id]}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("");
+ var h='<h3 style="margin:0 0 8px">Welcome, '+esc(liveName)+'</h3>';
+ if(pend.length)h+='<p class="amsg">Waiting for approval from '+pend.map(function(m){return esc(cn(m.club_id)||m.club_id)}).join(", ")+'. A club admin needs to approve you before you can see posts.</p>';
+ if(opts)h+='<p class="meta">'+(pend.length?"Request another club:":"Which club are you a member of?")+'</p><select class="pe" id="jn-club" aria-label="Club">'+opts+'</select><button class="btn" type="button" data-auth="join">Request to join</button>';
+ h+='<div class="arow" style="margin-top:10px"><button class="act" type="button" data-auth="refresh">Check again</button><button class="act" type="button" data-auth="signout">Sign out</button></div>';
+ setModal(h,true);
+}
+
+async function openAcct(){
+ if(!session)return;
+ var joined={},h='<h3 style="margin:0">Account</h3><p class="meta" style="margin:4px 0 10px">'+esc(liveName)+' · '+esc(session.user.email||"")+'</p>';
+ myMs.forEach(function(m){joined[m.club_id]=1});
+ h+=myMs.map(function(m){return '<div class="arow"><span><b>'+esc(cn(m.club_id)||m.club_id)+'</b></span><span class="pill">'+esc(m.status==="pending"?"Waiting for approval":m.role)+'</span></div>'}).join("");
+ var opts=clubsList().filter(function(c){return !joined[c.id]}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("");
+ if(opts)h+='<h3 class="ph3">Join another club</h3><div class="arow"><select class="pe" id="jn-club" aria-label="Club" style="flex:1 1 180px;margin:0">'+opts+'</select><button class="act" type="button" data-auth="join">Request</button></div>';
+ var ac=adminClubs();
+ if(ac.length){
+  try{
+   var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status,created_at").in("club_id",ac).order("created_at");
+   if(r.error)throw r.error;
+   var rows=r.data||[],ids=[],nm={};
+   rows.forEach(function(x){if(ids.indexOf(x.user_id)<0)ids.push(x.user_id)});
+   if(ids.length){var pr=await supabaseClient.from("profiles").select("id,display_name").in("id",ids);(pr.data||[]).forEach(function(p){nm[p.id]=p.display_name})}
+   var who=function(x){return esc(nm[x.user_id]||"Member")+'<br><small class="meta">'+esc(cn(x.club_id)||x.club_id)+'</small>'};
+   var da=function(x){return 'data-club="'+escA(x.club_id)+'" data-user="'+escA(x.user_id)+'"'};
+   var pend=rows.filter(function(x){return x.status==="pending"}),actv=rows.filter(function(x){return x.status==="active"});
+   h+='<h3 class="ph3">Join requests</h3>'+(pend.length?pend.map(function(x){
+    return '<div class="arow"><span>'+who(x)+'</span><button class="act" type="button" data-auth="approve" data-role="member" '+da(x)+'>Approve</button><button class="act" type="button" data-auth="approve" data-role="committee" '+da(x)+'>As committee</button><button class="act" type="button" data-auth="remove" '+da(x)+'>Reject</button></div>';
+   }).join(""):'<p class="meta">No requests waiting.</p>');
+   h+='<h3 class="ph3">Members</h3>'+actv.map(function(x){
+    return '<div class="arow"><span>'+who(x)+'</span><select class="pe" style="width:auto;margin:0" aria-label="Role" data-role-sel '+da(x)+'>'+["member","committee","admin"].map(function(ro){return '<option value="'+ro+'"'+(ro===x.role?" selected":"")+'>'+ro+'</option>'}).join("")+'</select>'+(x.user_id===uid?'':'<button class="act" type="button" data-auth="remove" '+da(x)+'>Remove</button>')+'</div>';
+   }).join("");
+  }catch(err){h+='<p class="amsg">Couldn’t load requests: '+esc(getErr(err))+'</p>'}
+ }
+ h+='<div class="arow" style="margin-top:14px"><button class="act" type="button" data-auth="close">Close</button><button class="act" type="button" data-auth="signout">Sign out</button></div>';
+ setModal(h,false);
+}
+// Reload my memberships and role, refresh the UI, and redraw the account sheet
+async function afterChange(){await loadAuth();applyAccess();await openAcct()}
+
+$("#modal").addEventListener("click",async function(e){
+ var b=e.target.closest("[data-auth]");if(!b)return;
+ var a=b.getAttribute("data-auth"),el=function(id){return document.getElementById(id)},val=function(id){var x=el(id);return x?x.value.trim():""};
+ b.disabled=true;
+ try{
+  if(a==="to-up"||a==="to-in"){showAuth(a==="to-up"?"up":"in");return}
+  if(a==="close"){requireLiveName=false;closeModal();return}
+  if(a==="signout"){await supabaseClient.auth.signOut();location.reload();return}
+  if(a==="refresh"){await authStep();return}
+  if(a==="signin"){
+   var r1=await supabaseClient.auth.signInWithPassword({email:val("au-email"),password:el("au-pass").value});
+   if(r1.error)throw r1.error;
+   await authStep();return;
+  }
+  if(a==="signup"){
+   var nm=val("au-name"),pw=el("au-pass").value;
+   if(!nm){amsg("Add your name so other members know who you are.");return}
+   if(pw.length<8){amsg("Use a password with at least 8 characters.");return}
+   var r2=await supabaseClient.auth.signUp({email:val("au-email"),password:pw,options:{data:{display_name:nm.slice(0,30)},emailRedirectTo:location.origin+location.pathname}});
+   if(r2.error)throw r2.error;
+   if(!r2.data.session){amsg("Check your email to confirm your account, then sign in.");return}
+   await authStep();return;
+  }
+  if(a==="reset"){
+   var em=val("au-email");if(!em){amsg("Enter your email first.");return}
+   var r3=await supabaseClient.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
+   if(r3.error)throw r3.error;
+   amsg("If that email has an account, a reset link is on its way.");return;
+  }
+  if(a==="newpass"){
+   var np=el("au-pass").value;
+   if(np.length<8){amsg("Use a password with at least 8 characters.");return}
+   var r4=await supabaseClient.auth.updateUser({password:np});
+   if(r4.error)throw r4.error;
+   await authStep();return;
+  }
+  if(a==="join"){
+   var js=el("jn-club");if(!js)return;
+   var r5=await supabaseClient.rpc("request_to_join",{p_club_slug:js.value});
+   if(r5.error)throw r5.error;
+   if(authOK)await afterChange();else await authStep();
+   return;
+  }
+  if(a==="approve"){
+   var r6=await supabaseClient.rpc("approve_member",{p_club:b.getAttribute("data-club"),p_user:b.getAttribute("data-user"),p_role:b.getAttribute("data-role")});
+   if(r6.error)throw r6.error;
+   await afterChange();return;
+  }
+  if(a==="remove"){
+   var r7=await supabaseClient.from("memberships").delete().match({club_id:b.getAttribute("data-club"),user_id:b.getAttribute("data-user")});
+   if(r7.error)throw r7.error;
+   await afterChange();return;
+  }
+ }catch(err){amsg(getErr(err))}
+ finally{if(b.isConnected)b.disabled=false}
+});
+$("#modal").addEventListener("change",async function(e){
+ var s=e.target.closest("[data-role-sel]");if(!s)return;
+ try{
+  var r=await supabaseClient.rpc("approve_member",{p_club:s.getAttribute("data-club"),p_user:s.getAttribute("data-user"),p_role:s.value});
+  if(r.error)throw r.error;
+  await afterChange();
+ }catch(err){await openAcct();amsg(getErr(err))}
+});
+$("#acct-btn").addEventListener("click",function(){openAcct()});
+
+// Decide what to show: sign-in, join request, or straight into the app
+async function authStep(){
+ try{await loadAuth()}catch(e){showAuth("in",getErr(e));return}
+ if(!session){showAuth("in");return}
+ if(!myMs.some(function(m){return m.status==="active"})){showJoin();return}
+ authOK=true;requireLiveName=false;closeModal();
+ $("#acct-btn").hidden=false;
+ if(authResolve){var f=authResolve;authResolve=null;f()}
+}
+function authBoot(){
+ return new Promise(function(resolve){
+  authResolve=resolve;
+  if(!supabaseClient){setModal('<h3 style="margin:0 0 8px">Can’t reach the service</h3><p>Supabase didn’t load. Check your connection and reload.</p>',true);return}
+  supabaseClient.auth.onAuthStateChange(function(ev){
+   if(ev==="SIGNED_OUT")setTimeout(function(){location.reload()},0);
+   if(ev==="PASSWORD_RECOVERY")setTimeout(openRecovery,0);
+  });
+  authStep();
+ });
+}
+
+buildDev();
+authBoot().then(function(){
+ init();applyRole();
+ var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}
+ setClub(h||v||CLUBS[0].id);
+});
 })();
 </script>
 </body>
