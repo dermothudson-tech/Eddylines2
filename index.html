@@ -321,7 +321,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 var devParam=new URLSearchParams(location.search).get("dev");
 var DEV_MODE=devParam==="true"||(devParam!=="false"&&location.hostname.endsWith(".app.github.dev"));
 if(DEV_MODE)document.querySelector(".devsw").classList.add("enabled");
-var CATS=[{id:"results",name:"Race Results"},{id:"random",name:"Discussion"},{id:"buysell",name:"Buy / Sell"},{id:"announce",name:"Committee Notices",short:"Committee Notice"}];
+var CATS=[{id:"random",name:"Discussion"},{id:"results",name:"Race Results"},{id:"buysell",name:"Buy / Sell"},{id:"announce",name:"Committee Notices",short:"Committee Notice"}];
 var OLDCATS=[{id:"sale",name:"Buy / Sell"},{id:"wanted",name:"Buy / Sell"},{id:"tip",name:"Tips"},{id:"story",name:"Stories"},{id:"route",name:"River routes"},{id:"gear",name:"Gear feedback"},{id:"race",name:"Races"},{id:"train",name:"Training"},{id:"meet",name:"Meet-ups"}];
 var posts=[
  {id:10,cat:"tip",user:"Aoife Nolan",title:"Paddling the tidal Liffey through Dublin",body:"Below Islandbridge the river is tidal and busy. Check tide times, keep clear of boats and paddle with company. An evening trip under the Ha’penny Bridge at slack water is a great way to see the city.",facts:["Tidal","Check tide times"],art:"hapenny",likes:34,comments:[{u:"Joe",t:"Did this at dusk last summer. Unbeatable."}]},
