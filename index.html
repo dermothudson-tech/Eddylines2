@@ -391,7 +391,7 @@ function renderChips(){
 function renderFeed(){
   var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
   var q=query.toLowerCase();
-  var list=posts.concat(mockAds(),mockPosts()).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(p){
+  var list=feedPosts().sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(p){
     if(!isVisible(p))return false;
     if(filter!=="all"&&p.cat!==filter&&!(filter==="buysell"&&(p.cat==="sale"||p.cat==="wanted")))return false;
     return !q||(p.title+" "+p.body+" "+p.user).toLowerCase().indexOf(q)>-1;
@@ -480,7 +480,7 @@ $("#feed").addEventListener("click",function(e){
   var commentButton=e.target.closest("[data-comment-send]");if(commentButton){sendPublicComment(commentButton.closest("[data-comment-thread]"));return}
   var b=e.target.closest("[data-a]");if(!b)return;
   var art=b.closest(".post"), id=art.getAttribute("data-id");
-  var p=posts.concat(mockAds(),mockPosts()).filter(function(x){return String(x.id)===id})[0], a=b.getAttribute("data-a");
+  var p=feedPosts().filter(function(x){return String(x.id)===id})[0], a=b.getAttribute("data-a");
   if(a==="like"){toggleLike(isAd(p)?"ad":"post",id);return}
   if(a==="postcomments"){openAd[id]=true;markDiscussionRead(tidFor(p));renderFeed();return}
   if(a==="rsvp")rsvped[id]=!rsvped[id];
@@ -781,7 +781,7 @@ function drawCal(){
  if(editId&&LS.notices[editId]&&isAdmin){var en=LS.notices[editId];$("#c-d").value=en.disc;$("#c-t").value=en.title;$("#c-dt").value=en.date||"";$("#c-tm").value=en.time||"";if(en.nf)$("#c-f").insertAdjacentHTML("afterend",'<div class="meta">A notice is attached. Choose a file to replace it.</div>');$("#c-p").value=en.place||"";$("#c-b").value=en.body||"";var sb=$("[data-a=cadd]");sb.textContent="Save changes";sb.insertAdjacentHTML("afterend",' <button class="act" data-a="ccancel" type="button">Cancel</button>');$("#v-cal .panel h3").textContent="Edit event"}
 }
 $("#v-cal").addEventListener("click",function(e){
- var dl=e.target.closest("[data-dtid]");if(dl){openThreadFor(dl.getAttribute("data-dtid"),dl.getAttribute("data-dtitle"),"event",dl.getAttribute("data-dclub"));return}
+ var dl=e.target.closest("[data-event-post]");if(dl){openCalendarPost(dl.getAttribute("data-event-post"),dl.getAttribute("data-event-thread"));return}
  var mb=e.target.closest("[data-m]");if(mb){calMode=mb.getAttribute("data-m");if(calMode==="all")ensureAll();drawCal();return}
  var dd=e.target.closest("[data-d]");if(dd){var d0=dd.getAttribute("data-d"),keep={};["c-d","c-t","c-tm","c-p","c-b"].forEach(function(i){var x=$("#"+i);if(x)keep[i]=x.value});calSel=(calSel===d0)?null:d0;drawCal();Object.keys(keep).forEach(function(i){var x=$("#"+i);if(x&&!editId)x.value=keep[i]});return}
  var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
@@ -808,7 +808,7 @@ function allEvents(){
  var tt={};out.forEach(function(x){tt[(x.n.title||"").trim().toLowerCase()]=1});
  return out.concat(mockEvents().filter(function(m){return !tt[m.n.title.toLowerCase()]}).map(function(e){return {id:e.id,n:e.n,club:""}}));
 }
-function dlink(id,n,club){var tid="ev:"+(n.disc==="club"?club+":":"")+ekey(id,n);return '<div class="evfoot"><button class="lnk strong" type="button" data-dtid="'+esc(tid)+'" data-dtitle="'+escA(n.title)+'" data-dclub="'+esc(n.disc==="club"?club:"")+'">💬 Discuss'+tcountS(tid)+ubadge(tid)+'</button></div>'}
+function dlink(id,n,club){var p=eventFeedPost({id:id,n:n,club:club}),tid=tidFor(p);return '<div class="evfoot"><button class="lnk strong" type="button" data-event-post="'+escA(p.id)+'" data-event-thread="'+escA(tid)+'">Comments '+discussionMessages(tid,p).length+ubadge(tid)+'</button></div>'}
 function drawAll(el,seg){
  ensureAll();
  var evs=allEvents().filter(function(x){
@@ -895,7 +895,7 @@ function mockAds(){
  function ad(id,title,body,price,types,user,ago,likes){return {id:id,mock:true,shared:true,cat:"buysell",title:title,body:body,facts:[],photo:"",price:price,types:types,when:ago>=86400000?Math.round(ago/86400000)+"d ago":Math.round(ago/3600000)+"h ago",ts:Date.now()-ago,by:"",club:"",user:user,likes:likes,rsvp:0,comments:(MOCKC[id]=MOCKC[id]||[])}}
  return [ad("mock-ergo","Paddling ergometer","Paddling ergometer in good condition. Collection from Thomastown.","\u20ac350",["Sell"],"Dermot Hudson",2*86400000,2),ad("mock-wings","Wings wanted","Looking for a pair of wing paddles for surfski training. Any condition considered.","Up to \u20ac250",["Buy"],"Conor Byrne",86400000,0)];
 }
-function tidFor(p){return p.shared?(isAd(p)?"dm:"+p.id:"post:"+p.id):"post:"+CL.id+":"+p.id}
+function tidFor(p){return p.threadId|| (p.shared?(isAd(p)?"dm:"+p.id:"post:"+p.id):"post:"+CL.id+":"+p.id)}
 function discussionMessages(tid,p){
  var thread=CH.threads[tid],messages=thread?allMsgs(thread).filter(function(m){return !m.sys}).slice():[],seen={};
  messages.forEach(function(m){var who=m.me?"You":displayAuthorName(m.who||"A paddler"),key=JSON.stringify([who,m.text]);seen[key]=(seen[key]||0)+1});
@@ -917,7 +917,7 @@ function commentsPanel(tid,p){
 function markDiscussionRead(tid){var thread=CH.threads[tid];if(!thread)return;thread.unread=0;thread.mentionUnread=0;saveChat();drawChatBadges()}
 function inlineDiscussionOpen(tid){
  if(view!=="board")return false;
- return posts.some(function(p){return !isAd(p)&&tidFor(p)===tid&&!!openAd[p.id]})||visEv().some(function(e){return evTid(e)===tid&&openEv===e.id});
+ return feedPosts().some(function(p){return !isAd(p)&&tidFor(p)===tid&&!!openAd[p.id]})||visEv().some(function(e){return evTid(e)===tid&&openEv===e.id});
 }
 function mockPosts(){
  if(!CHAT_MOCK)return [];
@@ -928,9 +928,8 @@ function mockPosts(){
  return out;
 }
 function adVisible(d){return isVisible(Object.assign({},d.data,{cat:d.data.cat||"buysell"}))}
-function tcountS(tid){var t=CH.threads[tid],n=t?allMsgs(t).filter(function(m){return !m.sys}).length:0;return n?" "+n:""}
 function ekey(id,n){var k=MOCKMAP[(n.title||"").trim().toLowerCase()];return (k&&!n.mock&&n.disc!=="club")?k:id}
-function evTid(e){return "ev:"+(e.n.disc==="club"?CL.id+":":"")+ekey(e.id,e.n)}
+function evTid(e){return "ev:"+(e.n.disc==="club"?(e.club||CL.id)+":":"")+ekey(e.id,e.n)}
 function effUnread(t){if(!t)return 0;var p=CH.prefs[t.id]||"all";return p==="off"?0:p==="mentions"?(t.mentionUnread||0):(t.unread||0)}
 function ubadge(tid){var n=effUnread(CH.threads[tid]);return n?'<span class="ub" aria-label="'+n+' unread">'+n+'</span>':""}
 function visT(){return Object.keys(CH.threads).map(function(k){return CH.threads[k]}).filter(function(t){
@@ -1120,13 +1119,31 @@ $("#modal").addEventListener("click",function(e){
 });
 function feedRefresh(){if(live)rebuild();else renderFeed()}
 function noticePosts(){
- return Object.keys(LS.notices).filter(function(k){return FOL[LS.notices[k].disc]||LS.notices[k].disc==="club"}).map(function(k){
+ return Object.keys(LS.notices).filter(function(k){var d=LS.notices[k].disc;return FOL[d]||d==="club"||d==="open"||(CL.disc&&d===CL.disc)}).map(function(k){
   var d=LS.notices[k],id="n"+k,by=function(a){return a.filter(function(x){return x.post===id})},lk=by(S.likes);
   if(dbOn)liked[id]=lk.some(function(x){return x.user===uid});
-  return {id:id,cat:"race",disc:d.disc,nf:d.nf,col:DCOL[d.disc],user:d.disc==="club"?"Club officers":DN[d.disc]+" page",title:d.title,body:d.body||"",facts:[d.date?fdate(d.date)+(d.time?", "+d.time:""):"",d.place||""].filter(Boolean),when:ago(d.ts||0),ts:d.ts||0,rsvp:0,
+  return {id:id,cat:"race",disc:d.disc,nf:d.nf,col:DCOL[d.disc],user:d.disc==="club"?"Club officers":DN[d.disc]+" page",title:d.title,body:d.body||"",facts:[d.date?fdate(d.date)+(d.time?", "+d.time:""):"",d.place||""].filter(Boolean),when:ago(d.ts||0),ts:d.ts||0,rsvp:0,mock:true,
    likes:lk.filter(function(x){return x.user!==uid}).length,
    comments:dbOn?by(S.comments).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}}):(NC[id]=NC[id]||[])};
  });
+}
+function eventFeedPost(e){
+ var id="n"+e.id,p=noticePosts().filter(function(x){return String(x.id)===id})[0],n=e.n;
+ if(p)return p;
+ return {id:id,cat:"race",title:n.title||"",body:n.body||"",facts:[n.date?fdate(n.date)+(n.time?", "+n.time:""):"",n.place||""].filter(Boolean),user:n.disc==="club"?"Club officers":DN[n.disc]+" page",when:ago(n.ts||0),ts:n.ts||0,comments:[],mock:true,threadId:evTid(e)};
+}
+function feedPosts(){
+ var extra=noticePosts();
+ allEvents().forEach(function(e){var id="n"+e.id;if(!extra.some(function(p){return String(p.id)===id}))extra.push(eventFeedPost(e))});
+ return posts.concat(extra,mockAds(),mockPosts());
+}
+function openCalendarPost(id,tid){
+ var p=feedPosts().filter(function(x){return String(x.id)===id})[0];
+ if(!p)return;
+ filter="all";query="";$("#q").value="";renderChips();openAd[id]=true;
+ markDiscussionRead(tid||tidFor(p));setView("board");renderFeed();
+ var article=Array.prototype.filter.call($("#feed").querySelectorAll(".post"),function(x){return x.getAttribute("data-id")===id})[0];
+ if(article){article.scrollIntoView({block:"center"});var input=article.querySelector("[data-comment-thread] input");if(input)input.focus()}
 }
 function drawDisc(){
  var el=$("#v-disc");if(!el)return;
