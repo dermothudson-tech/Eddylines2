@@ -76,7 +76,7 @@ main{padding:16px}
 .facts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 .fact{border:1px solid var(--cat);color:var(--cat);border-radius:6px;padding:2px 8px;font-size:.85rem;font-weight:700}
 .actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.act{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}
+.act{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}
 .act[aria-pressed="true"]{border-color:var(--cat);color:var(--cat);font-weight:700}
 .comments{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .postbody.clamp2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
@@ -109,11 +109,12 @@ main{padding:16px}
 .evbtn{display:block;width:100%;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .evbtn b{display:block}
 .ctitle,.post h2.ctitle{font-family:"Bricolage Grotesque",sans-serif;font-size:1rem;font-weight:700;line-height:1.5;color:var(--ink)}
-.evfoot{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
-.lnk{background:none;border:0;padding:0 2px;min-height:44px;margin:-14px 0;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer}
+.evfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.lnk{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:none;border:0;padding:0 2px;min-height:44px;margin:-14px 0;color:var(--muted);font-size:.85rem;text-decoration:underline;cursor:pointer}
 .lnk.strong{color:var(--ink);font-weight:700}
 .lnk .ub{text-decoration:none}
-.actions .lnk{min-height:0;margin:0}
+.actions .lnk,.evfoot .lnk{min-height:0;margin:0}
+.like-group{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
 .like-count-static{text-decoration:none;cursor:default}
 .actions .lnk[aria-pressed="true"]{color:var(--cat);font-weight:400}
 .alert .evfoot .lnk[aria-pressed="true"],.adfoot .lnk[aria-pressed="true"]{color:var(--cat,var(--accent));font-weight:400}
@@ -147,7 +148,7 @@ main{padding:16px}
 .bh h2{margin:0}
 .seg{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}
 .tabs .chip,.seg .chip,.thead .chip{min-height:44px;display:inline-flex;align-items:center}
-.ub{display:inline-block;background:var(--accent);color:var(--on-accent);border-radius:999px;min-width:22px;padding:1px 7px;font-size:.78rem;font-weight:800;text-align:center;margin-left:6px;line-height:1.4}
+.ub{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:var(--on-accent);border-radius:999px;min-width:22px;padding:1px 7px;font-size:.78rem;font-weight:800;text-align:center;margin-left:6px;line-height:1.4}
 .ub[hidden]{display:none}
 .dsc{display:inline-flex;align-items:center;min-height:44px;border:2px solid var(--accent);border-radius:999px;padding:0 16px;color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .alert .dsc{margin-top:6px}
@@ -320,7 +321,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 var devParam=new URLSearchParams(location.search).get("dev");
 var DEV_MODE=devParam==="true"||(devParam!=="false"&&location.hostname.endsWith(".app.github.dev"));
 if(DEV_MODE)document.querySelector(".devsw").classList.add("enabled");
-var CATS=[{id:"buysell",name:"Buy / Sell"},{id:"random",name:"Random"},{id:"announce",name:"Committee Notices",short:"Committee Notice"},{id:"results",name:"Race Results"}];
+var CATS=[{id:"results",name:"Race Results"},{id:"random",name:"Discussion"},{id:"buysell",name:"Buy / Sell"},{id:"announce",name:"Committee Notices",short:"Committee Notice"}];
 var OLDCATS=[{id:"sale",name:"Buy / Sell"},{id:"wanted",name:"Buy / Sell"},{id:"tip",name:"Tips"},{id:"story",name:"Stories"},{id:"route",name:"River routes"},{id:"gear",name:"Gear feedback"},{id:"race",name:"Races"},{id:"train",name:"Training"},{id:"meet",name:"Meet-ups"}];
 var posts=[
  {id:10,cat:"tip",user:"Aoife Nolan",title:"Paddling the tidal Liffey through Dublin",body:"Below Islandbridge the river is tidal and busy. Check tide times, keep clear of boats and paddle with company. An evening trip under the Ha’penny Bridge at slack water is a great way to see the city.",facts:["Tidal","Check tide times"],art:"hapenny",likes:34,comments:[{u:"Joe",t:"Did this at dusk last summer. Unbeatable."}]},
@@ -361,7 +362,7 @@ function ownAd(p){return !!((p.by&&p.by===uid)||p.user===currentDisplayName())}
 function adCard(p){
  var th=p.photo?'<img src="'+esc(p.photo)+'" alt="">':'<span>No photo</span>';
  var isLiked=hasLike("ad",p.id),likeCount=countLikes("ad",p.id);
- return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><button class="adbtn" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><span class="adth">'+th+'</span><span class="adtx"><b class="ctitle">'+esc(p.title)+(ownAd(p)?ubadge(tidFor(p)):'')+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></span></button><div class="evfoot adfoot"><button class="lnk strong" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled("ad",p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("ad",p.id,likeCount,"lnk strong")+'<span aria-hidden="true">·</span><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+ubadge(tidFor(p))+'</button>')+'</div></article>';
+ return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><button class="adbtn" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><span class="adth">'+th+'</span><span class="adtx"><b class="ctitle">'+esc(p.title)+(ownAd(p)?ubadge(tidFor(p)):'')+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></span></button><div class="evfoot adfoot"><span class="like-group"><button class="lnk strong" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled("ad",p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("ad",p.id,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+ubadge(tidFor(p))+'</button>')+'</div></article>';
 }
 function escA(s){return esc(s).replace(/"/g,"&quot;")}
 function canEditPost(p){return !p.mock&&(isAdmin||(live&&p.by&&p.by===uid)||(!live&&p.by===DEVU.id))}
@@ -402,7 +403,7 @@ function renderFeed(){
     h+=(editPost===String(p.id))?editForm(p):'<h2 class="ctitle">'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+'<p class="postbody'+(detailsOpen?'':' clamp2')+'">'+esc(p.body)+'</p>';if(p.nf)h+=nfHtml(p.nf,"View attached file");h+=linkCard(p.body);if(detailsOpen&&!isAd(p))h+=previewBox(discussionId,p);
     if(p.facts&&p.facts.length)h+='<div class="facts">'+p.facts.map(function(f){return '<span class="fact">'+esc(f)+'</span>'}).join("")+'</div>';
     h+='<div class="actions">';
-    h+='<button class="'+(isAd(p)?"act":"lnk")+'" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled(likeType,p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl(likeType,p.id,likeCount,isAd(p)?"lnk strong":"lnk");
+    h+='<span class="like-group"><button class="'+(isAd(p)?"act":"lnk")+'" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled(likeType,p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl(likeType,p.id,likeCount,isAd(p)?"lnk strong":"lnk")+'</span>';
     h+='<button class="lnk" type="button" data-a="'+(detailsOpen?"adclose":"adopen")+'" aria-expanded="'+detailsOpen+'">'+(detailsOpen?"Tap to close":"Tap for details")+'</button>';
     if(p.cat==="meet")h+='<button class="act" type="button" data-a="rsvp" aria-pressed="'+!!rsvped[p.id]+'">'+(rsvped[p.id]?"You’re going":"I’m in")+' · '+((p.rsvp||0)+(rsvped[p.id]?1:0))+' going</button>';
     if(isAd(p)){if(!ownAd(p))h+='<button class="act dsc" type="button" data-a="discuss">'+(adTypes(p).indexOf("Sell")>-1?'Message Seller 💬':'Message Poster 💬')+ubadge(tidFor(p))+'</button>'}
@@ -728,7 +729,7 @@ function fdateL(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"long"
 function evCard(e){
  var n=e.n,o=openEv===e.id,col=DCOL[n.disc],likeId=evTid(e),isLiked=hasLike("event",likeId),likeCount=countLikes("event",likeId);
  var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+DN[n.disc]+(n.place?", "+n.place:"");
- var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b class="ctitle">'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("event",likeId,likeCount,"lnk strong")+'<span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-event-comments="'+e.id+'" aria-expanded="'+o+'">Comments · '+discussionMessages(evTid(e),null).length+ubadge(evTid(e))+'</button></div>';
+ var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b class="ctitle">'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><span class="like-group"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("event",likeId,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-event-comments="'+e.id+'" aria-expanded="'+o+'">Comments · '+discussionMessages(evTid(e),null).length+ubadge(evTid(e))+'</button></div>';
  if(o){
   h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(DN[n.disc])+'</div>';
   h+=(n.body?'<p>'+esc(n.body)+'</p>':'<p class="meta">No further details yet.</p>')+(n.nf?nfHtml(n.nf):"");
