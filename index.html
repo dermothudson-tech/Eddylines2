@@ -1369,7 +1369,6 @@ function showClub(url){
 function loadClubHeaderPhoto(){
  if(!supabaseClient)return;
  var clubId=CL.id,version=++headerPhotoLoadVersion;
- var hero=document.getElementById("hero");
  console.log("Searching for club_id:",clubId);
  supabaseClient.from("club_settings").select('photo_url').eq('club_id',clubId).maybeSingle().then(function(result){
   if(result.error){
@@ -1377,7 +1376,7 @@ function loadClubHeaderPhoto(){
    if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
    return;
   }
-  var photo_url=result.data?result.data.photo_url:null;
+  var data=result.data,photo_url=data?data.photo_url:null;
   console.log("Supabase photo_url:",photo_url);
   if(!result.data){
    console.info("No club header photo found for club "+clubId);
@@ -1385,6 +1384,12 @@ function loadClubHeaderPhoto(){
    return;
   }
   if(version!==headerPhotoLoadVersion||CL.id!==clubId)return;
+  if(data.photo_url){
+   document.querySelector('.hero').style.background='none';
+   document.querySelector('.hero').style.backgroundImage='url("' + data.photo_url + '")';
+   document.querySelector('.hero').style.backgroundSize="cover";
+   document.querySelector('.hero').style.backgroundPosition="center";
+  }
   showClub(photo_url);
  }).catch(function(error){
   console.error("Supabase header photo load failed for club "+clubId,error);
