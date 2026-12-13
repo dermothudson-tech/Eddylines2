@@ -340,6 +340,21 @@ var $=function(s){return document.querySelector(s)};
 function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
 var editPost=null, openAd={}, delPend=null;
 function isAd(p){return p.cat==="buysell"||p.cat==="sale"||p.cat==="wanted"}
+function postDiscipline(p){
+ if(p.disc)return p.disc;
+ var origin=CLUBS.filter(function(club){return club.id===p.club})[0];
+ return origin&&origin.disc||"";
+}
+function isVisible(p){
+ var c=p.cat||p.category,disc=postDiscipline(p);
+ if(CL.disc){
+  if(c==="buysell"||c==="sale"||c==="wanted"||c==="results"||c==="random"||c==="announce")return disc===CL.disc;
+  return p.shared?(!disc||disc===CL.disc):(!p.club||p.club===CL.id);
+ }
+ if(c==="buysell"||c==="sale"||c==="wanted"||c==="results")return true;
+ if(c==="random"||c==="announce")return !disc&&p.club===CL.id;
+ return p.shared?(!disc||disc===CL.disc):(!p.club||p.club===CL.id);
+}
 function adTypes(p){return (p.types&&p.types.length)?p.types:(p.cat==="wanted"?["Wanted"]:p.cat==="sale"?["Sell"]:[])}
 function tagChips(p){return adTypes(p).map(function(t){return '<span class="tkc">'+esc(t)+'</span>'}).join("")}
 function ownAd(p){return !!((p.by&&p.by===uid)||p.user===currentDisplayName())}
@@ -373,6 +388,7 @@ function renderFeed(){
   var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
   var q=query.toLowerCase();
   var list=posts.concat(mockAds(),mockPosts()).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(p){
+    if(!isVisible(p))return false;
     if(filter!=="all"&&p.cat!==filter&&!(filter==="buysell"&&(p.cat==="sale"||p.cat==="wanted")))return false;
     return !q||(p.title+" "+p.body+" "+p.user).toLowerCase().indexOf(q)>-1;
   });
@@ -604,7 +620,7 @@ async function publishLive(facts){
       name:String(currentDisplayName()||"").trim()||String(nameInput.value||"").trim()||"Paddler",
       club:CL.id,
       shared:(postCategory==="buysell"||postCategory==="random"||(postCategory==="announce"&&!!CL.disc)),
-      disc:(postCategory==="announce"&&CL.disc)?CL.disc:""
+      disc:CL.disc||""
     };
     if(postCategory==="buysell"){postObject.price=postPrice;postObject.types=postTypes}
     if(att.photo)postObject.photo=att.photo;if(att.nf)postObject.nf=att.nf;
@@ -901,13 +917,13 @@ function inlineDiscussionOpen(tid){
 }
 function mockPosts(){
  if(!CHAT_MOCK)return [];
- function mp(id,cat,title,body,user,hrs,o){return {id:id,mock:true,cat:cat,title:title,body:body,facts:[],photo:"",price:"",types:[],when:hrs+"h ago",ts:Date.now()-hrs*3600000,by:"",user:user,likes:o.likes||0,rsvp:0,comments:[],shared:!!o.shared,disc:o.disc||""}}
+ function mp(id,cat,title,body,user,hrs,o){return {id:id,mock:true,cat:cat,title:title,body:body,facts:[],photo:"",price:"",types:[],when:hrs+"h ago",ts:Date.now()-hrs*3600000,by:"",user:user,likes:o.likes||0,rsvp:0,comments:[],shared:!!o.shared,club:CL.id,disc:o.disc||CL.disc||""}}
  var out=[mp("mock-random","random","Lost: blue dry bag at Islandbridge","Left on the pontoon after Saturday's session. Message me if you spot it.","Mara Quinn",9,{shared:true,likes:2})];
  if(!CL.disc||CL.disc==="surfski")out.push(mp("mock-surf-notice","announce","Surfski season calendar published","The race calendar for the new season is now on the Calendar tab. Entries open next week.","Surfski Committee",5,{shared:true,disc:"surfski",likes:6}));
  if(CL.id==="thomastown")out.push(mp("mock-agm","announce","Annual General Meeting","The AGM is planned for next month. Agenda to follow.","Coach Adaeze",30,{likes:4}));
  return out;
 }
-function adVisible(d){var dd=d.data.disc;return !dd||!CL.disc||dd===CL.disc}
+function adVisible(d){return isVisible(Object.assign({},d.data,{cat:d.data.cat||"buysell"}))}
 function tcountS(tid){var t=CH.threads[tid],n=t?allMsgs(t).filter(function(m){return !m.sys}).length:0;return n?" "+n:""}
 function ekey(id,n){var k=MOCKMAP[(n.title||"").trim().toLowerCase()];return (k&&!n.mock&&n.disc!=="club")?k:id}
 function evTid(e){return "ev:"+(e.n.disc==="club"?CL.id+":":"")+ekey(e.id,e.n)}
@@ -1182,7 +1198,7 @@ async function loadPosts(){
     types:Array.isArray(data.types)?data.types:[]
    });
    if(!postData.title.trim()||!postData.body.trim())return loaded;
-   if(postData.shared?!!(postData.disc&&CL.disc&&postData.disc!==CL.disc):!!(postData.club&&postData.club!==CL.id))return loaded;
+   if(!isVisible(postData))return loaded;
    loaded.push({id:postData.id,data:postData});
    return loaded;
   },[]).sort(function(a,b){return (b.data.ts||0)-(a.data.ts||0)});
