@@ -38,6 +38,9 @@
 :root[data-club="wild-water"]{--bg:#E4F3F8;--surface:#FFFFFF;--ink:#0A2A36;--muted:#4A6B79;--line:#C9E3EC;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#0A7C9C;--on-accent:#FFFFFF;--stripe:#FB923C;--warn:#FFC72C;--focus:#0A7C9C;--c-club:#475569;}
 @media (prefers-color-scheme: dark){:root[data-club="wild-water"]:not([data-theme="light"]){--bg:#071E28;--surface:#0E2E3B;--ink:#E3F3F8;--muted:#98BFCC;--line:#1B4A5C;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#1096BC;--on-accent:#FFFFFF;--focus:#6CCBE8;--c-club:#94A3B8;}}
 :root[data-club="wild-water"][data-theme="dark"]{--bg:#071E28;--surface:#0E2E3B;--ink:#E3F3F8;--muted:#98BFCC;--line:#1B4A5C;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#1096BC;--on-accent:#FFFFFF;--focus:#6CCBE8;--c-club:#94A3B8;}
+:root[data-club="wild-water-racing"]{--bg:#EDF3F7;--surface:#FFFFFF;--ink:#102A43;--muted:#536B7B;--line:#CEDBE5;--deep:#123B63;--on-deep:#FFFFFF;--accent:#B8334A;--on-accent:#FFFFFF;--stripe:#D94A5F;--warn:#FFC72C;--focus:#B8334A;--c-club:#123B63;--c-surf:#6CCBE8;}
+@media (prefers-color-scheme: dark){:root[data-club="wild-water-racing"]:not([data-theme="light"]){--bg:#071521;--surface:#0D2334;--ink:#E8F1F7;--muted:#A5BBCB;--line:#204158;--deep:#123B63;--on-deep:#FFFFFF;--accent:#D94A5F;--on-accent:#FFFFFF;--focus:#F07A90;--c-club:#79BCE8;--c-surf:#94D5EF;}}
+:root[data-club="wild-water-racing"][data-theme="dark"]{--bg:#071521;--surface:#0D2334;--ink:#E8F1F7;--muted:#A5BBCB;--line:#204158;--deep:#123B63;--on-deep:#FFFFFF;--accent:#D94A5F;--on-accent:#FFFFFF;--focus:#F07A90;--c-club:#79BCE8;--c-surf:#94D5EF;}
 :root[data-club="marathon"]{--deep:#0E5560;--on-deep:#FFFFFF;--accent:#0F7C8C;--on-accent:#FFFFFF;--stripe:#8EDCE6;--focus:#0F7C8C}
 :root[data-club="surfski"]{--deep:#4B2F7C;--on-deep:#FFFFFF;--accent:#6B46B5;--on-accent:#FFFFFF;--stripe:#CDB8F5;--focus:#6B46B5}
 :root[data-club="sprint"]{--deep:#8A1F33;--on-deep:#FFFFFF;--accent:#B8334A;--on-accent:#FFFFFF;--stripe:#F5B8C4;--focus:#B8334A}
@@ -540,7 +543,7 @@ var supabaseClient=window.supabase&&window.supabase.createClient("https://rhmpjk
 var live=false, uid=null, liveName="", names={}, DB=null, USR=null, AS=null, fileBlob=null, postsLoadVersion=0, headerPhotoLoadVersion=0, appStatus=supabaseClient?"ready":"failed", S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};
 try{uid=localStorage.getItem("eddyline-visitor-id")}catch(e){}
 if(!uid){uid="visitor-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);try{localStorage.setItem("eddyline-visitor-id",uid)}catch(e){}}
-var CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
+var CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"wild-water-racing",name:"Wild Water Racing",prefix:"dww_",disc:"wild-water-racing",photoURL:""},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
 function col(n){return CL.prefix+n}
 function seaBanner(){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice"><rect width="400" height="200" fill="#9ED8E8"/><circle cx="320" cy="50" r="26" fill="#FFE9A8"/><path d="M0 120Q50 100 100 120T200 120T300 120T400 120V200H0Z" fill="#2E86A6"/><path d="M0 150Q50 132 100 150T200 150T300 150T400 150V200H0Z" fill="#1F6E8F"/><path d="M120 128Q200 142 290 126Q200 122 120 128Z" fill="#F2C230"/><circle cx="205" cy="116" r="6" fill="#10223F"/><path d="M205 122v8M165 108l80 24" stroke="#10223F" stroke-width="3" stroke-linecap="round"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
 function hut(a,b){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="'+b+'"/><rect y="86" width="120" height="34" fill="#2B6A78"/><rect x="22" y="48" width="76" height="40" fill="#F2EDE4"/><path d="M14 50 60 20l46 30Z" fill="'+a+'"/><rect x="52" y="62" width="16" height="26" fill="'+a+'"/><rect x="30" y="58" width="14" height="12" fill="#BFD9E3"/><rect x="76" y="58" width="14" height="12" fill="#BFD9E3"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
@@ -650,8 +653,8 @@ async function publishLive(facts){
 }
 var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={racks:{},members:{},waitlist:{},notices:{}};
 var FEES={Adult:120,Student:70,Junior:50,Family:200};
-var DISC=[{id:"marathon",name:"Marathon",d:"Long-distance races on rivers and flatwater, often with portages."},{id:"surfski",name:"Surfski",d:"Open-water racing in long, fast sit-on-top boats on the sea, bays and lakes."},{id:"sprint",name:"Sprint",d:"Short straight-line races on flatwater, from a few hundred metres up to 1,000 m."}];
-var DN={marathon:"Marathon",surfski:"Surfski",sprint:"Sprint",club:"Club event",open:"Open event"}, FOL={marathon:true,surfski:true,sprint:true}, NC={};
+var DISC=[{id:"marathon",name:"Marathon",d:"Long-distance races on rivers and flatwater, often with portages."},{id:"surfski",name:"Surfski",d:"Open-water racing in long, fast sit-on-top boats on the sea, bays and lakes."},{id:"sprint",name:"Sprint",d:"Short straight-line races on flatwater, from a few hundred metres up to 1,000 m."},{id:"wild-water-racing",name:"Wild Water Racing",d:"Racing on wild water rivers and rapids."}];
+var DN={marathon:"Marathon",surfski:"Surfski",sprint:"Sprint","wild-water-racing":"Wild Water Racing",club:"Club event",open:"Open event"}, FOL={marathon:true,surfski:true,sprint:true,"wild-water-racing":true}, NC={};
 var today=new Date().toISOString().slice(0,10);
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
 function days(d){return Math.round((new Date(d)-new Date(today))/86400000)}
@@ -704,7 +707,7 @@ function drawMembers(){
 }
 function drawClub(){drawRacks();drawMembers();drawDisc();drawCal();drawSoon();drawCorner();clubBtn();drawChatBadges()}
 var editId=null, calSel=null, calMode="month", fDisc="all", fClub="all", ALL={}, allOn=false;
-var CAL={y:+today.slice(0,4),m:+today.slice(5,7)-1}, DCOL={marathon:"var(--c-route)",surfski:"var(--c-surf)",sprint:"var(--c-race)",club:"var(--c-club)",open:"var(--c-gear)"};
+var CAL={y:+today.slice(0,4),m:+today.slice(5,7)-1}, DCOL={marathon:"var(--c-route)",surfski:"var(--c-surf)",sprint:"var(--c-race)","wild-water-racing":"var(--c-race)",club:"var(--c-club)",open:"var(--c-gear)"};
 function linkCard(t){
  var m=/https:\/\/[^\s<>"']+/.exec(t||"");if(!m)return "";
  var u=m[0].replace(/[.,;:!?)\]]+$/,""),host="";
@@ -1227,7 +1230,7 @@ function clubSubs(){
  ["racks","members","waitlist"].forEach(function(k){snap(DB.collection(col(k)),function(s){LS[k]=docs(s);drawClub()})});
  if(CL.prefix)snap(DB.collection(col("notices")),function(s){OWN=docs(s);mergeN();drawClub();feedRefresh()});
  snap(DB.doc(col("club")+"/pages"),function(s){CP=s.exists?s.data():{};drawCorner()});
- snap(DB.doc(col("club")+"/follows"),function(s){FOL=(s.exists&&s.data().follows)||{marathon:true,surfski:true,sprint:true};drawClub();feedRefresh()});
+ snap(DB.doc(col("club")+"/follows"),function(s){FOL=(s.exists&&s.data().follows)||{marathon:true,surfski:true,sprint:true,"wild-water-racing":true};drawClub();feedRefresh()});
 }
 function startClub(){
  UN.forEach(function(u){try{if(typeof u==="function")u()}catch(e){}});UN=[];
