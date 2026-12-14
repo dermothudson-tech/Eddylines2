@@ -1249,49 +1249,47 @@ async function findOrCreateDmThread(otherIds){
   })[0];
   if(found)return {thread:{id:found,title:isGroup?"Group chat":null,is_group:isGroup,created_at:null},participants:allByThread[found]};
  }
- return createNewDmThreadForUser(otherIds,user);
+ var threadId=await createNewDmThread(otherIds,user);
+ return loadDmThreadMetadata(threadId,user.id);
 }
 async function createNewDmThread(otherIds,user){
  if(!user||!user.id)throw new Error("Couldn’t get the signed-in user.");
- return createNewDmThreadForUser(otherIds,user);
-}
-async function createNewDmThreadForUser(otherIds,user){
  var requestEpoch=chatAuthEpoch;
  var currentUser=await getDmAuthUser();
  if(currentUser.id!==user.id)throw new Error("Your sign-in changed. Please try again.");
- var selected=otherIds.filter(function(id,index,list){return id&&id!==user.id&&list.indexOf(id)===index});
- if(!selected.length)throw new Error("Select at least one other member to start a chat.");
- if(selected.length){
-  var profiles=await supabaseClient.from("profiles").select("id,display_name,full_name,email").in("id",selected);
-  if(profiles.error)console.error("Supabase new DM participant profiles load failed",profiles.error);
+ var selectedOtherIds=otherIds.filter(function(id,index,list){return id&&id!==user.id&&list.indexOf(id)===index});
+ if(!selectedOtherIds.length)throw new Error("Select at least one other member to start a chat.");
+ const {data:threadId,error}=await supabaseClient.rpc("create_dm_thread",{
+  p_other_user_ids:selectedOtherIds,
+  p_title:selectedOtherIds.length>1?"Group chat":null
+ });
+ if(error)throw error;
+ if(requestEpoch!==chatAuthEpoch)throw new Error("Your sign-in changed. Please try again.");
+ currentUser=await getDmAuthUser();
+ if(currentUser.id!==user.id)throw new Error("Your sign-in changed. Please try again.");
+ if(!threadId)throw new Error("The new chat thread was created without an ID.");
+ return threadId;
+}
+async function loadDmThreadMetadata(threadId,userId){
+ var currentUser=await getCurrentDmUser();
+ if(currentUser.id!==userId)throw new Error("Your sign-in changed. Please try again.");
+ var threadResult=await supabaseClient.from("dm_threads").select("id,title,is_group,created_at").eq("id",threadId).single();
+ if(threadResult.error)throw threadResult.error;
+ var participantResult=await supabaseClient.from("dm_participants").select("thread_id,user_id").eq("thread_id",threadId);
+ if(participantResult.error)throw participantResult.error;
+ var participants=(participantResult.data||[]).map(function(row){return row.user_id}).filter(Boolean);
+ if(participants.indexOf(userId)===-1)throw new Error("You are not a participant in this private chat.");
+ var otherIds=participants.filter(function(id){return id!==userId});
+ otherIds.forEach(function(id){dmProfiles[id]={name:"Member",profileExists:false}});
+ if(otherIds.length){
+  var profiles=await supabaseClient.from("profiles").select("id,display_name,full_name,email").in("id",otherIds);
+  if(profiles.error)console.error("Supabase DM participant profiles load failed",profiles.error);
   else (profiles.data||[]).forEach(function(profile){
    var name=profile.display_name||profile.full_name||profile.email||"Member";
    if(profile.id)dmProfiles[profile.id]={name:name,display_name:profile.display_name,full_name:profile.full_name,email:profile.email,profileExists:true};
   });
  }
- currentUser=await getDmAuthUser();
- if(requestEpoch!==chatAuthEpoch||currentUser.id!==user.id)throw new Error("Your sign-in changed. Please try again.");
- refreshDmNames();
- var isGroup=selected.length>1,title=isGroup?"Group chat":null;
- var created=await supabaseClient.from("dm_threads").insert({created_by:user.id,is_group:isGroup,title:title}).select("id").single();
- if(created.error)throw created.error;
- if(!created.data||!created.data.id)throw new Error("The new chat thread was created without an ID.");
- currentUser=await getDmAuthUser();
- if(requestEpoch!==chatAuthEpoch||currentUser.id!==user.id){
-  var staleCleanup=await supabaseClient.from("dm_threads").delete().eq("id",created.data.id);
-  if(staleCleanup.error)console.error("Could not remove DM thread after sign-in changed",staleCleanup.error);
-  throw new Error("Your sign-in changed. Please try again.");
- }
- var threadId=created.data.id;
- var participants=[user.id].concat(selected);
- var inserted=await supabaseClient.from("dm_participants").insert(participants.map(function(id){return {thread_id:threadId,user_id:id}}));
- if(inserted.error){
-  var cleanup=await supabaseClient.from("dm_threads").delete().eq("id",threadId);
-  if(cleanup.error)console.error("Could not remove incomplete DM thread",cleanup.error);
-  throw inserted.error;
- }
- if(requestEpoch!==chatAuthEpoch)throw new Error("Your sign-in changed. Please try again.");
- return {thread:{id:threadId,title:title,is_group:isGroup,created_at:null},participants:participants};
+ return {thread:threadResult.data,participants:participants};
 }
 async function openDm(otherId){
  if(!session||!authOK||!uid||!otherId||otherId===uid){note("This member can’t be messaged right now.");return}
@@ -1320,12 +1318,25 @@ async function openDmThread(otherIds){
   note("Couldn’t open chat: "+getErr(error));
  }
 }
-function openCreatedDmThread(threadId,title,isGroup,participants){
- subscribeToDmMessages();
- var t=dmThreadState({id:threadId,title:title,is_group:isGroup,created_at:new Date().toISOString()},participants);
- t.msgs=[];t.unread=0;t.mentionUnread=0;
- ret={view:view,scroll:window.scrollY};
- openThread(threadId);
+async function openCreatedDmThread(threadId){
+ var requestEpoch=chatAuthEpoch;
+ try{
+  subscribeToDmMessages();
+  var user=await getCurrentDmUser(),result=await loadDmThreadMetadata(threadId,user.id);
+  if(requestEpoch!==chatAuthEpoch)return;
+  dmThreadState(result.thread,result.participants);
+  var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").eq("thread_id",threadId).order("created_at",{ascending:true});
+  if(messages.error)throw messages.error;
+  if(requestEpoch!==chatAuthEpoch)return;
+  applyDmMessages(messages.data||[],true);
+  refreshDmNames();
+  ret={view:view,scroll:window.scrollY};
+  openThread(threadId);
+ }catch(error){
+  if(requestEpoch!==chatAuthEpoch)return;
+  console.error("Supabase new DM load failed",error);
+  note("Couldn’t open chat: "+getErr(error));
+ }
 }
 function drawPrefs(){
  var el=$("#v-chatprefs");if(!el)return;
@@ -1459,9 +1470,9 @@ $("#modal").addEventListener("click",function(e){
     if(userError)throw userError;
     if(!user||!user.id)throw new Error("Couldn’t get the signed-in user.");
     var selectedOtherIds=selected.filter(function(id){return id&&id!==user.id});
-    var created=await createNewDmThread(selectedOtherIds,user);
+    var threadId=await createNewDmThread(selectedOtherIds,user);
     if(request!==chatMemberLoading)return;
-    chatStarting=false;closeModal();openCreatedDmThread(created.thread.id,created.thread.title,created.thread.is_group,created.participants);
+    chatStarting=false;closeModal();await openCreatedDmThread(threadId);
    }catch(error){
     console.error("Supabase new DM creation failed",error);
     if(request!==chatMemberLoading)return;
