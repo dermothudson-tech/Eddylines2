@@ -1058,7 +1058,7 @@ function closeThread(){
  setView(r.view,true);renderFeed();drawSoon();drawChatBadges();drawCal();
  window.scrollTo(0,r.scroll);
 }
-var sendingMsg=false,chatLiveIds={},chatCloudThreads={},dmProfiles={},dmThreadIds={},dmRealtimeChannel=null,chatMembers=[],selectedChatMembers=[],chatSearch="",chatMemberLoading=0,dmLoadVersion=0;
+var sendingMsg=false,chatLiveIds={},chatCloudThreads={},dmProfiles={},dmThreadIds={},dmRealtimeChannel=null,chatMembers=[],selectedChatMembers=[],chatSearch="",chatMemberLoading=0,dmLoadVersion=0,chatStarting=false;
 async function sendMsg(){
  var i=$("#cin"),tx=i?i.value.trim():"",threadId=curT;if(!tx||!threadId||sendingMsg)return;
  if(!supabaseClient){note("Supabase is unavailable. Check your Supabase setup.");return}
@@ -1202,6 +1202,23 @@ async function findOrCreateDmThread(otherIds){
  }
  return {thread:created.data,participants:wanted};
 }
+async function createNewDmThread(otherIds){
+ var participants=[uid].concat(otherIds).filter(function(id,index,list){return id&&list.indexOf(id)===index}).sort();
+ if(participants.length<2)throw new Error("Select at least one other member to start a chat.");
+ var isGroup=participants.length>2;
+ var title=isGroup?participants.filter(function(id){return id!==uid}).map(dmThreadName).join(", "):dmThreadName(participants.filter(function(id){return id!==uid})[0]);
+ var created=await supabaseClient.from("dm_threads").insert({title:title,is_group:isGroup,created_by:uid}).select("id").single();
+ if(created.error)throw created.error;
+ if(!created.data||!created.data.id)throw new Error("The new chat thread was created without an ID.");
+ var threadId=created.data.id;
+ var inserted=await supabaseClient.from("dm_participants").insert(participants.map(function(id){return {thread_id:threadId,user_id:id}}));
+ if(inserted.error){
+  var cleanup=await supabaseClient.from("dm_threads").delete().eq("id",threadId);
+  if(cleanup.error)console.error("Could not remove incomplete DM thread",cleanup.error);
+  throw inserted.error;
+ }
+ return {id:threadId,title:title,isGroup:isGroup,participants:participants};
+}
 async function openDm(otherId,title){
  if(!session||!authOK||!uid||!otherId||otherId===uid){note("This member can’t be messaged right now.");return}
  if(title&&!dmProfiles[otherId])dmProfiles[otherId]={name:title};
@@ -1225,6 +1242,12 @@ async function openDmThread(otherIds){
   console.error("Supabase DM open failed",error);
   note("Couldn’t open chat: "+getErr(error));
  }
+}
+function openCreatedDmThread(threadId,title,isGroup,participants){
+ subscribeToDmMessages();
+ var t=dmThreadState({id:threadId,title:title,is_group:isGroup,created_at:new Date().toISOString()},participants);
+ ret={view:view,scroll:window.scrollY};
+ openThread(t.id);
 }
 function drawPrefs(){
  var el=$("#v-chatprefs");if(!el)return;
@@ -1298,13 +1321,13 @@ function openNameModal(required){
 }
 async function openModal(){
  var request=++chatMemberLoading,m=$("#modal");
- chatMembers=[];selectedChatMembers=[];chatSearch="";
+ chatMembers=[];selectedChatMembers=[];chatSearch="";chatStarting=false;
  function draw(message){
   if(request!==chatMemberLoading)return;
   var visible=chatMembers.filter(function(u){return (u.name+" "+u.email).toLowerCase().indexOf(chatSearch.toLowerCase())!==-1});
   var emptyMessage=chatMembers.length?"No members match this search.":(message?"":"No other active members in this club.");
   var noMatchHidden=visible.length>0||(!chatMembers.length&&!!message);
-  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin:0 0 10px">New chat</h3>'+(message?'<p class="meta" role="status">'+esc(message)+'</p>':"")+'<input class="pe" id="chat-member-search" type="search" placeholder="Search by name or email" aria-label="Search members" value="'+escA(chatSearch)+'"'+(!chatMembers.length&&!!message?' disabled':'')+'>'+(visible.map(function(u){var selected=selectedChatMembers.indexOf(u.id)!==-1;return '<button class="crow" type="button" data-nc="'+escA(u.id)+'" data-search="'+escA((u.name+" "+u.email).toLowerCase())+'" aria-pressed="'+selected+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+esc(u.email||"Active member")+'</span></span><span aria-hidden="true">'+(selected?"✓":"+")+'</span></button>'}).join(""))+'<p class="meta" id="chat-no-match"'+(noMatchHidden?' hidden':'')+'>'+esc(emptyMessage)+'</p><div class="arow"><button class="btn" type="button" data-nc-start'+(selectedChatMembers.length?"":' disabled')+'>Start chat'+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")+'</button><button class="act" type="button" data-nc-close>Cancel</button></div></div>';
+  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin:0 0 10px">New chat</h3>'+(message?'<p class="meta" role="status">'+esc(message)+'</p>':"")+'<input class="pe" id="chat-member-search" type="search" placeholder="Search by name or email" aria-label="Search members" value="'+escA(chatSearch)+'"'+(!chatMembers.length&&!!message?' disabled':'')+'>'+(visible.map(function(u){var selected=selectedChatMembers.indexOf(u.id)!==-1;return '<button class="crow" type="button" data-nc="'+escA(u.id)+'" data-search="'+escA((u.name+" "+u.email).toLowerCase())+'" aria-pressed="'+selected+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+esc(u.email||"Active member")+'</span></span><span aria-hidden="true">'+(selected?"✓":"+")+'</span></button>'}).join(""))+'<p class="meta" id="chat-no-match"'+(noMatchHidden?' hidden':'')+'>'+esc(emptyMessage)+'</p><p class="meta" id="chat-start-error" role="alert" hidden></p><div class="arow"><button class="btn" type="button" data-nc-start'+(selectedChatMembers.length?"":' disabled')+'>Start chat'+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")+'</button><button class="act" type="button" data-nc-close>Cancel</button></div></div>';
   m.hidden=false;
  }
  draw("Loading active members…");
@@ -1330,7 +1353,7 @@ async function openModal(){
   draw("Couldn’t load active members: "+getErr(error));
  }
 }
-function closeModal(){if(requireLiveName)return;chatMemberLoading++;openLikers=null;var m=$("#modal");if(m)m.hidden=true}
+function closeModal(){if(requireLiveName||chatStarting)return;chatMemberLoading++;openLikers=null;var m=$("#modal");if(m)m.hidden=true}
 $("#modal").addEventListener("input",function(e){
  if(e.target.id!=="chat-member-search")return;
  var query=e.target.value.toLowerCase(),visible=0;
@@ -1341,20 +1364,34 @@ $("#modal").addEventListener("input",function(e){
  var empty=this.querySelector("#chat-no-match");if(empty)empty.hidden=visible>0;
 });
 $("#modal").addEventListener("click",function(e){
- if(e.target===this){if(!requireLiveName)closeModal();return}
+ if(e.target===this){if(!requireLiveName&&!chatStarting)closeModal();return}
  var closeLikerList=e.target.closest("[data-likers-close]");if(closeLikerList){closeModal();return}
  var saveName=e.target.closest("[data-name-save]");
  if(saveName){var input=$("#live-name-input"),value=input?input.value.trim():"";if(!value){if(input)input.focus();return}liveName=value.slice(0,30);try{localStorage.setItem("eddyline-display-name",liveName)}catch(x){}saveProfileName();requireLiveName=false;closeModal();renderFeed();drawSoon();drawInbox();if(curT)drawMsgs();return}
  if(e.target.closest("[data-name-cancel]")){closeModal();return}
- if(e.target.closest("[data-nc-close]")){closeModal();return}
+ if(e.target.closest("[data-nc-close]")){if(!chatStarting)closeModal();return}
  var start=e.target.closest("[data-nc-start]");
  if(start){
-  if(!selectedChatMembers.length)return;
-  var selected=selectedChatMembers.slice();closeModal();
-  if(selected.length===1){var member=chatMembers.filter(function(u){return u.id===selected[0]})[0];openDm(selected[0],member&&member.name)}
-  else openGroupDm(selected);
+  if(!selectedChatMembers.length||chatStarting)return;
+  var selected=selectedChatMembers.slice(),modal=this,request=chatMemberLoading,cancel=this.querySelector("[data-nc-close]");
+  chatStarting=true;start.disabled=true;start.textContent="Starting…";if(cancel)cancel.disabled=true;
+  (async function(){
+   try{
+    var created=await createNewDmThread(selected);
+    if(request!==chatMemberLoading)return;
+    chatStarting=false;closeModal();openCreatedDmThread(created.id,created.title,created.isGroup,created.participants);
+   }catch(error){
+    console.error("Supabase new DM creation failed",error);
+    if(request!==chatMemberLoading)return;
+    chatStarting=false;
+    var errorBox=modal.querySelector("#chat-start-error");
+    if(errorBox){errorBox.textContent=getErr(error);errorBox.hidden=false}
+    start.disabled=false;start.textContent="Start chat ("+selected.length+")";if(cancel)cancel.disabled=false;
+   }
+  })();
   return;
  }
+ if(chatStarting)return;
  var b=e.target.closest("[data-nc]");if(!b)return;
  var id=b.getAttribute("data-nc");if(!chatMembers.some(function(member){return member.id===id})){note("That member is no longer available for a new chat.");return}
  var index=selectedChatMembers.indexOf(id);
