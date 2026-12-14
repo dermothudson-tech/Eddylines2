@@ -814,23 +814,85 @@ function drawAll(el,seg){
  el.innerHTML=h;
 }
 $("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal()}if(e.target.id==="f-club"){fClub=e.target.value;drawCal()}});
-var CP={}, cornerTab="about", cornerEdit=false;
-var CK=[["about","About"],["membership","Membership"],["policies","Policies"],["committee","Committee"],["contact","Contact Us"]];
+var clubCornerSections=[["about","About"],["membership","Membership"],["policies","Policies"],["committee","Committee"],["contact","Contact Us"]];
+var disciplineCornerSections=[["about","About"],["getting-started","Getting started"],["rules","Rules"]];
+var corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
+
+function canEditCorner(){return authOK&&isAdmin}
+
 function drawCorner(){
- var el=$("#v-corner");if(!el)return;
- var h='<h2>Members corner</h2><div class="chips" role="group" aria-label="Members corner sections">'+CK.map(function(k){return '<button class="chip" type="button" data-k="'+k[0]+'" aria-pressed="'+(cornerTab===k[0])+'">'+k[1]+'</button>'}).join("")+'</div>';
- var txt=CP[cornerTab]||"",label=CK.filter(function(k){return k[0]===cornerTab})[0][1];
- h+='<div class="panel"><h3 style="margin-top:0">'+label+'</h3>';
- if(cornerEdit&&isAdmin)h+='<textarea id="cp-t" rows="10" style="width:100%" aria-label="'+label+' text">'+esc(txt)+'</textarea><div class="actions"><button class="btn" type="button" data-a="cpsave">Save</button><button class="act" type="button" data-a="cpcancel">Cancel</button></div>';
- else{h+=txt?'<div class="cptext">'+esc(txt)+'</div>':'<p class="meta">Nothing here yet.</p>';if(isAdmin)h+='<button class="act" type="button" data-a="cpedit" style="margin-top:8px">'+(txt?'Edit':'Add content')+'</button>'}
+ var el=$("#v-corner"),sections=CL.disc?disciplineCornerSections:clubCornerSections;
+ var row=corner.rows[corner.section],label=sections.find(function(s){return s[0]===corner.section})[1];
+ var h='<h2>Members corner</h2><div class="chips" role="group" aria-label="Members corner sections">'+sections.map(function(s){
+  return '<button class="chip" type="button" data-k="'+s[0]+'" aria-pressed="'+(corner.section===s[0])+'"'+(corner.saving?' disabled':'')+'>'+s[1]+'</button>';
+ }).join("")+'</div><div class="panel"><h3 style="margin-top:0">'+label+'</h3>';
+ if(corner.error)h+='<p class="meta" role="status">'+esc(corner.error)+'</p>';
+ if(corner.loading)h+='<p class="meta" role="status">Loading…</p>';
+ else if(corner.editing&&row&&canEditCorner()){
+  var disabled=corner.saving?' disabled':'';
+  h+='<textarea id="cp-t" rows="8" maxlength="5000" style="width:100%" aria-label="'+label+' text"'+disabled+'>'+esc(corner.draft)+'</textarea>';
+  h+='<div class="actions"><button class="btn" type="button" data-a="cpsave"'+disabled+'>'+(corner.saving?'Saving…':'Save')+'</button><button class="act" type="button" data-a="cpcancel"'+disabled+'>Cancel</button></div>';
+ }else if(row){
+  h+=row.body?'<div class="cptext">'+esc(row.body)+'</div>':'<p class="meta">Nothing here yet.</p>';
+  if(row.body&&row.source_url&&row.source_url.startsWith("https://")){
+   h+='<p class="meta"><a href="'+escA(row.source_url)+'" target="_blank" rel="noopener">'+esc(row.source_label)+'</a></p>';
+  }
+  if(canEditCorner())h+='<button class="act" type="button" data-a="cpedit" style="margin-top:8px">'+(row.body?'Edit':'Add content')+'</button>';
+ }else if(!corner.error)h+='<p class="meta">Nothing here yet.</p>';
  el.innerHTML=h+'</div>';
 }
+
+async function loadCorner(){
+ var state=corner,pageId=CL.id;
+ if(state.loading||state.saving)return;
+ state.loading=true;state.error="";state.editing=false;state.rows={};drawCorner();
+ try{
+  var result=await supabaseClient.from("members_corner_sections").select("section,body,source_label,source_url,revision").eq("page_slug",pageId);
+  if(result.error)throw result.error;
+  result.data.forEach(function(row){state.rows[row.section]=row});
+  if(!result.data.length)state.error="No Members corner content is available for this account.";
+ }catch(error){
+  console.error("Could not load Members corner for "+pageId,error);
+  state.error="Couldn’t load this page. Open Members corner again to retry.";
+ }finally{
+  state.loading=false;
+  if(corner===state)drawCorner();
+ }
+}
+
+async function saveCorner(){
+ var state=corner,pageId=CL.id,section=state.section,row=state.rows[section];
+ if(!canEditCorner()||!state.editing||!row||state.saving)return;
+ state.draft=$("#cp-t").value.trim();state.saving=true;state.error="";drawCorner();
+ try{
+  var result=await supabaseClient.from("members_corner_sections").update({body:state.draft})
+   .eq("page_slug",pageId).eq("section",section).eq("revision",row.revision)
+   .select("section,body,source_label,source_url,revision").maybeSingle();
+  if(result.error)throw result.error;
+  if(result.data){
+   state.rows[section]=result.data;
+   state.editing=false;state.draft="";
+  }else state.error="This section changed or your access was updated. Copy your draft and reopen Members corner before trying again.";
+ }catch(error){
+  console.error("Could not save Members corner for "+pageId,error);
+  state.error="Couldn’t save this section. Please try again.";
+ }finally{
+  state.saving=false;
+  if(corner===state)drawCorner();
+ }
+}
+
+$("#v-corner").addEventListener("input",function(e){if(e.target.id==="cp-t")corner.draft=e.target.value});
 $("#v-corner").addEventListener("click",function(e){
- var k=e.target.closest("[data-k]");if(k){cornerTab=k.getAttribute("data-k");cornerEdit=false;drawCorner();return}
- var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
- if(a==="cpedit"){cornerEdit=true;drawCorner();$("#cp-t").focus()}
- if(a==="cpcancel"){cornerEdit=false;drawCorner()}
- if(a==="cpsave"){var o=Object.assign({},CP);o[cornerTab]=$("#cp-t").value.trim();cornerEdit=false;if(dbOn)DB.doc(col("club")+"/pages").set(o).catch(fail);else{CP=o;drawCorner()}}
+ if(corner.saving)return;
+ var k=e.target.closest("[data-k]");
+ if(k){corner.section=k.getAttribute("data-k");corner.editing=false;corner.draft="";drawCorner();return}
+ var b=e.target.closest("[data-a]");if(!b)return;
+ var a=b.getAttribute("data-a"),row=corner.rows[corner.section];
+ if(!canEditCorner()||!row)return;
+ if(a==="cpedit"){corner.editing=true;corner.draft=row.body;drawCorner();$("#cp-t").focus()}
+ if(a==="cpcancel"){corner.editing=false;corner.draft="";corner.error="";drawCorner()}
+ if(a==="cpsave")saveCorner();
 });
 
 var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_KEY="eddyline-chat-v3", CH=null, curT=null, ret={view:"board",scroll:0};
@@ -1132,7 +1194,7 @@ $("#v-disc").addEventListener("click",function(e){
  if(a==="ndel"){del("notices",id);if(!dbOn)feedRefresh()}
  if(a==="fol"){FOL[id]=!FOL[id];if(dbOn)DB.doc(col("club")+"/follows").set({follows:FOL}).catch(fail);else{drawClub();feedRefresh()}}
 });
-function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","disc","racks","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0})}
+function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","disc","racks","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner()}
 $("#tabs").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b)setView(b.getAttribute("data-v"))});
 $("#v-racks").addEventListener("click",function(e){
  var b=e.target.closest("[data-r],[data-a]");if(!b)return;
@@ -1212,12 +1274,11 @@ function clubSubs(){
  if(CL.disc)return;
  ["racks","members","waitlist"].forEach(function(k){snap(DB.collection(col(k)),function(s){LS[k]=docs(s);drawClub()})});
  if(CL.prefix)snap(DB.collection(col("notices")),function(s){OWN=docs(s);mergeN();drawClub();feedRefresh()});
- snap(DB.doc(col("club")+"/pages"),function(s){CP=s.exists?s.data():{};drawCorner()});
  snap(DB.doc(col("club")+"/follows"),function(s){FOL=(s.exists&&s.data().follows)||{marathon:true,surfski:true,sprint:true,"wild-water-racing":true};drawClub();feedRefresh()});
 }
 function startClub(){
  UN.forEach(function(u){try{if(typeof u==="function")u()}catch(e){}});UN=[];
- S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};cornerEdit=false;posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
+ S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
  showClub(null);live=true;$("#f-name").hidden=true;
  renderChips();renderFeed();drawClub();loadPosts();
 }
@@ -1294,8 +1355,9 @@ async function sendPublicComment(form){
 }
 function setClub(id){
  CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
+ corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
  document.documentElement.setAttribute("data-club",CL.id);
- document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members"||v==="corner")});buildDD();showClub(null);cnote("");
+ document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members")});buildDD();showClub(null);cnote("");
  isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");buildCatSelect();loadClubHeaderPhoto();clubBtn();membershipNote();
  try{localStorage.setItem("eddyline-club",CL.id)}catch(e){}
  setView("board");
@@ -1593,3 +1655,4 @@ authBoot().then(function(){
 </script>
 </body>
 </html>
+
