@@ -218,6 +218,7 @@ button.cd{text-align:left;cursor:pointer;color:inherit;font:inherit;font-size:.8
 .alert{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .club{display:flex;align-items:center;gap:12px;min-width:0}
 .cimg{width:64px;height:64px;border-radius:12px;object-fit:cover;border:2px solid var(--stripe);flex:none}
+.cbtn[hidden]{display:none}
 .cbtn{margin-top:10px;background:transparent;color:var(--on-deep);border-color:#ffffff66}
 .hero{background:var(--deep) linear-gradient(to top,transparent 0 44px,var(--stripe) 44px 52px,var(--deep) 52px)}
 .clubsel{display:inline-flex;gap:8px;align-items:center;margin-top:12px;font-size:.9rem}
@@ -285,7 +286,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 <body>
 <header id="hero" class="hero"><div class="wrap">
   <div class="brand"><div class="club"><img id="club-img" class="cimg" alt="" hidden><div class="dd"><h1><button id="cs-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose a club or discipline"><span id="cs-cur">Salmon Leap Canoe Club</span><span aria-hidden="true">&#9662;</span></button></h1><div id="cs-list" class="ddlist" role="listbox" aria-label="Clubs and disciplines" hidden></div></div></div><button id="acct-btn" type="button" aria-haspopup="dialog" hidden>Account</button></div>
-  <button id="club-btn" type="button" class="act cbtn" hidden>Add clubhouse photo</button><input id="club-file" type="file" accept="image/*" hidden aria-label="Choose a clubhouse photo">
+  <button id="club-btn" type="button" class="act cbtn" hidden>Add clubhouse photo</button><input id="club-file" type="file" accept="image/*" hidden aria-label="Choose a header photo">
   <svg class="kayak" viewBox="0 0 120 44" aria-hidden="true"><path d="M4 28 Q60 40 116 28 Q60 18 4 28Z" style="fill:var(--stripe)"/><ellipse cx="60" cy="26" rx="12" ry="4" style="fill:var(--deep)"/><path d="M28 8 L92 40" stroke="#EAF6F3" stroke-width="3" stroke-linecap="round"/><ellipse cx="26" cy="7" rx="7" ry="3" transform="rotate(35 26 7)" fill="#EAF6F3"/><ellipse cx="94" cy="41" rx="7" ry="3" transform="rotate(35 94 41)" fill="#EAF6F3"/></svg>
   <svg class="waves" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C50 0 100 44 150 22 S250 0 300 22 S370 40 400 20 V44 H0Z" fill="var(--bg)"/></svg>
 </div></header>
@@ -580,8 +581,8 @@ function sub(k){
   },function(error){if(k==="posts"){console.error("Supabase posts listener failed",error);note("Couldn’t load posts. Check your Supabase table policies and reload.")}});
 }
 function resize(f){return createImageBitmap(f).then(function(bm){var k=Math.min(1,2400/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(function(ok){cv.toBlob(ok,"image/jpeg",.9)})})}
-AS=supabaseClient?{upload:function(file,name){
-  var safeName=(name||"upload").replace(/[^a-zA-Z0-9._-]/g,"_"),path=uid+"/"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)+"-"+safeName;
+AS=supabaseClient?{upload:function(file,name,folder){
+  var safeName=(name||"upload").replace(/[^a-zA-Z0-9._-]/g,"_"),path=(folder||uid)+"/"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8)+"-"+safeName;
   return supabaseClient.storage.from("photos").upload(path,file,{contentType:file.type||"application/octet-stream",upsert:false}).then(function(result){
     if(result.error)throw result.error;
     var publicUrl=supabaseClient.storage.from("photos").getPublicUrl(result.data.path).data.publicUrl;
@@ -1329,7 +1330,7 @@ async function sendPublicComment(form){
 function setClub(id){
  CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
  document.documentElement.setAttribute("data-club",CL.id);
- document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members"||v==="corner")});buildDD();showClub(null);
+ document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members"||v==="corner")});buildDD();showClub(null);cnote("");
  isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");buildCatSelect();loadClubHeaderPhoto();clubBtn();membershipNote();
  try{localStorage.setItem("eddyline-club",CL.id)}catch(e){}
  setView("board");
@@ -1355,65 +1356,81 @@ window.addEventListener("hashchange",function(){if(authOK)setClub(location.hash.
  LS.notices.d2={disc:"surfski",title:"Open water surfski race",date:addDays(today,45),place:"Venue to be confirmed",body:"Sample notice. Check conditions on the day.",ts:Date.now()-36000000};
  LS.notices.d3={disc:"sprint",title:"Season opener regatta",date:addDays(today,60),place:"Venue to be confirmed",body:"Sample notice. Age groups to be announced.",ts:Date.now()-72000000};
  LS.notices.d4={disc:"club",title:"Club social paddle",date:addDays(today,3),time:"19:00",place:"Clubhouse",body:"Sample event.",ts:Date.now()-3600000}})();
+var headerPhotoSaving=false;
 drawClub();
-$("#club-btn").addEventListener("click",function(){$("#club-file").click()});
-$("#club-file").addEventListener("change",function(e){var f=e.target.files[0];if(!f)return;
- var clubId=CL.id;
- if(!supabaseClient||!AS){cnote("Supabase is unavailable. The header photo was not changed.");e.target.value="";return}
- if(f.type.indexOf("image/")!==0){cnote("Choose an image file for the header photo.");e.target.value="";return}
- var stage="image processing/storage upload";cnote("Uploading…");
- resize(f).then(function(b){return AS.upload(b,f.name)}).then(function(r){
-  stage="club_settings upsert";
-  return supabaseClient.from("club_settings").upsert({club_id:clubId,photo_url:r.url},{onConflict:"club_id"}).then(function(result){
-   if(result.error)throw result.error;
-   if(CL.id===clubId)showClub(r.url);
-  });
- }).then(function(){cnote("")}).catch(function(error){
-  console.error("Header photo "+stage+" failed for club "+clubId,error);
-  cnote("Couldn’t save the photo. Check the club_settings table and storage policies.");
- }).then(function(){e.target.value=""})});
-function showClub(url){
- var im=$("#club-img"),hero=document.getElementById("hero"),u=url||CL.photoURL||"";
- if(CL.disc){
-  if(url){hero.style.backgroundImage='url("'+url+'")';hero.style.backgroundSize="cover";hero.style.backgroundPosition="center"}
-  else{hero.style.backgroundImage="";hero.style.backgroundSize="";hero.style.backgroundPosition=""}
-  im.hidden=true;if(u){hero.style.setProperty("--hp",'url("'+u+'")');hero.classList.add("hp")}else hero.classList.remove("hp");return
+function canChangeHeaderPhoto(){return !!(authOK&&session&&isAdmin&&AS)}
+$("#club-btn").addEventListener("click",function(){
+ if(canChangeHeaderPhoto()&&!headerPhotoSaving)$("#club-file").click();
+});
+$("#club-file").addEventListener("change",async function(e){
+ var input=e.target,file=input.files[0];
+ input.value="";
+ if(!file||!canChangeHeaderPhoto()||headerPhotoSaving)return;
+ if(!file.type.startsWith("image/")){cnote("Choose an image file for the header photo.");return}
+
+ var clubId=CL.id,stage="processing the image";
+ var showStatus=function(message){if(CL.id===clubId)cnote(message)};
+ headerPhotoSaving=true;
+ clubBtn();
+ showStatus("Saving photo…");
+ try{
+  var image=await resize(file);
+  if(!image)throw new Error("Could not resize the image.");
+  stage="uploading the image";
+  var uploaded=await AS.upload(image,"header.jpg","headers/"+clubId+"/"+session.user.id);
+  stage="saving the photo to this page";
+  var result=await supabaseClient.from("club_settings")
+   .upsert({club_id:clubId,photo_url:uploaded.url},{onConflict:"club_id"});
+  if(result.error){
+   // A rejected write leaves the old photo in place. Keep the upload if the outcome is uncertain.
+   if(result.status>=400&&result.status<500){
+    try{
+     var cleanup=await supabaseClient.storage.from("photos").remove([uploaded.id]);
+     if(cleanup.error)console.error("Could not remove unused header photo",cleanup.error);
+    }catch(error){console.error("Could not remove unused header photo",error)}
+   }
+   throw result.error;
+  }
+  if(CL.id===clubId){
+   ++headerPhotoLoadVersion;
+   showClub(uploaded.url);
+   showStatus("Photo saved.");
+  }
+ }catch(error){
+  console.error("Header photo failed while "+stage+" for "+clubId,error);
+  showStatus("Couldn’t finish "+stage+". Please try again.");
+ }finally{
+  headerPhotoSaving=false;
+  clubBtn();
  }
- hero.style.removeProperty("background-image");hero.style.removeProperty("background-size");hero.style.removeProperty("background-position");
- hero.classList.remove("hp");
- im.src=u;im.hidden=!u;
+});
+function showClub(url){
+ var im=$("#club-img"),hero=$("#hero"),u=url||CL.photoURL||"";
+ hero.classList.toggle("hp",!!(CL.disc&&u));
+ if(CL.disc&&u)hero.style.setProperty("--hp","url("+JSON.stringify(u)+")");
+ else hero.style.removeProperty("--hp");
+ im.hidden=!!CL.disc||!u;
+ if(!im.hidden)im.src=u;
+ else im.removeAttribute("src");
 }
-function loadClubHeaderPhoto(){
+async function loadClubHeaderPhoto(){
  if(!supabaseClient)return;
  var clubId=CL.id,version=++headerPhotoLoadVersion;
- console.log("Searching for club_id:",clubId);
- supabaseClient.from("club_settings").select('photo_url').eq('club_id',clubId).maybeSingle().then(function(result){
-  if(result.error){
-   console.error("Supabase header photo load failed for club "+clubId,result.error);
-   if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
-   return;
+ try{
+  var result=await supabaseClient.from("club_settings").select("photo_url").eq("club_id",clubId).maybeSingle();
+  if(result.error)throw result.error;
+  if(version===headerPhotoLoadVersion&&CL.id===clubId){
+   showClub(result.data&&result.data.photo_url);
+   clubBtn();
   }
-  var data=result.data,photo_url=data?data.photo_url:null;
-  console.log("Supabase photo_url:",photo_url);
-  if(!result.data){
-   console.info("No club header photo found for club "+clubId);
-   if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
-   return;
-  }
-  if(version!==headerPhotoLoadVersion||CL.id!==clubId)return;
-  if(data.photo_url){
-   document.querySelector('.hero').style.background='none';
-   document.querySelector('.hero').style.backgroundImage='url("' + data.photo_url + '")';
-   document.querySelector('.hero').style.backgroundSize="cover";
-   document.querySelector('.hero').style.backgroundPosition="center";
-  }
-  showClub(photo_url);
- }).catch(function(error){
-  console.error("Supabase header photo load failed for club "+clubId,error);
-  if(version===headerPhotoLoadVersion&&CL.id===clubId)showClub(null);
- });
+ }catch(error){console.error("Supabase header photo load failed for "+clubId,error)}
 }
-function clubBtn(){var b=$("#club-btn");if(!b)return;b.hidden=!(isAdmin&&AS);b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo")}
+function clubBtn(){
+ var b=$("#club-btn");
+ b.hidden=!canChangeHeaderPhoto();
+ b.disabled=headerPhotoSaving;
+ b.textContent=CL.disc?"Change discipline photo":($("#club-img").hidden?"Add clubhouse photo":"Change clubhouse photo");
+}
 $("#f-photobtn").addEventListener("click",function(){$("#f-photo").click()});
 $("#f-photo").addEventListener("change",function(e){fileBlob=e.target.files[0]||null;$("#f-photoname").textContent=fileBlob?fileBlob.name:""});
  $("#f-photobtn").hidden=false;
