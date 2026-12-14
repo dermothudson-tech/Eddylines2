@@ -327,18 +327,7 @@ var DEV_MODE=devParam==="true"||(devParam!=="false"&&location.hostname.endsWith(
 if(DEV_MODE)document.querySelector(".devsw").classList.add("enabled");
 var CATS=[{id:"random",name:"Discussion"},{id:"results",name:"Race Results"},{id:"buysell",name:"Buy / Sell"},{id:"announce",name:"Committee Notices",short:"Committee Notice"}];
 var OLDCATS=[{id:"sale",name:"Buy / Sell"},{id:"wanted",name:"Buy / Sell"},{id:"tip",name:"Tips"},{id:"story",name:"Stories"},{id:"route",name:"River routes"},{id:"gear",name:"Gear feedback"},{id:"race",name:"Races"},{id:"train",name:"Training"},{id:"meet",name:"Meet-ups"}];
-var posts=[
- {id:10,cat:"tip",user:"Aoife Nolan",title:"Paddling the tidal Liffey through Dublin",body:"Below Islandbridge the river is tidal and busy. Check tide times, keep clear of boats and paddle with company. An evening trip under the Ha’penny Bridge at slack water is a great way to see the city.",facts:["Tidal","Check tide times"],art:"hapenny",likes:34,comments:[{u:"Joe",t:"Did this at dusk last summer. Unbeatable."}]},
- {id:9,cat:"route",user:"Conor Byrne",title:"Lucan to Islandbridge: the quiet stretch near the city",body:"Tree-lined banks, herons and a few weirs. Look at each weir from the bank first and portage if you are unsure. Check the river level before you go.",facts:["Grade I to II","Check river level"],art:"weir",likes:27,comments:[]},
- {id:8,cat:"race",user:"Liffey Descent crew",title:"Training for the Liffey Descent",body:"The Liffey Descent is a long river marathon from Straffan down to Islandbridge, with several weirs on the way. Build up steady 15 to 20 km paddles and practise quick portages.",facts:["Straffan to Islandbridge","Weirs"],art:"dusk",likes:19,comments:[]},
- {id:1,cat:"route",user:"Mara Quinn",title:"Upper Tay: Aberfeldy to Grandtully",body:"Friendly Grade II with one proper rapid at Grandtully. Water is clearest after a dry week. Park at the lower car park and arrange a shuttle with a friend.",facts:["Grade II","14 km","3 hours"],likes:23,comments:[{u:"Joe",t:"Did this last month, the rapid at the end was great fun."}]},
- {id:2,cat:"tip",user:"Dev Patel",title:"Stop fighting the eddy: lean downstream",body:"Most new paddlers capsize on eddy turns because they lean upstream. Edge the boat into the turn, lean toward the downstream side and keep your paddle on the water for a brace.",facts:[],likes:41,comments:[]},
- {id:3,cat:"gear",user:"Sofia Lindgren",title:"Six months with the Werner Shuna paddle",body:"Light and quiet in the water. The adjustable ferrule is handy but loosened twice, so I now check it before launch. Would buy again for touring, not for racing.",facts:["4 out of 5"],likes:15,comments:[{u:"Ken",t:"Same experience with the ferrule, a drop of thread lock fixed it."}]},
- {id:4,cat:"meet",user:"Riverside Paddlers",title:"Sunday morning social paddle",body:"Easy flatwater loop, all abilities welcome. Tea and cake afterwards. Bring a buoyancy aid and a dry bag.",facts:["Sun, 9:30","Flatwater","Free"],rsvp:12,likes:9,comments:[]},
- {id:5,cat:"train",user:"Coach Adaeze",title:"A simple 6-week 10 km race build",body:"Two technique sessions, one interval session and one long steady paddle each week. Add a short core workout on rest days. Keep one full day off.",facts:["6 weeks","4 sessions/week"],likes:30,comments:[]},
- {id:6,cat:"race",user:"Tom Ferris",title:"Winter series results and what I learned",body:"Finished 14th out of 60 in a cold, windy final. Biggest lesson: warm up properly, my start cost me three places.",facts:["Race report"],likes:12,comments:[]},
- {id:7,cat:"story",user:"Hannah Oyelaran",title:"My first night paddle under a full moon",body:"We launched at dusk and glided in silence for an hour. Wear a head torch and tell someone your plan. It was the calmest I have ever felt on the water.",facts:[],likes:57,comments:[{u:"Mara",t:"Beautiful. Adding this to my list for spring."}]}
-];
+var posts=[];
 var nextId=11, filter="all", query="", liked={}, rsvped={}, open={};
 var likeRows=[],likePending={},likesLoaded=false,openLikers=null;
 var $=function(s){return document.querySelector(s)};
@@ -718,7 +707,7 @@ function linkCard(t){
 function fdateW(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}
 function nfHtml(f,label){var u=f.url||f.id||"";return f.type==="image"?'<img class="nimg" src="'+esc(u)+'" alt="Attached image">':'<a class="act" style="display:inline-block;text-decoration:none;margin:6px 0" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(label||"View event notice")+(f.name?' ('+esc(f.name)+')':'')+'</a>'}
 function p2(n){return String(n).padStart(2,"0")}
-function visEv0(){return Object.keys(LS.notices).filter(function(k){var n=LS.notices[k];return n.date&&(CL.disc?(n.disc===CL.disc||n.disc==="open"):(FOL[n.disc]||n.disc==="club"||n.disc==="open"))}).map(function(k){return {id:k,n:LS.notices[k]}}).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))})}
+function visEv(){return Object.keys(LS.notices).filter(function(k){var n=LS.notices[k];return n.date&&(CL.disc?(n.disc===CL.disc||n.disc==="open"):(FOL[n.disc]||n.disc==="club"||n.disc==="open"))}).map(function(k){return {id:k,n:LS.notices[k]}}).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))})}
 function alertCard(t,s){return '<div class="alert"><b>'+esc(t)+'</b><div class="meta">'+esc(s)+'</div></div>'}
 function when2(d){return d===0?"today":d===1?"tomorrow":"in "+d+" days"}
 function drawNext(){
@@ -806,8 +795,7 @@ function allEvents(){
  var out=[];
  if(dbOn){CLUBS.filter(function(c){return !c.disc}).forEach(function(c){var m=ALL[c.id]||{};Object.keys(m).forEach(function(k){var n=m[k];if(!n.date)return;out.push({id:k,n:n,club:(!c.prefix&&n.disc!=="club")?"":c.id})})})}
  else Object.keys(LS.notices).forEach(function(k){var n=LS.notices[k];if(n.date)out.push({id:k,n:n,club:n.disc==="club"?CL.id:""})});
- var tt={};out.forEach(function(x){tt[(x.n.title||"").trim().toLowerCase()]=1});
- return out.concat(mockEvents().filter(function(m){return !tt[m.n.title.toLowerCase()]}).map(function(e){return {id:e.id,n:e.n,club:""}}));
+ return out;
 }
 function dlink(id,n,club){var p=eventFeedPost({id:id,n:n,club:club}),tid=tidFor(p);return '<div class="evfoot"><button class="lnk strong" type="button" data-event-post="'+escA(p.id)+'" data-event-thread="'+escA(tid)+'">Comments '+discussionMessages(tid,p).length+ubadge(tid)+'</button></div>'}
 function drawAll(el,seg){
@@ -845,7 +833,7 @@ $("#v-corner").addEventListener("click",function(e){
  if(a==="cpsave"){var o=Object.assign({},CP);o[cornerTab]=$("#cp-t").value.trim();cornerEdit=false;if(dbOn)DB.doc(col("club")+"/pages").set(o).catch(fail);else{CP=o;drawCorner()}}
 });
 
-var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_MOCK=true, CHAT_KEY="eddyline-chat-v3", CH=null, curT=null, ret={view:"board",scroll:0}, MOCKC={};
+var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_KEY="eddyline-chat-v3", CH=null, curT=null, ret={view:"board",scroll:0};
 function mk(who,text,ago,me){var o={who:who,text:text,ts:Date.now()-ago};if(me)o.me=true;return o}
 function sy(text,ago){return {sys:true,text:text,ts:Date.now()-ago}}
 function seedThreads(){
@@ -859,13 +847,6 @@ function seedThreads(){
   add("c:"+c.id+":chat","club","Club chat",c.id,m,u);
  });
  add("c:thomastown:coach","club","Coaching and training","thomastown",[sy("Channel created for Thomastown Paddlers Canoe Club",12*D),mk("Coach Adaeze","The interval plan is in the Members corner.",2*D)],0);
- add("ev:mock-junior5k","event","Junior & U23 5km","",[sy("Thread started for Junior & U23 5km",4*D),mk("Dermot Hudson","Who is driving the juniors up on the day?",D),mk("Mara Quinn","I can take three. Meeting at the clubhouse at 7.",20*H)],1);
- add("ev:mock-stringers","event","Stringers surfski race","",[sy("Thread started for Stringers surfski race",3*D),mk("Conor Byrne","Is the safety boat confirmed?",30*H),mk("Dermot Hudson","Entries close on Friday.",26*H),mk("Aoife Nolan","Leashes are compulsory.",6*H),mk("Conor Byrne","Thanks, I'll pick one up.",5*H)],4);
- add("ev:mock-sprintnats","event","Sprint national championships","",[sy("Thread started for Sprint national championships",5*D),mk("Mara Quinn","Heats are posted on the noticeboard.",2*D),mk("You","Thanks, I'll check my lane.",2*D-H,true)],0);
- add("post:thomastown:mock-agm","post","Annual General Meeting","thomastown",[sy("Thread started for Annual General Meeting",30*H),mk("Dermot Hudson","Shouldn't it be held in May? Easier for the juniors.",20*H),mk("Mara Quinn","May works for me too.",18*H)],0);
- add("post:mock-surf-notice","post","Surfski season calendar published","",[sy("Thread started for Surfski season calendar published",5*H),mk("Conor Byrne","Is the calendar final or still draft?",3*H)],1);
- add("dm:mock-ergo","dm","Dermot Hudson","",[sy("Private conversation. Only you and Dermot Hudson can see this.",2*D),mk("You","Hi Dermot, is the ergometer still available?",D,true),mk("Dermot Hudson","Yes, still here. Collection from Thomastown on Saturday?",3*H)],1,0,"Re: Paddling ergometer");
- add("dm:mock-wings","dm","Conor Byrne","",[sy("Private conversation. Only you and Conor Byrne can see this.",D),mk("You","I have a pair of wing paddles you can borrow for a week.",8*H,true),mk("Conor Byrne","Brilliant, thank you. When suits?",6*H)],0,0,"Re: Wings wanted");
  return t;
 }
 function migrateChat(o){
@@ -884,18 +865,6 @@ function migrateChat(o){
 function loadChat(){try{var r=localStorage.getItem(CHAT_KEY);if(r){var o=JSON.parse(r);if(o&&o.threads)return migrateChat(o)}}catch(e){}return {v:1,threads:seedThreads(),prefs:{},quiet:false,pinned:{}}}
 function saveChat(){try{localStorage.setItem(CHAT_KEY,JSON.stringify(CH))}catch(e){}}
 CH=loadChat();
-function mockEvents(){
- if(!CHAT_MOCK)return [];
- function d(n){return new Date(Date.now()+n*86400000).toISOString().slice(0,10)}
- function ev(id,title,n,time){return {id:id,n:{disc:"open",place:"Venue to be confirmed",body:"Sample open event for the chat prototype.",ts:1,mock:true,title:title,date:d(n),time:time}}}
- return [ev("mock-junior5k","Junior & U23 5km",6,"10:00"),ev("mock-stringers","Stringers surfski race",13,"11:00"),ev("mock-sprintnats","Sprint national championships",27,"09:30")];
-}
-function visEv(){var real=visEv0(),tt={};real.forEach(function(e){tt[(e.n.title||"").trim().toLowerCase()]=1});return real.concat(mockEvents().filter(function(m){return !tt[m.n.title.toLowerCase()]})).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))})}
-function mockAds(){
- if(!CHAT_MOCK)return [];
- function ad(id,title,body,price,types,user,ago,likes){return {id:id,mock:true,shared:true,cat:"buysell",title:title,body:body,facts:[],photo:"",price:price,types:types,when:ago>=86400000?Math.round(ago/86400000)+"d ago":Math.round(ago/3600000)+"h ago",ts:Date.now()-ago,by:"",club:"",user:user,likes:likes,rsvp:0,comments:(MOCKC[id]=MOCKC[id]||[])}}
- return [ad("mock-ergo","Paddling ergometer","Paddling ergometer in good condition. Collection from Thomastown.","\u20ac350",["Sell"],"Dermot Hudson",2*86400000,2),ad("mock-wings","Wings wanted","Looking for a pair of wing paddles for surfski training. Any condition considered.","Up to \u20ac250",["Buy"],"Conor Byrne",86400000,0)];
-}
 function tidFor(p){return p.threadId|| (p.shared?(isAd(p)?"dm:"+p.id:"post:"+p.id):"post:"+CL.id+":"+p.id)}
 function discussionMessages(tid,p){
  var thread=CH.threads[tid],messages=thread?allMsgs(thread).filter(function(m){return !m.sys}).slice():[],seen={};
@@ -920,20 +889,16 @@ function inlineDiscussionOpen(tid){
  if(view!=="board")return false;
  return feedPosts().some(function(p){return !isAd(p)&&tidFor(p)===tid&&!!openAd[p.id]})||visEv().some(function(e){return evTid(e)===tid&&openEv===e.id});
 }
-function mockPosts(){
- if(!CHAT_MOCK)return [];
- function mp(id,cat,title,body,user,hrs,o){return {id:id,mock:true,cat:cat,title:title,body:body,facts:[],photo:"",price:"",types:[],when:hrs+"h ago",ts:Date.now()-hrs*3600000,by:"",user:user,likes:o.likes||0,rsvp:0,comments:[],shared:!!o.shared,club:CL.id,disc:o.disc||CL.disc||""}}
- var out=[mp("mock-random","random","Lost: blue dry bag at Islandbridge","Left on the pontoon after Saturday's session. Message me if you spot it.","Mara Quinn",9,{shared:true,likes:2})];
- if(!CL.disc||CL.disc==="surfski")out.push(mp("mock-surf-notice","announce","Surfski season calendar published","The race calendar for the new season is now on the Calendar tab. Entries open next week.","Surfski Committee",5,{shared:true,disc:"surfski",likes:6}));
- if(CL.id==="thomastown")out.push(mp("mock-agm","announce","Annual General Meeting","The AGM is planned for next month. Agenda to follow.","Coach Adaeze",30,{likes:4}));
- return out;
-}
 function adVisible(d){return isVisible(Object.assign({},d.data,{cat:d.data.cat||"buysell"}))}
 function ekey(id,n){var k=MOCKMAP[(n.title||"").trim().toLowerCase()];return (k&&!n.mock&&n.disc!=="club")?k:id}
 function evTid(e){return "ev:"+(e.n.disc==="club"?(e.club||CL.id)+":":"")+ekey(e.id,e.n)}
 function effUnread(t){if(!t)return 0;var p=CH.prefs[t.id]||"all";return p==="off"?0:p==="mentions"?(t.mentionUnread||0):(t.unread||0)}
 function ubadge(tid){var n=effUnread(CH.threads[tid]);return n?'<span class="ub" aria-label="'+n+' unread">'+n+'</span>':""}
+var retiredSampleThreads=["post:thomastown:mock-agm","post:mock-surf-notice","dm:mock-ergo","dm:mock-wings"];
 function visT(){return Object.keys(CH.threads).map(function(k){return CH.threads[k]}).filter(function(t){
+ if(retiredSampleThreads.indexOf(t.id)!==-1)return false;
+ // Older real events can share the original demo thread ID.
+ if(t.id.indexOf("ev:mock-")===0&&!allEvents().some(function(e){return evTid(e)===t.id}))return false;
  if(t.kind==="global"||t.kind==="dm")return true;
  if(t.kind==="club")return !CL.disc&&t.club===CL.id;
  return !tclub(t)||tclub(t)===CL.id})}
@@ -1136,7 +1101,7 @@ function eventFeedPost(e){
 function feedPosts(){
  var extra=noticePosts();
  allEvents().forEach(function(e){var id="n"+e.id;if(!extra.some(function(p){return String(p.id)===id}))extra.push(eventFeedPost(e))});
- return posts.concat(extra,mockAds(),mockPosts());
+ return posts.concat(extra);
 }
 function openCalendarPost(id,tid){
  var p=feedPosts().filter(function(x){return String(x.id)===id})[0];
@@ -1352,10 +1317,7 @@ window.addEventListener("hashchange",function(){if(authOK)setClub(location.hash.
  for(var i=1;i<=18;i++)LS.racks[rid(i)]={n:i,who:"",boat:"",until:""};
  n.forEach(function(x,i){LS.racks[rid(i*2+1)]={n:i*2+1,who:x[0],boat:x[1],until:addDays(today,x[2])};LS.members["d"+i]={name:x[0],type:["Adult","Student","Adult","Family","Junior"][i],paidUntil:addDays(today,x[2]+(i===2?0:200))}});
  LS.waitlist.w1={name:"Conor Byrne",ts:1};
- LS.notices.d1={disc:"marathon",title:"Spring marathon race",date:addDays(today,30),place:"Venue to be confirmed",body:"Sample notice. Entries open soon.",ts:Date.now()-18000000};
- LS.notices.d2={disc:"surfski",title:"Open water surfski race",date:addDays(today,45),place:"Venue to be confirmed",body:"Sample notice. Check conditions on the day.",ts:Date.now()-36000000};
- LS.notices.d3={disc:"sprint",title:"Season opener regatta",date:addDays(today,60),place:"Venue to be confirmed",body:"Sample notice. Age groups to be announced.",ts:Date.now()-72000000};
- LS.notices.d4={disc:"club",title:"Club social paddle",date:addDays(today,3),time:"19:00",place:"Clubhouse",body:"Sample event.",ts:Date.now()-3600000}})();
+})();
 var headerPhotoSaving=false;
 drawClub();
 function canChangeHeaderPhoto(){return !!(authOK&&session&&isAdmin&&AS)}
