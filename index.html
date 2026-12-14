@@ -1722,7 +1722,10 @@ var session=null,myMs=[],authOK=false,authResolve=null;
 function getErr(e){return (e&&e.message)||"Something went wrong. Please try again."}
 function rankOf(r){return r==="admin"?3:r==="committee"?2:r==="member"?1:0}
 function joinOptions(){
- var choices=CLUBS.filter(function(c){return c.id!==CL.id});
+ var joined={};
+ myMs.forEach(function(m){if(m.status==="active"||m.status==="pending")joined[m.club_id]=true});
+ var choices=CLUBS.filter(function(c){return !joined[c.id]});
+ if(!choices.length)return "";
  return '<optgroup label="Clubs">'+choices.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup><optgroup label="Disciplines">'+choices.filter(function(c){return !!c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup>';
 }
 // Best active role for the club being viewed. Discipline pages use your best role in any club.
