@@ -1092,7 +1092,9 @@ function clearDmThreads(){
 }
 function dmThreadName(id){
  var profile=dmProfiles[id]||{};
- return profile.name||names[id]||"Member";
+ if(profile.profileExists)return profile.name||names[id]||"";
+ if(profile.name&&profile.name!==id)return profile.name;
+ return names[id]||"Member";
 }
 function dmThreadState(thread,participantIds){
  var threadId=String(thread.id),ids=participantIds.slice(),isGroup=!!thread.is_group;
@@ -1144,16 +1146,14 @@ async function loadDmMessages(){
   });
   var resolvedNames={};
   if(otherIds.length){
-   var profiles=await supabaseClient.rpc("get_profile_names",{p_ids:otherIds});
+   var profiles=await supabaseClient.from("profiles").select("id,full_name,display_name,email").in("id",otherIds);
    if(profiles.error)throw profiles.error;
    (profiles.data||[]).forEach(function(profile){
-    var id=profile.user_id||profile.id||profile.profile_id;
-    var name=profile.full_name||profile.display_name||profile.name||profile.profile_name||profile.user_name||"";
-    if(typeof name!=="string")return;
-    name=name.trim();
-    if(!id||!name)return;
+    var id=profile.id;
+    var name=profile.full_name||profile.display_name||profile.email||"";
+    if(!id)return;
     resolvedNames[id]=name;
-    dmProfiles[id]={name:name};
+    dmProfiles[id]={name:name,profileExists:true};
    });
   }
   if(request!==dmLoadVersion)return;
@@ -1164,7 +1164,7 @@ async function loadDmMessages(){
    var otherParticipantIds=participants.filter(function(id){return id!==uid});
    if(!otherParticipantIds.length)return;
    threadIds.push(threadId);
-   var otherNames=otherParticipantIds.map(function(id){return resolvedNames[id]||dmThreadName(id)});
+   var otherNames=otherParticipantIds.map(function(id){return Object.prototype.hasOwnProperty.call(resolvedNames,id)?resolvedNames[id]:dmThreadName(id)});
    dmThreadState({id:threadId,title:null,is_group:participants.length>2,created_at:null,otherNames:otherNames},participants);
   });
   if(!threadIds.length){drawInbox();return}
