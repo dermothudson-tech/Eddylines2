@@ -479,7 +479,7 @@ $("#feed").addEventListener("click",function(e){
    if(isAd(p)){
     var posterId=p.by;
     if(!posterId||posterId===uid){note("This ad isn’t linked to another member account.");return}
-    openDm(posterId,p.user);return;
+    openDm(posterId);return;
    }
    openThreadFor(tidFor(p),p.title,"post",p.shared?"":CL.id,"");return
   }
@@ -973,7 +973,7 @@ function isPrivateDmThread(t){
 }
 function visT(){return Object.keys(CH.threads).map(function(k){return CH.threads[k]}).filter(function(t){
  if(retiredSampleThreads.indexOf(t.id)!==-1)return false;
- if(t.kind==="dm"||t.kind==="group-dm")return isPrivateDmThread(t);
+ if(t.kind==="dm"||t.kind==="group-dm")return isPrivateDmThread(t)&&((t.msgs||[]).length>0||curT===t.id);
  if(t.kind==="post")return false;
  // Older real events can share the original demo thread ID.
  if(t.id.indexOf("ev:mock-")===0&&!allEvents().some(function(e){return evTid(e)===t.id}))return false;
@@ -1100,9 +1100,22 @@ function clearDmThreads(){
 }
 function dmThreadName(id){
  var profile=dmProfiles[id]||{};
- if(profile.profileExists)return profile.name||names[id]||"";
- if(profile.name&&profile.name!==id)return profile.name;
- return names[id]||"Member";
+ return profile.display_name||profile.full_name||profile.email||profile.name||"Member";
+}
+function refreshDmNames(){
+ Object.keys(CH.threads).forEach(function(id){
+  var t=CH.threads[id];
+  if(!t||(t.kind!=="dm"&&t.kind!=="group-dm"))return;
+  var others=(t.participantIds||[]).filter(function(participantId){return participantId!==uid});
+  t.otherNames=others.map(dmThreadName);
+  t.title=t.kind==="group-dm"?t.otherNames.join(", "):(t.otherNames[0]||"Member");
+  t.sub=t.kind==="group-dm"?t.otherNames.length+" other members":"Direct message";
+  (t.msgs||[]).forEach(function(message){
+   if(message.senderId)message.who=message.senderId===uid?"You":dmThreadName(message.senderId);
+  });
+ });
+ if(view==="thread"&&CH.threads[curT]&&(CH.threads[curT].kind==="dm"||CH.threads[curT].kind==="group-dm"))drawThread();
+ drawInbox();
 }
 function dmThreadState(thread,participantIds){
  var threadId=String(thread.id),ids=participantIds.slice(),isGroup=!!thread.is_group;
@@ -1121,7 +1134,7 @@ function applyDmMessages(rows,replaceHistory){
   if(!row||!row.thread_id||typeof row.text!=="string")return;
   var uiId=dmThreadIds[String(row.thread_id)],t=uiId&&CH.threads[uiId];
   if(!t||!isPrivateDmThread(t)||t.participantIds.indexOf(row.sender_id)===-1)return;
-  var ts=Date.parse(row.created_at),msg={id:row.id,who:row.sender_id===uid?"You":dmThreadName(row.sender_id),text:row.text,ts:Number.isFinite(ts)?ts:Date.now(),me:row.sender_id===uid};
+  var ts=Date.parse(row.created_at),msg={id:row.id,senderId:row.sender_id,who:row.sender_id===uid?"You":dmThreadName(row.sender_id),text:row.text,ts:Number.isFinite(ts)?ts:Date.now(),me:row.sender_id===uid};
   (grouped[t.id]=grouped[t.id]||[]).push(msg);
  });
  Object.keys(grouped).forEach(function(threadId){
@@ -1154,14 +1167,15 @@ async function loadDmMessages(){
   });
   var resolvedNames={};
   if(otherIds.length){
+   otherIds.forEach(function(id){resolvedNames[id]="Member";dmProfiles[id]={name:"Member",profileExists:false}});
    var profiles=await supabaseClient.from("profiles").select("id,full_name,display_name,email").in("id",otherIds);
    if(profiles.error)throw profiles.error;
    (profiles.data||[]).forEach(function(profile){
     var id=profile.id;
-    var name=profile.display_name||profile.full_name||profile.email||"";
+    var name=profile.display_name||profile.full_name||profile.email||"Member";
     if(!id)return;
     resolvedNames[id]=name;
-    dmProfiles[id]={name:name,profileExists:true};
+    dmProfiles[id]={name:name,display_name:profile.display_name,full_name:profile.full_name,email:profile.email,profileExists:true};
    });
   }
   if(request!==dmLoadVersion)return;
@@ -1175,10 +1189,11 @@ async function loadDmMessages(){
    var otherNames=otherParticipantIds.map(function(id){return Object.prototype.hasOwnProperty.call(resolvedNames,id)?resolvedNames[id]:dmThreadName(id)});
    dmThreadState({id:threadId,title:null,is_group:participants.length>2,created_at:null,otherNames:otherNames},participants);
   });
-  if(!threadIds.length){drawInbox();return}
+  refreshDmNames();
+  if(!threadIds.length){return}
   var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").in("thread_id",threadIds).order("created_at",{ascending:true});
   if(messages.error)throw messages.error;
-  if(request===dmLoadVersion)applyDmMessages(messages.data||[],true);
+  if(request===dmLoadVersion){applyDmMessages(messages.data||[],true);refreshDmNames()}
  }catch(error){
   if(request!==dmLoadVersion)return;
   console.error("Supabase private chat load failed",error);
@@ -1248,11 +1263,12 @@ async function createNewDmThreadForUser(otherIds,user){
   var profiles=await supabaseClient.from("profiles").select("id,display_name,full_name,email").in("id",selected);
   if(profiles.error)console.error("Supabase new DM participant profiles load failed",profiles.error);
   else (profiles.data||[]).forEach(function(profile){
-   var name=profile.display_name||profile.full_name||profile.email||"";
-   if(profile.id)dmProfiles[profile.id]={name:name,profileExists:true};
+   var name=profile.display_name||profile.full_name||profile.email||"Member";
+   if(profile.id)dmProfiles[profile.id]={name:name,display_name:profile.display_name,full_name:profile.full_name,email:profile.email,profileExists:true};
   });
  }
  if(requestEpoch!==chatAuthEpoch||!authOK||uid!==user.id)throw new Error("Your sign-in changed. Please try again.");
+ refreshDmNames();
  var isGroup=selected.length>1,title=isGroup?"Group chat":null;
  var created=await supabaseClient.from("dm_threads").insert({created_by:user.id,is_group:isGroup,title:title}).select("id").single();
  if(created.error)throw created.error;
@@ -1268,9 +1284,8 @@ async function createNewDmThreadForUser(otherIds,user){
  if(requestEpoch!==chatAuthEpoch||uid!==user.id)throw new Error("Your sign-in changed. Please try again.");
  return {thread:{id:threadId,title:title,is_group:isGroup,created_at:null},participants:participants};
 }
-async function openDm(otherId,title){
+async function openDm(otherId){
  if(!session||!authOK||!uid||!otherId||otherId===uid){note("This member can’t be messaged right now.");return}
- if(title&&!dmProfiles[otherId])dmProfiles[otherId]={name:title};
  await openDmThread([otherId]);
 }
 async function openGroupDm(otherIds){
@@ -1289,7 +1304,7 @@ async function openDmThread(otherIds){
   var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").eq("thread_id",t.threadId).order("created_at",{ascending:true});
   if(messages.error)throw messages.error;
   if(requestEpoch!==chatAuthEpoch)return;
-  applyDmMessages(messages.data||[],true);
+  applyDmMessages(messages.data||[],true);refreshDmNames();
  }catch(error){
   if(requestEpoch!==chatAuthEpoch)return;
   console.error("Supabase DM open failed",error);
@@ -1396,8 +1411,8 @@ async function openModal(){
    var id=row.user_id||row.id;
    if(!id||id===uid||seenMembers[id])return list;
    seenMembers[id]=true;
-   var email=row.email||row.user_email||"",cached=dmProfiles[id]||{},name=row.display_name||(cached.profileExists&&cached.name)||row.full_name||row.name||row.user_name||email||"Member";
-   dmProfiles[id]={name:name,email:email,profileExists:cached.profileExists};
+   var email=row.email||row.user_email||"",cached=dmProfiles[id]||{},name=row.display_name||cached.display_name||row.full_name||cached.full_name||email||cached.email||"Member";
+   dmProfiles[id]={name:name,display_name:row.display_name||cached.display_name,full_name:row.full_name||cached.full_name,email:email||cached.email,profileExists:cached.profileExists};
    list.push({id:id,name:name,email:email});
    return list;
   },[]);
