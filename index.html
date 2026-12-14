@@ -1234,26 +1234,23 @@ async function openModal(){
  if(!session||!authOK||!uid){draw("Sign in to start a private chat.");return}
  if(CL.disc||!myMs.some(function(member){return member.club_id===CL.id&&member.status==="active"})){draw("You must be an active member of this club to start a chat.");return}
  try{
-  var result=await supabaseClient.from("memberships").select("*").eq("club_id",CL.id).eq("status","active");
+  var clubId=CL.id,result=await supabaseClient.rpc("get_active_chat_members",{p_club_id:clubId});
   if(result.error)throw result.error;
-  var seenMembers={},members=(result.data||[]).filter(function(row){if(!row.user_id||row.user_id===uid||seenMembers[row.user_id])return false;seenMembers[row.user_id]=true;return true}),ids=[];
-  members.forEach(function(row){if(ids.indexOf(row.user_id)===-1)ids.push(row.user_id)});
-  var profileById={},profileWarning="";
-  if(ids.length){
-   var profiles=await supabaseClient.from("profiles").select("id,display_name").in("id",ids);
-   if(profiles.error){console.error("Supabase chat member profiles load failed",profiles.error);profileWarning="Some profile names are unavailable; showing membership details where provided."}
-   else (profiles.data||[]).forEach(function(profile){profileById[profile.id]=profile});
-  }
-  chatMembers=members.map(function(row){
-   var profile=profileById[row.user_id]||{},email=row.email||row.user_email||row.member_email||"";
-   var name=profile.display_name||row.display_name||row.full_name||row.name||row.user_name||row.member_name||email||row.user_id;
-   dmProfiles[row.user_id]={name:name,email:email};
-   return {id:row.user_id,name:name,email:email};
-  });
-  draw(profileWarning);
+  if(request!==chatMemberLoading||CL.id!==clubId)return;
+  var seenMembers={};
+  chatMembers=(Array.isArray(result.data)?result.data:[]).reduce(function(list,row){
+   var id=row.user_id||row.id;
+   if(!id||id===uid||seenMembers[id])return list;
+   seenMembers[id]=true;
+   var email=row.email||row.user_email||"",name=row.display_name||row.full_name||row.name||row.user_name||email||id;
+   dmProfiles[id]={name:name,email:email};
+   list.push({id:id,name:name,email:email});
+   return list;
+  },[]);
+  draw("");
  }catch(error){
   console.error("Supabase active chat members load failed",error);
-  draw("Couldn’t load active members. Check membership and profile policies, then try again.");
+  draw("Couldn’t load active members. Check the get_active_chat_members RPC and try again.");
  }
 }
 function closeModal(){if(requireLiveName)return;chatMemberLoading++;openLikers=null;var m=$("#modal");if(m)m.hidden=true}
