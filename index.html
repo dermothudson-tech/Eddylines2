@@ -1582,7 +1582,10 @@ $("#f-photo").addEventListener("change",function(e){fileBlob=e.target.files[0]||
 var session=null,myMs=[],authOK=false,authResolve=null;
 function getErr(e){return (e&&e.message)||"Something went wrong. Please try again."}
 function rankOf(r){return r==="admin"?3:r==="committee"?2:r==="member"?1:0}
-function clubsList(){return CLUBS.filter(function(c){return !c.disc})}
+function joinOptions(){
+ var choices=CLUBS.filter(function(c){return c.id!==CL.id});
+ return '<optgroup label="Clubs">'+choices.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup><optgroup label="Disciplines">'+choices.filter(function(c){return !!c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup>';
+}
 // Best active role for the club being viewed. Discipline pages use your best role in any club.
 function curRole(){var best=null;myMs.forEach(function(m){if(m.status!=="active")return;if((CL.disc||m.club_id===CL.id)&&rankOf(m.role)>rankOf(best))best=m.role});return best}
 function isStaff(){var r=curRole();return r==="committee"||r==="admin"}
@@ -1636,24 +1639,26 @@ function openRecovery(){
  setModal('<h3 style="margin:0 0 8px">Choose a new password</h3><input class="pe" id="au-pass" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button class="btn" type="button" data-auth="newpass">Save password</button>',true);
 }
 function showJoin(){
- var pend=myMs.filter(function(m){return m.status==="pending"}),joined={};
- myMs.forEach(function(m){joined[m.club_id]=1});
- var opts=clubsList().filter(function(c){return !joined[c.id]}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("");
+ var pend=myMs.filter(function(m){return m.status==="pending"});
+ var opts=joinOptions();
  var h='<h3 style="margin:0 0 8px">Welcome, '+esc(liveName)+'</h3>';
- if(pend.length)h+='<p class="amsg">Waiting for approval from '+pend.map(function(m){return esc(cn(m.club_id)||m.club_id)}).join(", ")+'. A club admin needs to approve you before you can see posts.</p>';
- if(opts)h+='<p class="meta">'+(pend.length?"Request another club:":"Which club are you a member of?")+'</p><select class="pe" id="jn-club" aria-label="Club">'+opts+'</select><button class="btn" type="button" data-auth="join">Request to join</button>';
+ if(pend.length)h+='<p class="amsg">Waiting for approval from '+pend.map(function(m){return esc(cn(m.club_id)||m.club_id)}).join(", ")+'. A club or discipline admin needs to approve you before you can see posts.</p>';
+ if(opts)h+='<p class="meta">'+(pend.length?"Request another club or discipline:":"Which club or discipline are you a member of?")+'</p><select class="pe" id="jn-club" aria-label="Club or discipline">'+opts+'</select><button class="btn" type="button" data-auth="join">Request to join</button>';
  h+='<div class="arow" style="margin-top:10px"><button class="act" type="button" data-auth="refresh">Check again</button><button class="act" type="button" data-auth="signout">Sign out</button></div>';
  setModal(h,true);
 }
 
 async function openAcct(){
  if(!session)return;
- var joined={},h='<h3 style="margin:0">Account</h3><p class="meta" style="margin:4px 0 10px">'+esc(liveName)+' · '+esc(session.user.email||"")+'</p>';
- myMs.forEach(function(m){joined[m.club_id]=1});
+ var h='<h3 style="margin:0">Account</h3><p class="meta" style="margin:4px 0 10px">'+esc(liveName)+' · '+esc(session.user.email||"")+'</p>';
  h+=myMs.map(function(m){return '<div class="arow"><span><b>'+esc(cn(m.club_id)||m.club_id)+'</b></span><span class="pill">'+esc(m.status==="pending"?"Waiting for approval":m.role)+'</span></div>'}).join("");
- var opts=clubsList().filter(function(c){return !joined[c.id]}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("");
- if(opts)h+='<h3 class="ph3">Join another club</h3><div class="arow"><select class="pe" id="jn-club" aria-label="Club" style="flex:1 1 180px;margin:0">'+opts+'</select><button class="act" type="button" data-auth="join">Request</button></div>';
+ var opts=joinOptions();
+ if(opts)h+='<h3 class="ph3">Join another club or discipline</h3><div class="arow"><select class="pe" id="jn-club" aria-label="Club or discipline" style="flex:1 1 180px;margin:0">'+opts+'</select><button class="act" type="button" data-auth="join">Request</button></div>';
  var ac=adminClubs();
+ if(CL.disc){
+  var managesDiscipline=myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"&&(m.role==="admin"||m.role==="committee")});
+  ac=managesDiscipline?[CL.id]:[];
+ }
  if(ac.length){
   try{
    var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status,created_at").in("club_id",ac).order("created_at");
@@ -1716,7 +1721,7 @@ $("#modal").addEventListener("click",async function(e){
   }
   if(a==="join"){
    var js=el("jn-club");if(!js)return;
-   var r5=await supabaseClient.rpc("request_to_join",{p_club_slug:js.value});
+   var r5=await supabaseClient.from("memberships").insert({user_id:uid,club_id:js.value,role:"member",status:CL.disc?"active":"pending"});
    if(r5.error)throw r5.error;
    if(authOK)await afterChange();else await authStep();
    return;
