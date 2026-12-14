@@ -1066,9 +1066,11 @@ async function sendMsg(){
  if(thread&&(thread.kind==="dm"||thread.kind==="group-dm")&&(!isPrivateDmThread(thread)||!session)){note("This private conversation is unavailable.");return}
  sendingMsg=true;
  try{
-  var result=thread&&(thread.kind==="dm"||thread.kind==="group-dm")
-   ?await supabaseClient.from("dm_messages").insert({thread_id:thread.threadId,sender_id:uid,text:tx}).select("*").single()
-   :await supabaseClient.from("messages").insert({thread_id:threadId,user_name:chatAuthorName(),text:tx}).select("*").single();
+  var result;
+  if(thread&&(thread.kind==="dm"||thread.kind==="group-dm")){
+   var user=await getCurrentDmUser();
+   result=await supabaseClient.from("dm_messages").insert({thread_id:thread.threadId,sender_id:user.id,text:tx}).select("*").single();
+  }else result=await supabaseClient.from("messages").insert({thread_id:threadId,user_name:chatAuthorName(),text:tx}).select("*").single();
   if(result.error)throw result.error;
   if(result.data){if(thread&&(thread.kind==="dm"||thread.kind==="group-dm"))applyDmMessages([result.data],false);else applyCloudMessages([result.data],false)}
   if(i&&curT===threadId&&i.value.trim()===tx)i.value="";
@@ -1092,7 +1094,7 @@ function dmThreadState(thread,participantIds){
  var otherIds=ids.filter(function(id){return id!==uid});
  var otherNames=otherIds.map(dmThreadName);
  var title=isGroup?(thread.title||otherNames.join(", ")||"Group chat"):(otherNames[0]||thread.title||"Member");
- var id="dm-thread:"+threadId,t=CH.threads[id];
+ var id=threadId,t=CH.threads[id];
  if(!t)t=CH.threads[id]={id:id,threadId:threadId,kind:isGroup?"group-dm":"dm",userId:uid,participantIds:ids,title:title,sub:isGroup?otherNames.length+" other members":"Direct message",createdAt:Date.parse(thread.created_at)||Date.now(),msgs:[],unread:0,mentionUnread:0};
  else{t.kind=isGroup?"group-dm":"dm";t.threadId=threadId;t.userId=uid;t.participantIds=ids;t.title=title;t.sub=isGroup?otherNames.length+" other members":"Direct message"}
  dmThreadIds[threadId]=id;
@@ -1128,11 +1130,7 @@ async function loadDmMessages(){
   if(mine.error)throw mine.error;
   var ids=[];(mine.data||[]).forEach(function(row){if(row.thread_id&&ids.indexOf(row.thread_id)===-1)ids.push(row.thread_id)});
   if(!ids.length){drawInbox();return}
-  var threadResult=await supabaseClient.from("dm_threads").select("id,title,is_group,created_by,created_at").in("id",ids);
-  if(threadResult.error)throw threadResult.error;
-  var threads=threadResult.data||[],threadIds=threads.map(function(thread){return String(thread.id)});
-  if(!threadIds.length){drawInbox();return}
-  var participantResult=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("thread_id",threadIds);
+  var participantResult=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("thread_id",ids);
   if(participantResult.error)throw participantResult.error;
   var byThread={},otherIds=[];
   (participantResult.data||[]).forEach(function(row){
@@ -1145,10 +1143,14 @@ async function loadDmMessages(){
    else (profiles.data||[]).forEach(function(profile){dmProfiles[profile.id]={name:profile.display_name||profile.full_name||profile.email||profile.id,email:profile.email||""}});
   }
   if(request!==dmLoadVersion)return;
-  threads.forEach(function(thread){
-   var participants=byThread[String(thread.id)]||[];
-   if(participants.indexOf(uid)!==-1)dmThreadState(thread,participants);
+  var threadIds=[];
+  Object.keys(byThread).forEach(function(threadId){
+   var participants=byThread[threadId]||[];
+   if(participants.indexOf(uid)===-1)return;
+   threadIds.push(threadId);
+   dmThreadState({id:threadId,title:null,is_group:participants.length>2,created_at:null},participants);
   });
+  if(!threadIds.length){drawInbox();return}
   var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").in("thread_id",threadIds).order("created_at",{ascending:true});
   if(messages.error)throw messages.error;
   if(request===dmLoadVersion)applyDmMessages(messages.data||[],true);
@@ -1169,45 +1171,46 @@ function subscribeToDmMessages(){
    }
   });
 }
+async function getCurrentDmUser(){
+ const {data:{user},error}=await supabaseClient.auth.getUser();
+ if(error)throw error;
+ if(!user||!user.id)throw new Error("Couldn’t get the signed-in user.");
+ return user;
+}
 async function findOrCreateDmThread(otherIds){
- var wanted=[uid].concat(otherIds).filter(function(id,index,list){return id&&list.indexOf(id)===index}).sort();
+ var user=await getCurrentDmUser();
+ var wanted=[user.id].concat(otherIds).filter(function(id,index,list){return id&&list.indexOf(id)===index}).sort();
  var isGroup=wanted.length>2;
- var mine=await supabaseClient.from("dm_participants").select("thread_id").eq("user_id",uid);
- if(mine.error)throw mine.error;
- var threadIds=[];(mine.data||[]).forEach(function(row){if(row.thread_id&&threadIds.indexOf(String(row.thread_id))===-1)threadIds.push(String(row.thread_id))});
- if(threadIds.length){
-  var existing=await supabaseClient.from("dm_threads").select("id,title,is_group,created_by,created_at").in("id",threadIds);
-  if(existing.error)throw existing.error;
-  var existingThreads=existing.data||[],existingIds=existingThreads.map(function(thread){return String(thread.id)});
-  if(existingIds.length){
-   var parts=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("thread_id",existingIds);
-   if(parts.error)throw parts.error;
-   var byThread={};
-   (parts.data||[]).forEach(function(row){(byThread[String(row.thread_id)]=byThread[String(row.thread_id)]||[]).push(row.user_id)});
-   var found=existingThreads.filter(function(thread){
-    var ids=(byThread[String(thread.id)]||[]).slice().sort();
-    return !!thread.is_group===isGroup&&ids.length===wanted.length&&ids.every(function(id,index){return id===wanted[index]});
-   })[0];
-   if(found)return {thread:found,participants:byThread[String(found.id)]};
-  }
+ var matched=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("user_id",wanted);
+ if(matched.error)throw matched.error;
+ var candidateIds=[],byThread={};
+ (matched.data||[]).forEach(function(row){(byThread[String(row.thread_id)]=byThread[String(row.thread_id)]||[]).push(row.user_id)});
+ Object.keys(byThread).forEach(function(id){
+  if(wanted.every(function(memberId){return byThread[id].indexOf(memberId)!==-1}))candidateIds.push(id);
+ });
+ if(candidateIds.length){
+  var parts=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("thread_id",candidateIds);
+  if(parts.error)throw parts.error;
+  var allByThread={};
+  (parts.data||[]).forEach(function(row){(allByThread[String(row.thread_id)]=allByThread[String(row.thread_id)]||[]).push(row.user_id)});
+  var found=candidateIds.filter(function(id){
+   var participants=(allByThread[id]||[]).slice().sort();
+   return participants.length===wanted.length&&participants.every(function(memberId,index){return memberId===wanted[index]});
+  })[0];
+  if(found)return {thread:{id:found,title:isGroup?"Group chat":null,is_group:isGroup,created_at:null},participants:allByThread[found]};
  }
- var title=isGroup?wanted.filter(function(id){return id!==uid}).map(dmThreadName).join(", "):dmThreadName(wanted.filter(function(id){return id!==uid})[0]);
- var created=await supabaseClient.from("dm_threads").insert({title:title,is_group:isGroup,created_by:uid}).select("id,title,is_group,created_by,created_at").single();
- if(created.error)throw created.error;
- var inserted=await supabaseClient.from("dm_participants").insert(wanted.map(function(id){return {thread_id:created.data.id,user_id:id}}));
- if(inserted.error){
-  var cleanup=await supabaseClient.from("dm_threads").delete().eq("id",created.data.id);
-  if(cleanup.error)console.error("Could not remove incomplete DM thread",cleanup.error);
-  throw inserted.error;
- }
- return {thread:created.data,participants:wanted};
+ return createNewDmThreadForUser(otherIds,user);
 }
 async function createNewDmThread(otherIds){
- var participants=[uid].concat(otherIds).filter(function(id,index,list){return id&&list.indexOf(id)===index}).sort();
+ var user=await getCurrentDmUser();
+ return createNewDmThreadForUser(otherIds,user);
+}
+async function createNewDmThreadForUser(otherIds,user){
+ var participants=[user.id].concat(otherIds).filter(function(id,index,list){return id&&list.indexOf(id)===index}).sort();
  if(participants.length<2)throw new Error("Select at least one other member to start a chat.");
- var isGroup=participants.length>2;
- var title=isGroup?participants.filter(function(id){return id!==uid}).map(dmThreadName).join(", "):dmThreadName(participants.filter(function(id){return id!==uid})[0]);
- var created=await supabaseClient.from("dm_threads").insert({title:title,is_group:isGroup,created_by:uid}).select("id").single();
+ var selected=participants.filter(function(id){return id!==user.id});
+ var isGroup=selected.length>1,title=isGroup?"Group chat":null;
+ var created=await supabaseClient.from("dm_threads").insert({created_by:user.id,is_group:isGroup,title:title}).select("id").single();
  if(created.error)throw created.error;
  if(!created.data||!created.data.id)throw new Error("The new chat thread was created without an ID.");
  var threadId=created.data.id;
@@ -1217,7 +1220,7 @@ async function createNewDmThread(otherIds){
   if(cleanup.error)console.error("Could not remove incomplete DM thread",cleanup.error);
   throw inserted.error;
  }
- return {id:threadId,title:title,isGroup:isGroup,participants:participants};
+ return {thread:{id:threadId,title:title,is_group:isGroup,created_at:null},participants:participants};
 }
 async function openDm(otherId,title){
  if(!session||!authOK||!uid||!otherId||otherId===uid){note("This member can’t be messaged right now.");return}
@@ -1246,8 +1249,9 @@ async function openDmThread(otherIds){
 function openCreatedDmThread(threadId,title,isGroup,participants){
  subscribeToDmMessages();
  var t=dmThreadState({id:threadId,title:title,is_group:isGroup,created_at:new Date().toISOString()},participants);
+ t.msgs=[];t.unread=0;t.mentionUnread=0;
  ret={view:view,scroll:window.scrollY};
- openThread(t.id);
+ openThread(threadId);
 }
 function drawPrefs(){
  var el=$("#v-chatprefs");if(!el)return;
@@ -1379,7 +1383,7 @@ $("#modal").addEventListener("click",function(e){
    try{
     var created=await createNewDmThread(selected);
     if(request!==chatMemberLoading)return;
-    chatStarting=false;closeModal();openCreatedDmThread(created.id,created.title,created.isGroup,created.participants);
+    chatStarting=false;closeModal();openCreatedDmThread(created.thread.id,created.thread.title,created.thread.is_group,created.participants);
    }catch(error){
     console.error("Supabase new DM creation failed",error);
     if(request!==chatMemberLoading)return;
