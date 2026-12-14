@@ -903,7 +903,7 @@ $("#v-corner").addEventListener("click",function(e){
  if(a==="cpsave")saveCorner();
 });
 
-var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_KEY="eddyline-chat-v3", CH=null, curT=null, ret={view:"board",scroll:0};
+var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_KEY="eddyline-chat-v5", CH=null, curT=null, ret={view:"board",scroll:0};
 function mk(who,text,ago,me){var o={who:who,text:text,ts:Date.now()-ago};if(me)o.me=true;return o}
 function sy(text,ago){return {sys:true,text:text,ts:Date.now()-ago}}
 function seedThreads(){
@@ -921,7 +921,7 @@ function seedThreads(){
 }
 function migrateChat(o){
  var T=o.threads;o.prefs=o.prefs||{};o.pinned=o.pinned||{};
- Object.keys(T).forEach(function(k){var t=T[k];if(!t)return;if(t.kind==="dm"||t.kind==="group-dm"||k==="dm:mock-ergo"||k==="dm:mock-wings"){delete T[k];delete o.prefs[k];delete o.pinned[k];return}if(t.kind!=="event"||t.club||k.indexOf("ev:mock-")===0)return;
+ Object.keys(T).forEach(function(k){var t=T[k];if(!t)return;if(t.kind==="dm"||t.kind==="group-dm"||k.indexOf("dm:mock-")===0||k.indexOf("group-dm:mock-")===0){delete T[k];delete o.prefs[k];delete o.pinned[k];return}if(t.kind!=="event"||t.club||k.indexOf("ev:mock-")===0)return;
   var m=MOCKMAP[(t.title||"").trim().toLowerCase()];if(!m)return;
   var id="ev:"+m,tg=T[id];
   if(!tg){t.id=id;T[id]=t}
@@ -967,7 +967,7 @@ function effUnread(t){if(!t)return 0;var p=CH.prefs[t.id]||"all";return p==="off
 function ubadge(tid){var n=effUnread(CH.threads[tid]);return n?'<span class="ub" aria-label="'+n+' unread">'+n+'</span>':""}
 var retiredSampleThreads=["post:thomastown:mock-agm","post:mock-surf-notice"];
 function isPrivateDmThread(t){
- if(!authOK||!uid||!t||t.userId!==uid||!t.threadId||!Array.isArray(t.participantIds)||t.participantIds.indexOf(uid)===-1)return false;
+ if(!authOK||!uid||!t||t.userId!==uid||!t.threadId||!Array.isArray(t.participantIds)||t.participantIds.indexOf(uid)===-1||!dmThreadIds||dmThreadIds[String(t.threadId)]!==t.id)return false;
  if(t.kind==="dm")return t.participantIds.length===2&&t.participantIds.some(function(id){return id!==uid});
  return t.kind==="group-dm"&&t.participantIds.length>2;
 }
@@ -1012,7 +1012,8 @@ function subLabel(t){
  if(t.kind==="global")return "Global channel, all clubs";
  if(t.kind==="club")return "Club channel, "+cn(t.club);
  var w=tclub(t)?cn(tclub(t)):"shared by all clubs";
- if(t.kind==="dm"||t.kind==="group-dm")return (t.kind==="group-dm"?"Group private message, ":"Private message, ")+(t.sub||"");
+ if(t.kind==="group-dm")return "Group private message · "+t.otherNames.length+" other members";
+ if(t.kind==="dm")return "Private message";
  return (t.kind==="event"?"Event thread, ":"Post thread, ")+w;
 }
 function drawInbox(){
@@ -1029,6 +1030,7 @@ function drawInbox(){
 }
 function drawMsgs(){
  var t=CH.threads[curT],box=$("#tmsgs");if(!t||!box)return;
+ if((t.kind==="dm"||t.kind==="group-dm")&&!isPrivateDmThread(t)){box.innerHTML="";return}
  var h="",day="";
  allMsgs(t).forEach(function(m){
   if(m.sys){h+='<div class="csys">'+esc(m.text)+'</div>';return}
@@ -1039,6 +1041,7 @@ function drawMsgs(){
 }
 function drawThread(){
  var t=CH.threads[curT],el=$("#v-thread");if(!t||!el)return;
+ if((t.kind==="dm"||t.kind==="group-dm")&&!isPrivateDmThread(t)){el.innerHTML="";curT=null;setView("chat",true);drawInbox();return}
  el.innerHTML='<div class="thead"><button class="chip" type="button" data-c="back">&#8249; Back</button><div class="ttl"><b>'+(t.kind==="global"?'🌍 ':'')+esc(t.title)+'</b><span class="meta">'+esc(subLabel(t))+'</span></div><button class="chip" type="button" data-c="pin" aria-pressed="'+!!(CH.pinned&&CH.pinned[t.id])+'" style="margin-left:auto">📌 '+(CH.pinned&&CH.pinned[t.id]?'Pinned':'Pin')+'</button></div><div id="tmsgs" class="tmsgs"></div><div class="ccomp"><input id="cin" type="text" placeholder="Message" aria-label="Message" maxlength="500" autocomplete="off"><button class="sendbtn" type="button" data-c="send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-4-7.5L3 11.5Z" fill="currentColor"/></svg></button></div>';
  drawMsgs();
 }
@@ -1082,8 +1085,10 @@ async function sendMsg(){
  }finally{sendingMsg=false}
 }
 function clearDmThreads(){
+ var wasOpen=CH.threads[curT]&&(CH.threads[curT].kind==="dm"||CH.threads[curT].kind==="group-dm");
  Object.keys(CH.threads).forEach(function(id){if(CH.threads[id]&&(CH.threads[id].kind==="dm"||CH.threads[id].kind==="group-dm"))delete CH.threads[id]});
  dmThreadIds={};
+ if(wasOpen){curT=null;if(view==="thread"){setView("chat",true);drawInbox()}}
 }
 function dmThreadName(id){
  var profile=dmProfiles[id]||{};
@@ -1092,11 +1097,11 @@ function dmThreadName(id){
 function dmThreadState(thread,participantIds){
  var threadId=String(thread.id),ids=participantIds.slice(),isGroup=!!thread.is_group;
  var otherIds=ids.filter(function(id){return id!==uid});
- var otherNames=otherIds.map(dmThreadName);
- var title=isGroup?(thread.title||otherNames.join(", ")||"Group chat"):(otherNames[0]||thread.title||"Member");
+ var otherNames=Array.isArray(thread.otherNames)?thread.otherNames.slice():otherIds.map(dmThreadName);
+ var title=isGroup?otherNames.join(", "):(otherNames[0]||"Member");
  var id=threadId,t=CH.threads[id];
- if(!t)t=CH.threads[id]={id:id,threadId:threadId,kind:isGroup?"group-dm":"dm",userId:uid,participantIds:ids,title:title,sub:isGroup?otherNames.length+" other members":"Direct message",createdAt:Date.parse(thread.created_at)||Date.now(),msgs:[],unread:0,mentionUnread:0};
- else{t.kind=isGroup?"group-dm":"dm";t.threadId=threadId;t.userId=uid;t.participantIds=ids;t.title=title;t.sub=isGroup?otherNames.length+" other members":"Direct message"}
+ if(!t)t=CH.threads[id]={id:id,threadId:threadId,kind:isGroup?"group-dm":"dm",userId:uid,participantIds:ids,otherNames:otherNames,title:title,sub:isGroup?otherNames.length+" other members":"Direct message",createdAt:Date.parse(thread.created_at)||Date.now(),msgs:[],unread:0,mentionUnread:0};
+ else{t.kind=isGroup?"group-dm":"dm";t.threadId=threadId;t.userId=uid;t.participantIds=ids;t.otherNames=otherNames;t.title=title;t.sub=isGroup?otherNames.length+" other members":"Direct message"}
  dmThreadIds[threadId]=id;
  return t;
 }
@@ -1137,18 +1142,30 @@ async function loadDmMessages(){
    (byThread[String(row.thread_id)]=byThread[String(row.thread_id)]||[]).push(row.user_id);
    if(row.user_id!==uid&&otherIds.indexOf(row.user_id)===-1)otherIds.push(row.user_id);
   });
+  var resolvedNames={};
   if(otherIds.length){
-   var profiles=await supabaseClient.from("profiles").select("id,display_name,full_name,email").in("id",otherIds);
-   if(profiles.error)console.error("Supabase private chat profiles load failed",profiles.error);
-   else (profiles.data||[]).forEach(function(profile){dmProfiles[profile.id]={name:profile.display_name||profile.full_name||profile.email||profile.id,email:profile.email||""}});
+   var profiles=await supabaseClient.rpc("get_profile_names",{p_ids:otherIds});
+   if(profiles.error)throw profiles.error;
+   (profiles.data||[]).forEach(function(profile){
+    var id=profile.user_id||profile.id||profile.profile_id;
+    var name=profile.full_name||profile.display_name||profile.name||profile.profile_name||profile.user_name||"";
+    if(typeof name!=="string")return;
+    name=name.trim();
+    if(!id||!name)return;
+    resolvedNames[id]=name;
+    dmProfiles[id]={name:name};
+   });
   }
   if(request!==dmLoadVersion)return;
   var threadIds=[];
   Object.keys(byThread).forEach(function(threadId){
    var participants=byThread[threadId]||[];
    if(participants.indexOf(uid)===-1)return;
+   var otherParticipantIds=participants.filter(function(id){return id!==uid});
+   if(!otherParticipantIds.length)return;
    threadIds.push(threadId);
-   dmThreadState({id:threadId,title:null,is_group:participants.length>2,created_at:null},participants);
+   var otherNames=otherParticipantIds.map(function(id){return resolvedNames[id]||dmThreadName(id)});
+   dmThreadState({id:threadId,title:null,is_group:participants.length>2,created_at:null,otherNames:otherNames},participants);
   });
   if(!threadIds.length){drawInbox();return}
   var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").in("thread_id",threadIds).order("created_at",{ascending:true});
