@@ -694,7 +694,7 @@ function drawMembers(){
  el.innerHTML=h;
 }
 function drawClub(){drawMembers();drawDisc();drawCal();drawSoon();drawCorner();clubBtn();drawChatBadges()}
-var editId=null, calSel=null, calMode="month", fDisc="all", fClub="all", ALL={}, allOn=false;
+var editId=null, calSel=null, calMode="month", fDisc="all", ALL={}, allOn=false;
 var CAL={y:+today.slice(0,4),m:+today.slice(5,7)-1}, DCOL={marathon:"var(--c-route)",surfski:"var(--c-surf)",sprint:"var(--c-race)","wild-water-racing":"var(--c-race)",club:"var(--c-club)",open:"var(--c-gear)"};
 function linkCard(t){
  var m=/https:\/\/[^\s<>"']+/.exec(t||"");if(!m)return "";
@@ -709,12 +709,11 @@ function visEv(){return allEvents().filter(function(e){return e.n.date}).sort(fu
 function calendarEvents(){
  return visEv().filter(function(e){
   if(fDisc!=="all"&&e.n.disc!==fDisc)return false;
-  if(fClub!=="all"&&e.club&&e.club!==fClub)return false;
   return true;
  });
 }
 function calendarFilters(){
- return '<div class="fbar"><select id="f-disc" aria-label="Filter by discipline"><option value="all">All types</option>'+DISC.map(function(d){return '<option value="'+d.id+'"'+(fDisc===d.id?' selected':'')+'>'+esc(d.name)+'</option>'}).join("")+["open","club"].map(function(d){return '<option value="'+d+'"'+(fDisc===d?' selected':'')+'>'+esc(DN[d])+'</option>'}).join("")+'</select><select id="f-club" aria-label="Filter by club"><option value="all">All clubs</option>'+CLUBS.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+c.id+'"'+(fClub===c.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join("")+'</select></div>';
+ return '<div class="fbar"><select id="f-disc" aria-label="Filter by type"><option value="all">All types</option>'+DISC.map(function(d){return '<option value="'+d.id+'"'+(fDisc===d.id?' selected':'')+'>'+esc(d.name)+'</option>'}).join("")+["open","club"].map(function(d){return '<option value="'+d+'"'+(fDisc===d?' selected':'')+'>'+esc(DN[d])+'</option>'}).join("")+'</select></div>';
 }
 function alertCard(t,s){return '<div class="alert"><b>'+esc(t)+'</b><div class="meta">'+esc(s)+'</div></div>'}
 function when2(d){return d===0?"today":d===1?"tomorrow":"in "+d+" days"}
@@ -811,7 +810,7 @@ $("#v-cal").addEventListener("click",function(e){
 });
 function ensureAll(){
  if(!dbOn||allOn)return;allOn=true;
- CLUBS.filter(function(c){return !c.disc}).forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(view==="cal")drawCal();drawSoon()},function(error){console.error("Calendar event listener failed for "+c.id,error)})});
+ CLUBS.forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(view==="cal")drawCal();drawSoon()},function(error){console.error("Calendar event listener failed for "+c.id,error)})});
 }
 function allEvents(){
  var out=[],seen={};
@@ -820,7 +819,7 @@ function allEvents(){
   seen[String(id)]=true;
   out.push({id:String(id),n:n,club:n.disc==="club"?(n.club_id||n.club||club||""):""});
  }
- if(dbOn){CLUBS.filter(function(c){return !c.disc}).forEach(function(c){var m=ALL[c.id]||{};Object.keys(m).forEach(function(k){add(k,m[k],c.id)})})}
+ if(dbOn){CLUBS.forEach(function(c){var m=ALL[c.id]||{};Object.keys(m).forEach(function(k){add(k,m[k],c.id)})})}
  else Object.keys(LS.notices).forEach(function(k){var n=LS.notices[k];add(k,n,n.disc==="club"?CL.id:"")});
  return out;
 }
@@ -836,7 +835,7 @@ function drawAll(el,seg){
   h+='<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+DCOL[n.disc]+'">'+DN[n.disc]+'</span><div class="meta">'+(x.club?esc(cn(x.club))+', ':'')+(n.time?esc(n.time)+', ':'')+esc(n.place||"")+'</div>'+dlink(x.id,n,x.club)+'</span><span class="meta">'+fdate(n.date)+'</span></div>'});
  el.innerHTML=h;
 }
-$("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal()}if(e.target.id==="f-club"){fClub=e.target.value;drawCal()}});
+$("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal()}});
 var clubCornerSections=[["about","About"],["membership","Membership"],["policies","Policies"],["committee","Committee"],["contact","Contact Us"]];
 var disciplineCornerSections=[["about","About"],["getting-started","Getting started"],["rules","Rules"]];
 var corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
