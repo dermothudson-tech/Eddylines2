@@ -788,6 +788,7 @@ $("#soon").addEventListener("click",function(e){
  var id=b.getAttribute("data-ev"),wasOpen=openEv===id;openEv=wasOpen?null:id;if(!wasOpen){var detailEvent=visEv().filter(function(x){return x.id===id})[0];if(detailEvent)markDiscussionRead(evTid(detailEvent))}drawSoon();
 });
 function upcomingEvents(){
+ if(!authOK||!hasActiveMembership(CL.id))return [];
  var activeIds={};
  (Array.isArray(myMs)?myMs:[]).forEach(function(m){if(m.status==="active")activeIds[m.club_id]=true});
  var candidates=visEv().filter(function(e){
