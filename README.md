@@ -39,5 +39,9 @@ and `created_at` (timestamptz, defaulting to `now()`). Direct and group DMs use
 `thread_id`, `sender_id`, `text`, `created_at`). Configure policies so users
 can only read and send messages in conversations where they are participants.
 Enable both `messages` and `dm_messages` in the `supabase_realtime` publication
-for live chat updates. New Chat calls `get_active_chat_members(p_club text)`,
+for live chat updates. The app only displays club and discipline chats and
+event discussions to users with an active membership or subscription in that
+scope. Enforce the same membership checks in Supabase Row Level Security:
+client-side visibility checks do not protect rows returned by the API or
+Realtime. New Chat calls `get_active_chat_members(p_club text)`,
 which should return active members' `user_id`, `full_name`, and `email`.

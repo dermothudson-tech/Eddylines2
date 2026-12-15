@@ -357,6 +357,18 @@ function postDiscipline(p){
 function hasActiveMembership(scopeId){
  return !!scopeId&&myMs.some(function(member){return member.club_id===scopeId&&member.status==="active"});
 }
+function eventScope(e){
+ var n=e&&e.n||{};
+ if(n.scope_id||n.scopeId)return String(n.scope_id||n.scopeId);
+ if(n.disc==="club")return e.club||n.club_id||n.club||"";
+ if(n.disc==="open"||n.shared===true)return "";
+ return CLUBS.some(function(club){return club.id===n.disc&&!!club.disc})?n.disc:"";
+}
+function canSeeEventDiscussion(e){
+ if(!e)return false;
+ var scope=eventScope(e);
+ return scope?hasActiveMembership(scope):e.n&&(e.n.disc==="open"||e.n.shared===true);
+}
 function postScope(p){
  var scope=p.scope_id||p.scopeId;
  if(scope)return String(scope);
@@ -751,13 +763,13 @@ function drawNext(){
 var openEv=null;
 function fdateL(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}
 function evCard(e){
- var n=e.n,o=openEv===e.id,col=eventTypeColor(n.disc),likeId=evTid(e),isLiked=hasLike("event",likeId),likeCount=countLikes("event",likeId);
+ var n=e.n,o=openEv===e.id,col=eventTypeColor(n.disc),likeId=evTid(e),isLiked=hasLike("event",likeId),likeCount=countLikes("event",likeId),canDiscuss=canSeeEventDiscussion(e);
  var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+eventTypeLabel(n.disc)+(n.place?", "+n.place:"");
- var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b class="ctitle">'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><span class="like-group"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("event",likeId,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-event-comments="'+e.id+'" aria-expanded="'+o+'">Comments · '+discussionMessages(evTid(e),null).length+ubadge(evTid(e))+'</button></div>';
+ var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b class="ctitle">'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><span class="like-group"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("event",likeId,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button>'+(canDiscuss?'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-event-comments="'+e.id+'" aria-expanded="'+o+'">Comments · '+discussionMessages(evTid(e),null).length+ubadge(evTid(e))+'</button>':'')+'</div>';
  if(o){
   h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(eventTypeLabel(n.disc))+'</div>';
   h+=(n.body?'<p>'+esc(n.body)+'</p>':'<p class="meta">No further details yet.</p>')+(n.nf?nfHtml(n.nf):"");
-  h+=previewBox(evTid(e),null)+commentsPanel(evTid(e),null);
+  if(canDiscuss)h+=previewBox(evTid(e),null)+commentsPanel(evTid(e),null);
   if(isAdmin&&!n.mock)h+='<button class="act" data-evedit="'+e.id+'" type="button">Edit event</button>';
   h+='</div>';
  }
@@ -771,7 +783,7 @@ $("#soon").addEventListener("click",function(e){
  if(like){toggleLike("event",like.getAttribute("data-event-like"));return}
  if(e.target.closest("[data-viewall]")){calMode="all";ensureAll();setView("cal");drawCal();return}
  var b=e.target.closest("[data-ev],[data-evedit],[data-discuss]");if(!b)return;
- if(b.hasAttribute("data-discuss")){var did=b.getAttribute("data-discuss"),dv=visEv().filter(function(x){return x.id===did})[0];if(dv)openThreadFor(evTid(dv),dv.n.title,"event",dv.club||"");return}
+ if(b.hasAttribute("data-discuss")){var did=b.getAttribute("data-discuss"),dv=visEv().filter(function(x){return x.id===did})[0];if(dv&&canSeeEventDiscussion(dv))openThreadFor(evTid(dv),dv.n.title,"event",eventScope(dv));return}
  if(b.hasAttribute("data-evedit")){editId=b.getAttribute("data-evedit");var n=LS.notices[editId];if(n&&n.date){CAL.y=+n.date.slice(0,4);CAL.m=+n.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView();return}
  var id=b.getAttribute("data-ev"),wasOpen=openEv===id;openEv=wasOpen?null:id;if(!wasOpen){var detailEvent=visEv().filter(function(x){return x.id===id})[0];if(detailEvent)markDiscussionRead(evTid(detailEvent))}drawSoon();
 });
@@ -834,7 +846,7 @@ $("#v-cal").addEventListener("click",function(e){
 });
 function ensureAll(){
  if(!dbOn||allOn)return;allOn=true;
- CLUBS.forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(view==="cal")drawCal();drawSoon()},function(error){console.error("Calendar event listener failed for "+c.id,error)})});
+ CLUBS.forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(view==="cal")drawCal();drawSoon();drawChatBadges()},function(error){console.error("Calendar event listener failed for "+c.id,error)})});
 }
 function allEvents(){
  var out=[],seen={};
@@ -847,7 +859,7 @@ function allEvents(){
  else Object.keys(LS.notices).forEach(function(k){var n=LS.notices[k];add(k,n,n.disc==="club"?CL.id:"")});
  return out;
 }
-function dlink(id,n,club){var p=eventFeedPost({id:id,n:n,club:club}),tid=tidFor(p);return '<div class="evfoot"><button class="lnk strong" type="button" data-event-post="'+escA(p.id)+'" data-event-thread="'+escA(tid)+'">Comments '+discussionMessages(tid,p).length+ubadge(tid)+'</button></div>'}
+function dlink(id,n,club){var e={id:id,n:n,club:club};if(!canSeeEventDiscussion(e))return "";var p=eventFeedPost(e),tid=tidFor(p);return '<div class="evfoot"><button class="lnk strong" type="button" data-event-post="'+escA(p.id)+'" data-event-thread="'+escA(tid)+'">Comments '+discussionMessages(tid,p).length+ubadge(tid)+'</button></div>'}
 function drawAll(el,seg){
  ensureAll();
  var evs=calendarEvents().sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))});
@@ -972,6 +984,7 @@ CH=loadChat();
 saveChat();
 function tidFor(p){return p.threadId|| (p.shared?(isAd(p)?"ad:"+p.id:"post:"+p.id):"post:"+CL.id+":"+p.id)}
 function discussionMessages(tid,p){
+ if(!canSeeDiscussion(tid,p))return [];
  var thread=CH.threads[tid],messages=thread?allMsgs(thread).filter(function(m){return !m.sys}).slice():[],seen={};
  messages.forEach(function(m){var who=m.me?"You":displayAuthorName(m.who||"A paddler"),key=JSON.stringify([who,m.text]);seen[key]=(seen[key]||0)+1});
  (p&&p.comments||[]).forEach(function(c){
@@ -986,6 +999,7 @@ function previewBox(tid,p){
  return '<div class="pvbox">💬 <b>'+esc(lm.me?"You":displayAuthorName(lm.who))+':</b> \u201c'+esc(tx)+'\u201d</div>';
 }
 function commentsPanel(tid,p){
+ if(!canSeeDiscussion(tid,p))return "";
  var messages=discussionMessages(tid,p);
  return '<div class="comments">'+(messages.length?messages.map(function(m){return '<div class="comment"><b>'+esc(m.me?"You":displayAuthorName(m.who))+'</b> '+esc(m.text)+'</div>'}).join(""):'<div class="comment" style="color:var(--muted)">No comments yet. Add the first one.</div>')+'<div class="cform" data-comment-thread="'+escA(tid)+'"><input aria-label="Add a comment" placeholder="Add a comment" maxlength="300"><button class="act" type="button" data-comment-send>Post</button></div></div>';
 }
@@ -1005,15 +1019,50 @@ function isPrivateDmThread(t){
  if(t.kind==="dm")return t.participantIds.length===2&&t.participantIds.some(function(id){return id!==uid});
  return t.kind==="group-dm"&&t.participantIds.length>1;
 }
+function eventForThread(tid){return allEvents().filter(function(e){return evTid(e)===tid})[0]||null}
+function canReadChatThread(t){
+ if(!t)return false;
+ if(t.kind==="global")return true;
+ if(t.kind==="dm"||t.kind==="group-dm")return isPrivateDmThread(t);
+ if(t.kind==="club")return hasActiveMembership(t.club);
+ if(t.kind==="event"){
+  var e=eventForThread(t.id);
+  if(e)return canSeeEventDiscussion(e);
+  var scope=tclub(t);
+  return !!scope&&hasActiveMembership(scope);
+ }
+ if(t.kind==="post")return !!t.club&&hasActiveMembership(t.club);
+ return false;
+}
+function visibleInCurrentClub(t){
+ if(!canReadChatThread(t))return false;
+ if(t.kind==="global"||t.kind==="dm"||t.kind==="group-dm")return true;
+ if(t.kind==="club")return t.club===CL.id;
+ if(t.kind==="event"){
+  var e=eventForThread(t.id),scope=e?eventScope(e):tclub(t);
+  return !scope||scope===CL.id;
+ }
+ return false;
+}
+function canSeeDiscussion(tid,p){
+ if(p&&(p.isEvent||p.threadId)){
+  var linkedEvent=eventForThread(tid)||{id:String(p.id||""),n:{disc:p.disc,scope_id:p.scope_id||p.scopeId,club_id:p.club_id},club:p.club||p.club_id||""};
+  return canSeeEventDiscussion(linkedEvent);
+ }
+ if(p)return isVisible(p);
+ var event=eventForThread(tid);
+ if(event)return canSeeEventDiscussion(event);
+ var post=feedPosts().filter(function(item){return tidFor(item)===tid})[0];
+ if(post)return isVisible(post);
+ return canReadChatThread(CH.threads[tid]);
+}
 function visT(){return Object.keys(CH.threads).map(function(k){return CH.threads[k]}).filter(function(t){
  if(retiredSampleThreads.indexOf(t.id)!==-1)return false;
  if(t.kind==="dm"||t.kind==="group-dm")return isPrivateDmThread(t)&&((t.msgs||[]).length>0||curT===t.id);
  if(t.kind==="post")return false;
  // Older real events can share the original demo thread ID.
  if(t.id.indexOf("ev:mock-")===0&&!allEvents().some(function(e){return evTid(e)===t.id}))return false;
- if(t.kind==="global"||t.kind==="dm")return true;
- if(t.kind==="club")return !CL.disc&&t.club===CL.id;
- return !tclub(t)||tclub(t)===CL.id})}
+ return visibleInCurrentClub(t)})}
 function allMsgs(t){
  var base=t.msgs;
  if(t.kind==="post"&&live){
@@ -1075,14 +1124,14 @@ function drawMsgs(){
 }
 function drawThread(){
  var t=CH.threads[curT],el=$("#v-thread");if(!t||!el)return;
- if((t.kind==="dm"||t.kind==="group-dm")&&!isPrivateDmThread(t)){el.innerHTML="";curT=null;setView("chat",true);drawInbox();return}
+ if(!visibleInCurrentClub(t)){el.innerHTML="";curT=null;setView("chat",true);drawInbox();return}
  el.innerHTML='<div class="thead"><button class="chip" type="button" data-c="back">&#8249; Back</button><div class="ttl"><b>'+(t.kind==="global"?'🌍 ':'')+esc(t.title)+'</b><span class="meta">'+esc(subLabel(t))+'</span></div><button class="chip" type="button" data-c="pin" aria-pressed="'+!!(CH.pinned&&CH.pinned[t.id])+'" style="margin-left:auto">📌 '+(CH.pinned&&CH.pinned[t.id]?'Pinned':'Pin')+'</button></div><div id="tmsgs" class="tmsgs"></div><div class="ccomp"><input id="cin" type="text" placeholder="Message" aria-label="Message" maxlength="500" autocomplete="off"><button class="sendbtn" type="button" data-c="send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-4-7.5L3 11.5Z" fill="currentColor"/></svg></button></div>';
  drawMsgs();
 }
 function openThread(id){
  var thread=CH.threads[id];
  if(!thread){curT=null;var missingPanel=$("#v-thread");if(missingPanel)missingPanel.innerHTML="";setView("chat",true);drawInbox();return}
- if((thread.kind==="dm"||thread.kind==="group-dm")&&!isPrivateDmThread(thread)){
+ if(!visibleInCurrentClub(thread)){
   curT=null;var panel=$("#v-thread");if(panel)panel.innerHTML="";
   setView("chat",true);drawInbox();return;
  }
@@ -1106,7 +1155,7 @@ async function sendMsg(){
  var requestEpoch=chatAuthEpoch;
  if(!supabaseClient){note("Supabase is unavailable. Check your Supabase setup.");return}
  var thread=CH.threads[threadId];
- if(thread&&(thread.kind==="dm"||thread.kind==="group-dm")&&(!isPrivateDmThread(thread)||!session)){note("This private conversation is unavailable.");return}
+ if(!visibleInCurrentClub(thread)||((thread.kind==="dm"||thread.kind==="group-dm")&&!session)){note("This conversation is unavailable.");return}
  sendingMsg=true;
  try{
   var result;
@@ -1553,6 +1602,7 @@ function feedPosts(){
  return posts.concat(extra);
 }
 function openCalendarPost(id,tid){
+ if(!canSeeDiscussion(tid))return;
  var p=feedPosts().filter(function(x){return String(x.id)===id})[0];
  if(!p)return;
  filter="all";query="";$("#q").value="";renderChips();openAd[id]=true;
@@ -1758,6 +1808,7 @@ var commentSending={};
 async function sendPublicComment(form){
  var input=form&&form.querySelector("input"),button=form&&form.querySelector("button"),tid=form&&form.getAttribute("data-comment-thread"),text=input?input.value.trim():"";
  if(!tid||!text||commentSending[tid])return;
+ if(!canSeeDiscussion(tid)){note("You must be an active member or subscriber to comment here.");return}
  if(!supabaseClient){note("Supabase is unavailable. Check your Supabase setup.");return}
  commentSending[tid]=true;if(button)button.disabled=true;
  try{
@@ -1945,6 +1996,7 @@ async function loadAuth(){
 }
 function applyAccess(){
  isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");
+ if(view==="thread"&&!visibleInCurrentClub(CH.threads[curT])){curT=null;setView("chat",true)}
  buildCatSelect();clubBtn();drawClub();membershipNote();renderFeed();drawSoon();
 }
 
