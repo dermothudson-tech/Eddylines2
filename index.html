@@ -1797,7 +1797,9 @@ $("#club-btn").addEventListener("click",function(){
 $("#club-file").addEventListener("change",async function(e){
  var input=e.target,file=input.files[0];
  input.value="";
- if(!file||!canChangeHeaderPhoto()||headerPhotoSaving)return;
+ if(!file||headerPhotoSaving)return;
+ if(!authOK||!session||!session.user||!session.user.id){cnote("Please sign in again.");return}
+ if(!canChangeHeaderPhoto())return;
  if(!file.type.startsWith("image/")){cnote("Choose an image file for the header photo.");return}
 
  var clubId=CL.id,stage="processing the image";
@@ -1809,7 +1811,7 @@ $("#club-file").addEventListener("change",async function(e){
   var image=await resize(file);
   if(!image)throw new Error("Could not resize the image.");
   stage="uploading the image";
-  var uploaded=await AS.upload(image,"header.jpg","headers/"+clubId+"/"+session.user.id);
+  var uploaded=await AS.upload(image,clubId+"-header-"+Date.now()+".jpg","headers/"+clubId+"/"+session.user.id);
   stage="saving the photo to this page";
   var result=await supabaseClient.from("club_settings")
    .upsert({club_id:clubId,photo_url:uploaded.url},{onConflict:"club_id"});
@@ -1829,8 +1831,9 @@ $("#club-file").addEventListener("change",async function(e){
    showStatus("Photo saved.");
   }
  }catch(error){
-  console.error("Header photo failed while "+stage+" for "+clubId,error);
-  showStatus("Couldn’t finish "+stage+". Please try again.");
+  var message=error&&error.message?error.message:"Unknown error";
+  console.error("Header photo failed while "+stage+" for "+clubId+": "+message,error);
+  showStatus("Couldn’t finish "+stage+": "+message);
  }finally{
   headerPhotoSaving=false;
   clubBtn();
