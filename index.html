@@ -351,7 +351,15 @@ function postScope(p){
  return p.club_id||p.club||"";
 }
 function isVisible(p){
- return hasActiveMembership(postScope(p));
+ var scope=postScope(p);
+ var discipline=postDiscipline(p);
+ if(CL.disc){
+  return !!discipline&&discipline===CL.disc&&hasActiveMembership(CL.id);
+ }
+ if(discipline){
+  return hasActiveMembership(CL.id)&&hasActiveMembership(discipline);
+ }
+ return !!scope&&scope===CL.id&&hasActiveMembership(CL.id);
 }
 function adTypes(p){return (p.types&&p.types.length)?p.types:(p.cat==="wanted"?["Wanted"]:p.cat==="sale"?["Sell"]:[])}
 function tagChips(p){return adTypes(p).map(function(t){return '<span class="tkc">'+esc(t)+'</span>'}).join("")}
@@ -630,6 +638,8 @@ async function publishLive(facts){
       user:String(uid||""),
       name:String(currentDisplayName()||"").trim()||String(nameInput.value||"").trim()||"Paddler",
       club:CL.id,
+      club_id:CL.disc?"":CL.id,
+      scope_id:CL.disc||CL.id,
       shared:(postCategory==="buysell"||postCategory==="random"||(postCategory==="announce"&&!!CL.disc)),
       disc:CL.disc||""
     };
