@@ -552,7 +552,7 @@ var supabaseClient=window.supabase&&window.supabase.createClient("https://rhmpjk
 var live=false, uid=null, liveName="", names={}, DB=null, USR=null, AS=null, fileBlob=null, postsLoadVersion=0, headerPhotoLoadVersion=0, appStatus=supabaseClient?"ready":"failed", S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};
 try{uid=localStorage.getItem("eddyline-visitor-id")}catch(e){}
 if(!uid){uid="visitor-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);try{localStorage.setItem("eddyline-visitor-id",uid)}catch(e){}}
-var CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"south-east-stingers",name:"South East Stingers",prefix:"ses_",photoURL:hut("#C2410C","#FED7AA")},{id:"wild-water-racing",name:"Wild Water Racing",prefix:"dww_",disc:"wild-water-racing",photoURL:""},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
+var FALLBACK_CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"south-east-stingers",name:"South East Stingers",prefix:"ses_",photoURL:hut("#C2410C","#FED7AA")},{id:"wild-water-racing",name:"Wild Water Racing",prefix:"dww_",disc:"wild-water-racing",photoURL:""},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CLUBS=FALLBACK_CLUBS.slice(), CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
 function col(n){return CL.prefix+n}
 function seaBanner(){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice"><rect width="400" height="200" fill="#9ED8E8"/><circle cx="320" cy="50" r="26" fill="#FFE9A8"/><path d="M0 120Q50 100 100 120T200 120T300 120T400 120V200H0Z" fill="#2E86A6"/><path d="M0 150Q50 132 100 150T200 150T300 150T400 150V200H0Z" fill="#1F6E8F"/><path d="M120 128Q200 142 290 126Q200 122 120 128Z" fill="#F2C230"/><circle cx="205" cy="116" r="6" fill="#10223F"/><path d="M205 122v8M165 108l80 24" stroke="#10223F" stroke-width="3" stroke-linecap="round"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
 function hut(a,b){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="'+b+'"/><rect y="86" width="120" height="34" fill="#2B6A78"/><rect x="22" y="48" width="76" height="40" fill="#F2EDE4"/><path d="M14 50 60 20l46 30Z" fill="'+a+'"/><rect x="52" y="62" width="16" height="26" fill="'+a+'"/><rect x="30" y="58" width="14" height="12" fill="#BFD9E3"/><rect x="76" y="58" width="14" height="12" fill="#BFD9E3"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
@@ -663,8 +663,21 @@ async function publishLive(facts){
 }
 var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={members:{},notices:{}};
 var FEES={Adult:120,Student:70,Junior:50,Family:200};
-var DISC=[{id:"marathon",name:"Marathon",d:"Long-distance races on rivers and flatwater, often with portages."},{id:"surfski",name:"Surfski",d:"Open-water racing in long, fast sit-on-top boats on the sea, bays and lakes."},{id:"sprint",name:"Sprint",d:"Short straight-line races on flatwater, from a few hundred metres up to 1,000 m."},{id:"wild-water-racing",name:"Wild Water Racing",d:"Racing on wild water rivers and rapids."}];
-var DN={marathon:"Marathon",surfski:"Surfski",sprint:"Sprint","wild-water-racing":"Wild Water Racing",club:"Club event",open:"Open event"}, FOL={marathon:true,surfski:true,sprint:true,"wild-water-racing":true}, NC={};
+var NC={};
+function getDisciplines(){return CLUBS.filter(function(c){return !!c.disc})}
+function eventTypeLabel(id){
+ if(id==="club")return "Club event";
+ if(id==="open")return "Open event";
+ var club=CLUBS.filter(function(c){return c.id===id})[0];
+ return club?club.name:String(id||"");
+}
+var LEGACY_EVENT_COLORS={marathon:"var(--c-route)",surfski:"var(--c-surf)",sprint:"var(--c-race)","wild-water-racing":"var(--c-race)"};
+function eventTypeColor(id){
+ if(id==="club")return "var(--c-club)";
+ if(id==="open")return "var(--c-gear)";
+ var club=CLUBS.filter(function(c){return c.id===id})[0];
+ return club&&club._db&&club._db.event_color||LEGACY_EVENT_COLORS[id]||"var(--c-race)";
+}
 var today=new Date().toISOString().slice(0,10);
 function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
 function days(d){return Math.round((new Date(d)-new Date(today))/86400000)}
@@ -695,7 +708,7 @@ function drawMembers(){
 }
 function drawClub(){drawMembers();drawDisc();drawCal();drawSoon();drawCorner();clubBtn();drawChatBadges()}
 var editId=null, calSel=null, calMode="month", fDisc="all", ALL={}, allOn=false;
-var CAL={y:+today.slice(0,4),m:+today.slice(5,7)-1}, DCOL={marathon:"var(--c-route)",surfski:"var(--c-surf)",sprint:"var(--c-race)","wild-water-racing":"var(--c-race)",club:"var(--c-club)",open:"var(--c-gear)"};
+var CAL={y:+today.slice(0,4),m:+today.slice(5,7)-1};
 function linkCard(t){
  var m=/https:\/\/[^\s<>"']+/.exec(t||"");if(!m)return "";
  var u=m[0].replace(/[.,;:!?)\]]+$/,""),host="";
@@ -713,7 +726,7 @@ function calendarEvents(){
  });
 }
 function calendarFilters(){
- return '<div class="fbar"><select id="f-disc" aria-label="Filter by type"><option value="all">All types</option>'+DISC.map(function(d){return '<option value="'+d.id+'"'+(fDisc===d.id?' selected':'')+'>'+esc(d.name)+'</option>'}).join("")+["open","club"].map(function(d){return '<option value="'+d+'"'+(fDisc===d?' selected':'')+'>'+esc(DN[d])+'</option>'}).join("")+'</select></div>';
+ return '<div class="fbar"><select id="f-disc" aria-label="Filter by type"><option value="all">All types</option>'+getDisciplines().map(function(d){return '<option value="'+d.id+'"'+(fDisc===d.id?' selected':'')+'>'+esc(d.name)+'</option>'}).join("")+["open","club"].map(function(d){return '<option value="'+d+'"'+(fDisc===d?' selected':'')+'>'+esc(eventTypeLabel(d))+'</option>'}).join("")+'</select></div>';
 }
 function alertCard(t,s){return '<div class="alert"><b>'+esc(t)+'</b><div class="meta">'+esc(s)+'</div></div>'}
 function when2(d){return d===0?"today":d===1?"tomorrow":"in "+d+" days"}
@@ -727,11 +740,11 @@ function drawNext(){
 var openEv=null;
 function fdateL(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}
 function evCard(e){
- var n=e.n,o=openEv===e.id,col=DCOL[n.disc],likeId=evTid(e),isLiked=hasLike("event",likeId),likeCount=countLikes("event",likeId);
- var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+DN[n.disc]+(n.place?", "+n.place:"");
+ var n=e.n,o=openEv===e.id,col=eventTypeColor(n.disc),likeId=evTid(e),isLiked=hasLike("event",likeId),likeCount=countLikes("event",likeId);
+ var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+eventTypeLabel(n.disc)+(n.place?", "+n.place:"");
  var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b class="ctitle">'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><span class="like-group"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("event",likeId,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button><span aria-hidden="true">·</span><button class="lnk strong" type="button" data-event-comments="'+e.id+'" aria-expanded="'+o+'">Comments · '+discussionMessages(evTid(e),null).length+ubadge(evTid(e))+'</button></div>';
  if(o){
-  h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(DN[n.disc])+'</div>';
+  h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(eventTypeLabel(n.disc))+'</div>';
   h+=(n.body?'<p>'+esc(n.body)+'</p>':'<p class="meta">No further details yet.</p>')+(n.nf?nfHtml(n.nf):"");
   h+=previewBox(evTid(e),null)+commentsPanel(evTid(e),null);
   if(isAdmin&&!n.mock)h+='<button class="act" data-evedit="'+e.id+'" type="button">Edit event</button>';
@@ -782,12 +795,12 @@ function drawCal(){
  h+=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(function(w){return '<div class="wd">'+w+'</div>'}).join("");
  for(var i=0;i<off;i++)h+='<div></div>';
  for(var d=1;d<=dim;d++){var iso=pre+p2(d),l=by[iso]||[];
-  h+='<button type="button" class="cd'+(l.length?' has':'')+(iso===today?' td':'')+(iso===calSel?' sel':'')+'" data-d="'+iso+'" aria-pressed="'+(iso===calSel)+'" aria-label="'+d+(l.length?', '+l.length+(l.length>1?' events':' event'):'')+'"><span>'+d+'</span><br>'+l.slice(0,3).map(function(e){return '<i class="dot" style="background:'+DCOL[e.n.disc]+'"></i>'}).join("")+'</button>'}
+  h+='<button type="button" class="cd'+(l.length?' has':'')+(iso===today?' td':'')+(iso===calSel?' sel':'')+'" data-d="'+iso+'" aria-pressed="'+(iso===calSel)+'" aria-label="'+d+(l.length?', '+l.length+(l.length>1?' events':' event'):'')+'"><span>'+d+'</span><br>'+l.slice(0,3).map(function(e){return '<i class="dot" style="background:'+eventTypeColor(e.n.disc)+'"></i>'}).join("")+'</button>'}
  h+='</div>';
  var ml=calSel?ev.filter(function(e){return e.n.date===calSel}):[];
  if(calSel)h+='<h3>'+esc(fdateL(calSel))+'</h3>';
- h+=ml.length?ml.map(function(e){var n=e.n;return '<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+DCOL[n.disc]+'">'+DN[n.disc]+'</span><div class="meta">'+(n.time?esc(n.time)+(n.place?', ':''):'')+esc(n.place||"")+'</div>'+dlink(e.id,n,e.club||"")+'</span><span class="meta">'+fdate(n.date)+(isAdmin?' <button class="act" data-a="cedit" data-id="'+e.id+'" type="button">Edit</button> <button class="act" data-a="cdel" data-id="'+e.id+'" type="button">Remove</button>':'')+'</span></div>'}).join(""):(calSel?'<p class="meta">No events on this date.</p>':'<p class="meta">Tap a date to see its events.</p>');
- if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Add to the calendar</h3><select id="c-d" aria-label="Type">'+(CL.disc?DISC.filter(function(d){return d.id===CL.disc}):[{id:"club",name:"Club event"},{id:"open",name:"Open event"}].concat(DISC)).map(function(d){return '<option value="'+d.id+'">'+d.name+'</option>'}).join("")+'</select><input id="c-t" placeholder="Event name" aria-label="Event name" maxlength="90"><input id="c-dt" type="date" aria-label="Event date"><input id="c-tm" type="time" aria-label="Start time"><input id="c-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="c-b" placeholder="Details" aria-label="Details" maxlength="300" style="width:100%"><label class="meta" for="c-f" style="display:block;margin-top:8px">Attach the event notice (image or PDF, optional)</label><input id="c-f" type="file" accept="image/*,application/pdf"><button class="btn" data-a="cadd" type="button">Add event</button><p class="meta">Events appear on the global calendar. Club events are scoped to this club, discipline events to their discipline, and Open events are shared.</p></div>';
+ h+=ml.length?ml.map(function(e){var n=e.n;return '<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+eventTypeColor(n.disc)+'">'+eventTypeLabel(n.disc)+'</span><div class="meta">'+(n.time?esc(n.time)+(n.place?', ':''):'')+esc(n.place||"")+'</div>'+dlink(e.id,n,e.club||"")+'</span><span class="meta">'+fdate(n.date)+(isAdmin?' <button class="act" data-a="cedit" data-id="'+e.id+'" type="button">Edit</button> <button class="act" data-a="cdel" data-id="'+e.id+'" type="button">Remove</button>':'')+'</span></div>'}).join(""):(calSel?'<p class="meta">No events on this date.</p>':'<p class="meta">Tap a date to see its events.</p>');
+ if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Add to the calendar</h3><select id="c-d" aria-label="Type">'+(CL.disc?getDisciplines().filter(function(d){return d.id===CL.disc}):[{id:"club",name:"Club event"},{id:"open",name:"Open event"}].concat(getDisciplines())).map(function(d){return '<option value="'+d.id+'">'+d.name+'</option>'}).join("")+'</select><input id="c-t" placeholder="Event name" aria-label="Event name" maxlength="90"><input id="c-dt" type="date" aria-label="Event date"><input id="c-tm" type="time" aria-label="Start time"><input id="c-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="c-b" placeholder="Details" aria-label="Details" maxlength="300" style="width:100%"><label class="meta" for="c-f" style="display:block;margin-top:8px">Attach the event notice (image or PDF, optional)</label><input id="c-f" type="file" accept="image/*,application/pdf"><button class="btn" data-a="cadd" type="button">Add event</button><p class="meta">Events appear on the global calendar. Club events are scoped to this club, discipline events to their discipline, and Open events are shared.</p></div>';
  el.innerHTML=h;
  if(editId&&LS.notices[editId]&&isAdmin){var en=LS.notices[editId];$("#c-d").value=en.disc;$("#c-t").value=en.title;$("#c-dt").value=en.date||"";$("#c-tm").value=en.time||"";if(en.nf)$("#c-f").insertAdjacentHTML("afterend",'<div class="meta">A notice is attached. Choose a file to replace it.</div>');$("#c-p").value=en.place||"";$("#c-b").value=en.body||"";var sb=$("[data-a=cadd]");sb.textContent="Save changes";sb.insertAdjacentHTML("afterend",' <button class="act" data-a="ccancel" type="button">Cancel</button>');$("#v-cal .panel h3").textContent="Edit event"}
 }
@@ -832,7 +845,7 @@ function drawAll(el,seg){
  var yr="";
  evs.forEach(function(x){var n=x.n,y=n.date.slice(0,4);
   if(y!==yr){yr=y;h+='<h3>'+y+'</h3>'}
-  h+='<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+DCOL[n.disc]+'">'+DN[n.disc]+'</span><div class="meta">'+(x.club?esc(cn(x.club))+', ':'')+(n.time?esc(n.time)+', ':'')+esc(n.place||"")+'</div>'+dlink(x.id,n,x.club)+'</span><span class="meta">'+fdate(n.date)+'</span></div>'});
+  h+='<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+eventTypeColor(n.disc)+'">'+eventTypeLabel(n.disc)+'</span><div class="meta">'+(x.club?esc(cn(x.club))+', ':'')+(n.time?esc(n.time)+', ':'')+esc(n.place||"")+'</div>'+dlink(x.id,n,x.club)+'</span><span class="meta">'+fdate(n.date)+'</span></div>'});
  el.innerHTML=h;
 }
 $("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal()}});
@@ -1512,7 +1525,7 @@ function noticePosts(){
   var d=LS.notices[k],id="n"+k,by=function(a){return a.filter(function(x){return x.post===id})},lk=by(S.likes);
   if(dbOn)liked[id]=lk.some(function(x){return x.user===uid});
   var source=NSRC[k],scopeClub=d.club||d.club_id||(source&&CLUBS.filter(function(c){return c.prefix+"notices"===source})[0]||{}).id||"";
-  return {id:id,cat:"race",disc:d.disc,scope_id:d.scope_id||"",club:scopeClub,club_id:scopeClub,nf:d.nf,col:DCOL[d.disc],user:d.disc==="club"?"Club officers":DN[d.disc]+" page",title:d.title,body:d.body||"",facts:[d.date?fdate(d.date)+(d.time?", "+d.time:""):"",d.place||""].filter(Boolean),when:ago(d.ts||0),ts:d.ts||0,rsvp:0,mock:true,
+  return {id:id,cat:"race",disc:d.disc,scope_id:d.scope_id||"",club:scopeClub,club_id:scopeClub,nf:d.nf,col:eventTypeColor(d.disc),user:d.disc==="club"?"Club officers":eventTypeLabel(d.disc)+" page",title:d.title,body:d.body||"",facts:[d.date?fdate(d.date)+(d.time?", "+d.time:""):"",d.place||""].filter(Boolean),when:ago(d.ts||0),ts:d.ts||0,rsvp:0,mock:true,
    likes:lk.filter(function(x){return x.user!==uid}).length,
    comments:dbOn?by(S.comments).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}}):(NC[id]=NC[id]||[])};
  });
@@ -1520,7 +1533,7 @@ function noticePosts(){
 function eventFeedPost(e){
  var id="n"+e.id,p=noticePosts().filter(function(x){return String(x.id)===id})[0],n=e.n;
  if(p)return p;
- return {id:id,cat:"race",disc:n.disc,club:e.club||"",scope_id:n.scope_id||"",title:n.title||"",body:n.body||"",facts:[n.date?fdate(n.date)+(n.time?", "+n.time:""):"",n.place||""].filter(Boolean),user:n.disc==="club"?"Club officers":DN[n.disc]+" page",when:ago(n.ts||0),ts:n.ts||0,comments:[],mock:true,threadId:evTid(e)};
+ return {id:id,cat:"race",disc:n.disc,club:e.club||"",scope_id:n.scope_id||"",title:n.title||"",body:n.body||"",facts:[n.date?fdate(n.date)+(n.time?", "+n.time:""):"",n.place||""].filter(Boolean),user:n.disc==="club"?"Club officers":eventTypeLabel(n.disc)+" page",when:ago(n.ts||0),ts:n.ts||0,comments:[],mock:true,threadId:evTid(e)};
 }
 function feedPosts(){
  var extra=noticePosts();
@@ -1539,11 +1552,12 @@ function openCalendarPost(id,tid){
 function drawDisc(){
  var el=$("#v-disc");if(!el)return;
  var h='<h2>Disciplines</h2><p class="meta">Noticeboard posts are visible only to active subscribers of the discipline where they were posted.</p>';
- if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Post a race notice</h3><select id="n-d" aria-label="Discipline">'+DISC.map(function(d){return '<option value="'+d.id+'">'+d.name+'</option>'}).join("")+'</select><input id="n-t" placeholder="Race name" aria-label="Race name" maxlength="90"><input id="n-dt" type="date" aria-label="Race date"><input id="n-tm" type="time" aria-label="Start time"><input id="n-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="n-b" placeholder="Details, entry and deadlines" aria-label="Details" maxlength="300" style="width:100%"><button class="btn" data-a="npost" type="button">Post race notice</button></div>';
- DISC.forEach(function(d){
+ if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Post a race notice</h3><select id="n-d" aria-label="Discipline">'+getDisciplines().map(function(d){return '<option value="'+d.id+'">'+d.name+'</option>'}).join("")+'</select><input id="n-t" placeholder="Race name" aria-label="Race name" maxlength="90"><input id="n-dt" type="date" aria-label="Race date"><input id="n-tm" type="time" aria-label="Start time"><input id="n-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="n-b" placeholder="Details, entry and deadlines" aria-label="Details" maxlength="300" style="width:100%"><button class="btn" data-a="npost" type="button">Post race notice</button></div>';
+ getDisciplines().forEach(function(d){
   var ns=Object.keys(LS.notices).filter(function(k){return LS.notices[k].disc===d.id}).sort(function(a,b){return (LS.notices[a].date||"").localeCompare(LS.notices[b].date||"")});
-  h+='<div class="panel"><h3 style="margin-top:0">'+d.name+'</h3><p>'+d.d+'</p>';
-  h+=isAdmin?'<button class="act" data-a="fol" data-id="'+d.id+'" aria-pressed="'+!!FOL[d.id]+'" type="button">'+(FOL[d.id]?'Club follows this discipline':'Club does not follow this discipline')+'</button>':'<span class="st '+(FOL[d.id]?'paid':'soon')+'">'+(FOL[d.id]?'Followed by the club':'Not followed')+'</span>';
+  var membership=myMs.filter(function(m){return m.club_id===d.id})[0],active=!!(membership&&membership.status==="active");
+  h+='<div class="panel"><h3 style="margin-top:0">'+d.name+'</h3>';
+  h+='<span class="st '+(active?'paid':'soon')+'">'+(active?'You are subscribed':membership&&membership.status==="pending"?'Subscription pending':'Not subscribed')+'</span>';
   h+=ns.length?ns.map(function(k){var n=LS.notices[k];return '<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="meta">'+esc(n.place||"")+'</span>'+(n.body?'<div class="meta">'+esc(n.body)+'</div>':'')+'</span><span class="meta">'+fdate(n.date)+(n.time?", "+esc(n.time):"")+(isAdmin?' <button class="act" data-a="nedit" data-id="'+k+'" type="button">Edit</button> <button class="act" data-a="ndel" data-id="'+k+'" type="button">Remove</button>':'')+'</span></div>'}).join(""):'<p class="meta">No race notices yet.</p>';
   h+='</div>';
  });
@@ -1555,7 +1569,6 @@ $("#v-disc").addEventListener("click",function(e){
  if(a==="npost"){var t=$("#n-t").value.trim();if(!t)return;put("notices","k"+Date.now().toString(36),{disc:$("#n-d").value,title:t,date:$("#n-dt").value,time:$("#n-tm").value,place:$("#n-p").value.trim(),body:$("#n-b").value.trim(),ts:Date.now()});if(!dbOn)feedRefresh()}
  if(a==="nedit"){editId=id;var en=LS.notices[id];if(en&&en.date){CAL.y=+en.date.slice(0,4);CAL.m=+en.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView()}
  if(a==="ndel"){del("notices",id);if(!dbOn)feedRefresh()}
- if(a==="fol"){FOL[id]=!FOL[id];if(dbOn)DB.doc(col("club")+"/follows").set({follows:FOL}).catch(fail);else{drawClub();feedRefresh()}}
 });
 function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","disc","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner()}
 $("#tabs").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b)setView(b.getAttribute("data-v"))});
@@ -1615,6 +1628,11 @@ async function loadPosts(){
  }
 }
 function cn(id){var c=CLUBS.filter(function(x){return x.id===id})[0];return c?c.name:""}
+function applyClubTheme(club){
+ var root=document.documentElement,row=club&&club._db||{},vars={"--deep":"deep_color","--on-deep":"on_deep_color","--accent":"accent_color","--on-accent":"on_accent_color","--stripe":"stripe_color","--focus":"focus_color","--c-club":"c_club"};
+ Object.keys(vars).forEach(function(name){var value=row[vars[name]];if(value!==null&&value!==undefined&&value!=="")root.style.setProperty(name,String(value));else root.style.removeProperty(name)});
+ if(club)root.setAttribute("data-club",club.id);else root.removeAttribute("data-club");
+}
 function adObj(d){
  var id=d.id,p=d.data,by=function(a){return a.filter(function(x){return x.post===id})},lk=by(S.adlikes);
  liked[id]=lk.some(function(x){return x.user===uid});
@@ -1628,13 +1646,12 @@ function clubSubs(){
  if(CL.disc)return;
  ["members"].forEach(function(k){snap(DB.collection(col(k)),function(s){LS[k]=docs(s);drawClub()})});
  if(CL.prefix)snap(DB.collection(col("notices")),function(s){OWN=docs(s);mergeN();drawClub();feedRefresh()});
- snap(DB.doc(col("club")+"/follows"),function(s){FOL=(s.exists&&s.data().follows)||{marathon:true,surfski:true,sprint:true,"wild-water-racing":true};drawClub();feedRefresh()});
 }
 function startClub(){
  UN.forEach(function(u){try{if(typeof u==="function")u()}catch(e){}});UN=[];
  S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
  showClub(null);live=true;$("#f-name").hidden=true;
- LS={members:{},notices:{}};SH={};OWN={};NSRC={};CP={};FOL={marathon:true,surfski:true,sprint:true,"wild-water-racing":true};renderChips();renderFeed();drawClub();loadPosts();clubSubs();
+ LS={members:{},notices:{}};SH={};OWN={};NSRC={};CP={};renderChips();renderFeed();drawClub();loadPosts();clubSubs();
  loadDmMessages();
 }
 function chatThreadForMessage(threadId){
@@ -1743,18 +1760,27 @@ async function sendPublicComment(form){
 function setClub(id){
  CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
  corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
- document.documentElement.setAttribute("data-club",CL.id);
- document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="members")});buildDD();showClub(null);cnote("");
+ applyClubTheme(CL);
+ document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="members")});refreshClubDropdowns();showClub(null);cnote("");
  isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");buildCatSelect();loadClubHeaderPhoto();clubBtn();membershipNote();
  try{localStorage.setItem("eddyline-club",CL.id)}catch(e){}
  setView("board");
  startClub();
 }
-var SW={"salmon-leap":"linear-gradient(135deg,#0A0A0A 50%,#FFC72C 50%)","thomastown":"linear-gradient(135deg,#0B3D91 50%,#FFFFFF 50%)","celbridge":"linear-gradient(135deg,#0F7A3D 50%,#FFFFFF 50%)","wild-water":"linear-gradient(135deg,#0A7C9C 50%,#FB923C 50%)","south-east-stingers":"linear-gradient(135deg,#C2410C 50%,#FDBA74 50%)","marathon":"#1B7F8C","surfski":"#7A5BA6","sprint":"#B8334A"};
 function buildDD(){
- var grp=function(t,c,list){return '<div class="ddh" style="background:'+c+'">'+t+'</div>'+list.map(function(x){return '<button type="button" role="option" class="ddi" data-c="'+x.id+'" aria-selected="'+(CL.id===x.id)+'"><i style="background:'+SW[x.id]+'"></i>'+esc(x.name)+'</button>'}).join("")};
+var grp=function(t,c,list){return '<div class="ddh" style="background:'+c+'">'+t+'</div>'+list.map(function(x){var swatch=x._db&&x._db.accent_color||(x.disc?"#6B3FA0":"#1E3A5F");return '<button type="button" role="option" class="ddi" data-c="'+escA(x.id)+'" aria-selected="'+(CL.id===x.id)+'"><i style="background:'+escA(swatch)+'"></i>'+esc(x.name)+'</button>'}).join("")};
  $("#cs-list").innerHTML=grp("Clubs","#1E3A5F",CLUBS.filter(function(x){return !x.disc}))+grp("Disciplines","#6B3FA0",CLUBS.filter(function(x){return x.disc}));
  $("#cs-cur").textContent=CL.name;
+}
+function refreshClubDropdowns(){
+buildDD();
+var joinSelect=$("#jn-club");
+if(!joinSelect)return;
+var previous=joinSelect.value,options=joinOptions();
+joinSelect.innerHTML=options;
+if(previous&&Array.prototype.some.call(joinSelect.options,function(option){return option.value===previous}))joinSelect.value=previous;
+var joinButton=$("#modal [data-auth=join]");
+if(joinButton)joinButton.hidden=!options;
 }
 function closeDD(){var l=$("#cs-list");if(l&&!l.hidden){l.hidden=true;$("#cs-btn").setAttribute("aria-expanded","false")}}
 $("#cs-btn").addEventListener("click",function(e){e.stopPropagation();var l=$("#cs-list");l.hidden=!l.hidden;this.setAttribute("aria-expanded",String(!l.hidden))});
@@ -1764,7 +1790,6 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDD()});
 window.addEventListener("hashchange",function(){if(authOK)setClub(location.hash.slice(1))});
 
 var headerPhotoSaving=false;
-drawClub();
 function canChangeHeaderPhoto(){return !!(authOK&&session&&isAdmin&&AS)}
 $("#club-btn").addEventListener("click",function(){
  if(canChangeHeaderPhoto()&&!headerPhotoSaving)$("#club-file").click();
@@ -2011,7 +2036,9 @@ $("#modal").addEventListener("click",async function(e){
   if(a==="join"){
    var js=el("jn-club");if(!js)return;
    var targetClub=CLUBS.filter(function(club){return club.id===js.value})[0];
-   var r5=await supabaseClient.from("memberships").insert({user_id:uid,club_id:js.value,role:"member",status:targetClub&&targetClub.disc?"active":"pending"});
+   if(!targetClub)throw new Error("Please choose a valid club or discipline.");
+   var targetIsDiscipline=!!(targetClub.disc||targetClub._db&&targetClub._db.is_discipline);
+   var r5=await supabaseClient.from("memberships").insert({user_id:uid,club_id:js.value,role:"member",status:targetIsDiscipline?"active":"pending"});
    if(r5.error)throw r5.error;
    if(authOK)await afterChange();else await authStep();
    return;
@@ -2080,7 +2107,7 @@ function authBoot(){
  });
 }
 
-/* ---------- Club data saved in Supabase: members and fees, events, corner pages, discipline follows ----------
+/* ---------- Club data saved in Supabase: members and fees, events, corner pages ----------
    The app already talks to a small "DB" interface (collection / doc / set / delete / onSnapshot) that was
    never switched on. This is a Supabase version of it, backed by one table: club_docs.
    Collection names carry the club prefix (tp_members, cp_notices ...), so each maps to (club_id, coll).
@@ -2091,7 +2118,8 @@ function cdMap(name){
  var best=null;
  CLUBS.forEach(function(c){if(c.prefix&&name.indexOf(c.prefix)===0&&(!best||c.prefix.length>best.prefix.length))best=c});
  if(best)return {club:best.id,coll:name.slice(best.prefix.length),pref:true};
- return {club:CLUBS.filter(function(c){return !c.prefix})[0].id,coll:name,pref:false};
+ var base=CLUBS.filter(function(c){return !c.prefix})[0]||CLUBS[0];
+ return {club:base.id,coll:name,pref:false};
 }
 // Which club_id values a collection name covers
 function cdTargets(name){
@@ -2164,9 +2192,35 @@ function cdDB(){
   batchSet:cdSetMany
  };
 }
+function deriveClubPrefix(id){
+ var slug=String(id||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");
+ return (slug||"club")+"_";
+}
+async function loadClubsFromDb(){
+ try{
+  var result=await supabaseClient.from("clubs").select("*").order("sort_order",{ascending:true});
+  if(result.error)throw result.error;
+  var rows=Array.isArray(result.data)?result.data:[];
+  var clubs=rows.filter(function(row){return row&&row.id&&row.name}).map(function(row){
+   var id=String(row.id),fallback=FALLBACK_CLUBS.filter(function(club){return club.id===id})[0],prefix=row.prefix||(fallback?fallback.prefix:deriveClubPrefix(id));
+   return {id:id,name:String(row.name),disc:row.is_discipline?id:undefined,prefix:String(prefix),photoURL:fallback&&fallback.photoURL||"",_db:row};
+  });
+  if(!clubs.length){console.warn("Supabase clubs query returned no usable rows; using fallback clubs.");return false}
+  var currentId=CL&&CL.id;
+  CLUBS=clubs;
+  CL=CLUBS.filter(function(club){return club.id===currentId})[0]||CLUBS[0];
+  applyClubTheme(CL);
+  refreshClubDropdowns();
+  return true;
+ }catch(error){
+  console.error("Supabase clubs load failed; using fallback clubs.",error);
+  return false;
+ }
+}
 buildDev();
-authBoot().then(function(){
+authBoot().then(async function(){
  DB=cdDB();dbOn=true;
+ await loadClubsFromDb();
  init();applyRole();
  var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}
  setClub(h||v||CLUBS[0].id);
