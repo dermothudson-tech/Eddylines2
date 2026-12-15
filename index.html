@@ -3,6 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Eddyline">
+<link rel="manifest" href="./site.webmanifest">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="./favicon-96x96.png" sizes="96x96">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="shortcut icon" href="./favicon.ico">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
 <title>Eddyline clubs</title>
 <meta name="claude:search" content="Eddyline is a multi-club website for canoe and kayak clubs. Noticeboard posts are limited to active members of their club or discipline. The global calendar is available to every signed-in user and includes events from all clubs and disciplines.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2234,6 +2245,11 @@ authBoot().then(async function(){
  var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}
  setClub(h||v||CLUBS[0].id);
 });
+if('serviceWorker' in navigator && location.protocol === 'https:') {
+ window.addEventListener('load', () => {
+  navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('SW registration failed', err));
+ });
+}
 })();
 </script>
 </body>
