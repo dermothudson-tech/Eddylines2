@@ -1667,7 +1667,7 @@ function startClub(){
  UN.forEach(function(u){try{if(typeof u==="function")u()}catch(e){}});UN=[];
  S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
  showClub(null);live=true;$("#f-name").hidden=true;
- renderChips();renderFeed();drawClub();loadPosts();
+ LS={racks:{},members:{},waitlist:{},notices:{}};SH={};OWN={};NSRC={};CP={};FOL={marathon:true,surfski:true,sprint:true,"wild-water-racing":true};renderChips();renderFeed();drawClub();loadPosts();clubSubs();
  loadDmMessages();
 }
 function chatThreadForMessage(threadId){
@@ -2117,8 +2117,93 @@ function authBoot(){
  });
 }
 
+/* ---------- Club data saved in Supabase: members and fees, events, corner pages, discipline follows ----------
+   The app already talks to a small "DB" interface (collection / doc / set / delete / onSnapshot) that was
+   never switched on. This is a Supabase version of it, backed by one table: club_docs.
+   Collection names carry the club prefix (tp_members, cp_notices ...), so each maps to (club_id, coll).
+   The unprefixed "notices" collection is shared across clubs (race notices), stored as club_id "shared";
+   Salmon Leap's own "club" events live under its own club_id. */
+var cdLs=[],cdN=0;
+function cdMap(name){
+ var best=null;
+ CLUBS.forEach(function(c){if(c.prefix&&name.indexOf(c.prefix)===0&&(!best||c.prefix.length>best.prefix.length))best=c});
+ if(best)return {club:best.id,coll:name.slice(best.prefix.length),pref:true};
+ return {club:CLUBS.filter(function(c){return !c.prefix})[0].id,coll:name,pref:false};
+}
+// Which club_id values a collection name covers
+function cdTargets(name){
+ var m=cdMap(name);
+ return (!m.pref&&m.coll==="notices")?{clubs:["shared",m.club],coll:"notices"}:{clubs:[m.club],coll:m.coll};
+}
+// Which club_id a document is written under
+function cdWriteClub(name,data){
+ var m=cdMap(name);
+ if(!m.pref&&m.coll==="notices")return (data&&data.disc==="club")?m.club:"shared";
+ return m.club;
+}
+function cdPoke(coll){cdLs.forEach(function(l){if(l.coll===coll)l.run()})}
+function cdFetch(t,id){
+ var q=supabaseClient.from("club_docs").select("club_id,id,data").eq("coll",t.coll).in("club_id",t.clubs);
+ if(id)q=q.eq("id",id);
+ return q.limit(5000).then(function(r){if(r.error)throw r.error;return r.data||[]});
+}
+// Load now, then reload whenever something changes (realtime), debounced
+function cdListen(name,id,render,onErr){
+ var t=cdTargets(name),dead=false,timer=null,chan=null,rec={coll:t.coll};
+ function run(){
+  if(dead)return;
+  cdFetch(t,id).then(function(rows){if(!dead)render(rows)}).catch(function(e){console.error("Saved club data failed to load",name,e);if(!dead&&onErr)onErr(e)});
+ }
+ rec.run=function(){clearTimeout(timer);timer=setTimeout(run,120)};
+ cdLs.push(rec);
+ try{
+  chan=supabaseClient.channel("cd-"+(++cdN)+"-"+t.coll)
+   .on("postgres_changes",{event:"*",schema:"public",table:"club_docs",filter:"club_id=in.("+t.clubs.join(",")+")"},rec.run)
+   .subscribe();
+ }catch(e){}
+ run();
+ return function(){dead=true;clearTimeout(timer);cdLs=cdLs.filter(function(x){return x!==rec});if(chan)try{supabaseClient.removeChannel(chan)}catch(e){}};
+}
+async function cdSetMany(name,list){
+ var m=cdMap(name),rows=list.map(function(x){return {club_id:cdWriteClub(name,x.data),coll:m.coll,id:x.id,data:x.data}});
+ var r=await supabaseClient.from("club_docs").upsert(rows,{onConflict:"club_id,coll,id"});
+ if(r.error){console.error("Couldn’t save club data",name,r.error);throw r.error}
+ // A club event can move between the shared list and the club’s own list: keep one copy
+ if(!m.pref&&m.coll==="notices"){
+  for(var i=0;i<rows.length;i++){
+   var other=rows[i].club_id==="shared"?m.club:"shared";
+   await supabaseClient.from("club_docs").delete().match({club_id:other,coll:"notices",id:rows[i].id});
+  }
+ }
+ cdPoke(m.coll);
+}
+function cdSet(name,id,o){return cdSetMany(name,[{id:id,data:o}])}
+async function cdDel(name,id){
+ var t=cdTargets(name);
+ var r=await supabaseClient.from("club_docs").delete().eq("coll",t.coll).eq("id",id).in("club_id",t.clubs).select("id");
+ if(r.error){console.error("Couldn’t delete club data",name,r.error);throw r.error}
+ if(!r.data||!r.data.length)throw new Error("Nothing was deleted");
+ cdPoke(t.coll);
+}
+function cdDB(){
+ return {
+  collection:function(name){return {onSnapshot:function(fn,err){
+   return cdListen(name,null,function(rows){fn({docs:rows.map(function(r){return {id:r.id,data:function(){return r.data}}})})},err);
+  }}},
+  doc:function(path){
+   var i=path.indexOf("/"),name=path.slice(0,i),id=path.slice(i+1);
+   return {
+    onSnapshot:function(fn,err){return cdListen(name,id,function(rows){var d=rows[0];fn({exists:!!d,data:function(){return d?d.data:undefined}})},err)},
+    set:function(o){return cdSet(name,id,o)},
+    delete:function(){return cdDel(name,id)}
+   };
+  },
+  batchSet:cdSetMany
+ };
+}
 buildDev();
 authBoot().then(function(){
+ DB=cdDB();dbOn=true;
  init();applyRole();
  var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}
  setClub(h||v||CLUBS[0].id);
