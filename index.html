@@ -38,6 +38,9 @@
 :root[data-club="wild-water"]{--bg:#E4F3F8;--surface:#FFFFFF;--ink:#0A2A36;--muted:#4A6B79;--line:#C9E3EC;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#0A7C9C;--on-accent:#FFFFFF;--stripe:#FB923C;--warn:#FFC72C;--focus:#0A7C9C;--c-club:#475569;}
 @media (prefers-color-scheme: dark){:root[data-club="wild-water"]:not([data-theme="light"]){--bg:#071E28;--surface:#0E2E3B;--ink:#E3F3F8;--muted:#98BFCC;--line:#1B4A5C;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#1096BC;--on-accent:#FFFFFF;--focus:#6CCBE8;--c-club:#94A3B8;}}
 :root[data-club="wild-water"][data-theme="dark"]{--bg:#071E28;--surface:#0E2E3B;--ink:#E3F3F8;--muted:#98BFCC;--line:#1B4A5C;--deep:#0A7C9C;--on-deep:#FFFFFF;--accent:#1096BC;--on-accent:#FFFFFF;--focus:#6CCBE8;--c-club:#94A3B8;}
+:root[data-club="south-east-stingers"]{--bg:#FBF1EA;--surface:#FFFFFF;--ink:#2A1408;--muted:#7A5A47;--line:#EBD5C6;--deep:#C2410C;--on-deep:#FFFFFF;--accent:#C2410C;--on-accent:#FFFFFF;--stripe:#FDBA74;--warn:#F2A33A;--focus:#C2410C;--c-club:#C2410C;}
+@media (prefers-color-scheme: dark){:root[data-club="south-east-stingers"]:not([data-theme="light"]){--bg:#1E0F07;--surface:#2A1710;--ink:#FBEADF;--muted:#D9B8A3;--line:#4A2A1B;--deep:#C2410C;--on-deep:#FFFFFF;--accent:#F97316;--on-accent:#1A0A02;--focus:#FDBA74;--c-club:#FDBA74;}}
+:root[data-club="south-east-stingers"][data-theme="dark"]{--bg:#1E0F07;--surface:#2A1710;--ink:#FBEADF;--muted:#D9B8A3;--line:#4A2A1B;--deep:#C2410C;--on-deep:#FFFFFF;--accent:#F97316;--on-accent:#1A0A02;--focus:#FDBA74;--c-club:#FDBA74;}
 :root[data-club="wild-water-racing"]{--bg:#EDF3F7;--surface:#FFFFFF;--ink:#102A43;--muted:#536B7B;--line:#CEDBE5;--deep:#123B63;--on-deep:#FFFFFF;--accent:#B8334A;--on-accent:#FFFFFF;--stripe:#D94A5F;--warn:#FFC72C;--focus:#B8334A;--c-club:#123B63;--c-surf:#6CCBE8;}
 @media (prefers-color-scheme: dark){:root[data-club="wild-water-racing"]:not([data-theme="light"]){--bg:#071521;--surface:#0D2334;--ink:#E8F1F7;--muted:#A5BBCB;--line:#204158;--deep:#123B63;--on-deep:#FFFFFF;--accent:#D94A5F;--on-accent:#FFFFFF;--focus:#F07A90;--c-club:#79BCE8;--c-surf:#94D5EF;}}
 :root[data-club="wild-water-racing"][data-theme="dark"]{--bg:#071521;--surface:#0D2334;--ink:#E8F1F7;--muted:#A5BBCB;--line:#204158;--deep:#123B63;--on-deep:#FFFFFF;--accent:#D94A5F;--on-accent:#FFFFFF;--focus:#F07A90;--c-club:#79BCE8;--c-surf:#94D5EF;}
@@ -317,7 +320,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
   <div id="soon"></div>
   <div id="note" class="meta" role="status"></div>
   <div id="feed"></div>
-</section><section id="v-cal" hidden></section><section id="v-corner" hidden></section><section id="v-chat" hidden></section><section id="v-thread" hidden></section><section id="v-chatprefs" hidden></section><section id="v-disc" hidden></section><section id="v-racks" hidden></section><section id="v-members" hidden></section></div></main>
+</section><section id="v-cal" hidden></section><section id="v-corner" hidden></section><section id="v-chat" hidden></section><section id="v-thread" hidden></section><section id="v-chatprefs" hidden></section><section id="v-disc" hidden></section><section id="v-members" hidden></section></div></main>
 
 <div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
@@ -351,15 +354,7 @@ function postScope(p){
  return p.club_id||p.club||"";
 }
 function isVisible(p){
- var scope=postScope(p);
- var discipline=postDiscipline(p);
- if(CL.disc){
-  return !!discipline&&discipline===CL.disc&&hasActiveMembership(CL.id);
- }
- if(discipline){
-  return hasActiveMembership(CL.id)&&hasActiveMembership(discipline);
- }
- return !!scope&&scope===CL.id&&hasActiveMembership(CL.id);
+ return hasActiveMembership(postScope(p));
 }
 function adTypes(p){return (p.types&&p.types.length)?p.types:(p.cat==="wanted"?["Wanted"]:p.cat==="sale"?["Sell"]:[])}
 function tagChips(p){return adTypes(p).map(function(t){return '<span class="tkc">'+esc(t)+'</span>'}).join("")}
@@ -398,7 +393,7 @@ function renderFeed(){
   var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
   var q=query.toLowerCase();
   var list=feedPosts().sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(p){
-    if(!isVisible(p))return false;
+    if(!isVisible(p))return false;if(CL.disc&&p.isEvent&&p.disc!==CL.disc&&p.disc!=="open")return false;
     if(filter!=="all"&&p.cat!==filter&&!(filter==="buysell"&&(p.cat==="sale"||p.cat==="wanted")))return false;
     return !q||(p.title+" "+p.body+" "+p.user).toLowerCase().indexOf(q)>-1;
   });
@@ -557,7 +552,7 @@ var supabaseClient=window.supabase&&window.supabase.createClient("https://rhmpjk
 var live=false, uid=null, liveName="", names={}, DB=null, USR=null, AS=null, fileBlob=null, postsLoadVersion=0, headerPhotoLoadVersion=0, appStatus=supabaseClient?"ready":"failed", S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};
 try{uid=localStorage.getItem("eddyline-visitor-id")}catch(e){}
 if(!uid){uid="visitor-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);try{localStorage.setItem("eddyline-visitor-id",uid)}catch(e){}}
-var CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"wild-water-racing",name:"Wild Water Racing",prefix:"dww_",disc:"wild-water-racing",photoURL:""},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
+var CLUBS=[{id:"salmon-leap",name:"Salmon Leap Canoe Club",prefix:"",photoURL:hut("#0A0A0A","#FFC72C")},{id:"thomastown",name:"Thomastown Paddlers Canoe Club",prefix:"tp_",photoURL:hut("#0B3D91","#CFE0FF")},{id:"celbridge",name:"Celbridge Paddlers Canoe Club",prefix:"cp_",photoURL:hut("#0F7A3D","#CDEFD9")},{id:"wild-water",name:"Wild Water Kayak Club",prefix:"ww_",photoURL:hut("#0A7C9C","#CDEFF7")},{id:"south-east-stingers",name:"South East Stingers",prefix:"ses_",photoURL:hut("#C2410C","#FED7AA")},{id:"wild-water-racing",name:"Wild Water Racing",prefix:"dww_",disc:"wild-water-racing",photoURL:""},{id:"marathon",name:"Marathon",prefix:"dm_",disc:"marathon",photoURL:""},{id:"surfski",name:"Surfski",prefix:"ds_",disc:"surfski",photoURL:seaBanner()},{id:"sprint",name:"Sprint",prefix:"dp_",disc:"sprint",photoURL:""}], CL=CLUBS[0], UN=[], SH={}, OWN={}, NSRC={};
 function col(n){return CL.prefix+n}
 function seaBanner(){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice"><rect width="400" height="200" fill="#9ED8E8"/><circle cx="320" cy="50" r="26" fill="#FFE9A8"/><path d="M0 120Q50 100 100 120T200 120T300 120T400 120V200H0Z" fill="#2E86A6"/><path d="M0 150Q50 132 100 150T200 150T300 150T400 150V200H0Z" fill="#1F6E8F"/><path d="M120 128Q200 142 290 126Q200 122 120 128Z" fill="#F2C230"/><circle cx="205" cy="116" r="6" fill="#10223F"/><path d="M205 122v8M165 108l80 24" stroke="#10223F" stroke-width="3" stroke-linecap="round"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
 function hut(a,b){var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" fill="'+b+'"/><rect y="86" width="120" height="34" fill="#2B6A78"/><rect x="22" y="48" width="76" height="40" fill="#F2EDE4"/><path d="M14 50 60 20l46 30Z" fill="'+a+'"/><rect x="52" y="62" width="16" height="26" fill="'+a+'"/><rect x="30" y="58" width="14" height="12" fill="#BFD9E3"/><rect x="76" y="58" width="14" height="12" fill="#BFD9E3"/></svg>';return "data:image/svg+xml,"+encodeURIComponent(svg)}
@@ -638,8 +633,6 @@ async function publishLive(facts){
       user:String(uid||""),
       name:String(currentDisplayName()||"").trim()||String(nameInput.value||"").trim()||"Paddler",
       club:CL.id,
-      club_id:CL.disc?"":CL.id,
-      scope_id:CL.disc||CL.id,
       shared:(postCategory==="buysell"||postCategory==="random"||(postCategory==="announce"&&!!CL.disc)),
       disc:CL.disc||""
     };
@@ -668,7 +661,7 @@ async function publishLive(facts){
     $("#composer").open=false;filter="all";query="";$("#q").value="";renderChips();renderFeed();note("");window.scrollTo({top:0});
   }catch(error){console.error(error);note("Couldn’t post. Check your Supabase table and storage policies, then try again.")}
 }
-var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={racks:{},members:{},waitlist:{},notices:{}};
+var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={members:{},notices:{}};
 var FEES={Adult:120,Student:70,Junior:50,Family:200};
 var DISC=[{id:"marathon",name:"Marathon",d:"Long-distance races on rivers and flatwater, often with portages."},{id:"surfski",name:"Surfski",d:"Open-water racing in long, fast sit-on-top boats on the sea, bays and lakes."},{id:"sprint",name:"Sprint",d:"Short straight-line races on flatwater, from a few hundred metres up to 1,000 m."},{id:"wild-water-racing",name:"Wild Water Racing",d:"Racing on wild water rivers and rapids."}];
 var DN={marathon:"Marathon",surfski:"Surfski",sprint:"Sprint","wild-water-racing":"Wild Water Racing",club:"Club event",open:"Open event"}, FOL={marathon:true,surfski:true,sprint:true,"wild-water-racing":true}, NC={};
@@ -687,29 +680,7 @@ function del(c,id){
  if(!dbOn){delete LS[c][id];drawClub();return}
  if(c==="notices")return DB.doc((NSRC[id]||"notices")+"/"+id).delete().catch(fail);
  return DB.doc(col(c)+"/"+id).delete().catch(fail)}
-function rid(i){return "r"+String(1000+i).slice(1)}
 function stat(d){var n=days(d);return n<0?["over","Overdue"]:n<=30?["soon","Due soon"]:["paid","Paid"]}
-function drawRacks(){
- var el=$("#v-racks");if(!el)return;
- var ids=Object.keys(LS.racks).sort(),occ=ids.filter(function(i){return LS.racks[i].who}).length,h="<h2>Boat racks</h2>";
- if(!ids.length){
-  h+=isAdmin?'<div class="panel"><p>Set up your club’s rack spaces. You can change allocations at any time.</p><input id="rk-n" type="number" min="1" max="60" placeholder="How many spaces?" aria-label="Number of rack spaces"><button class="btn" data-a="setup" type="button">Create racks</button></div>':'<p class="empty">Your club hasn’t set up its racks yet.</p>';
-  el.innerHTML=h;return}
- h+='<p class="meta">'+occ+' of '+ids.length+' spaces taken. Gold means the allocation ends within 60 days. Red means it has ended.</p><div class="rackgrid">';
- ids.forEach(function(i){var r=LS.racks[i],c="rk";if(r.who){c+=" taken";if(r.until){var d=days(r.until);if(d<0)c+=" over";else if(d<=60)c+=" soon"}}
-  h+='<button class="'+c+'" type="button" data-r="'+i+'" aria-pressed="'+(sel===i)+'"><b>'+r.n+'</b><span>'+(r.who?esc(r.who):"Free")+'</span></button>'});
- h+='</div>';
- if(sel&&LS.racks[sel]){var r=LS.racks[sel];
-  h+='<div class="panel"><h3>Space '+r.n+'</h3>';
-  if(isAdmin)h+='<datalist id="mlist">'+Object.keys(LS.members).map(function(m){return '<option value="'+esc(LS.members[m].name)+'">'}).join("")+'</datalist><input id="rk-who" list="mlist" placeholder="Member" value="'+esc(r.who||"")+'" aria-label="Member"><input id="rk-boat" placeholder="Boat" value="'+esc(r.boat||"")+'" aria-label="Boat"><input id="rk-until" type="date" value="'+esc(r.until||addDays(today,365))+'" aria-label="Allocated until"><div><button class="btn" data-a="save" type="button">Save allocation</button> <button class="act" data-a="free" type="button">Free this space</button></div>';
-  else h+=r.who?'<p>'+esc(r.who)+(r.boat?', '+esc(r.boat):'')+(r.until?', until '+fdate(r.until):'')+'</p>':'<p>This space is free. Join the waiting list below.</p>';
-  h+='</div>'}
- var tk=ids.filter(function(i){return LS.racks[i].who});
- h+='<h3>Who has which space</h3>'+(tk.length?tk.map(function(i){var r=LS.racks[i];return '<div class="rowline"><span><b>Space '+r.n+'</b> '+esc(r.who)+(r.boat?', '+esc(r.boat):'')+'</span><span class="meta">'+(r.until?'until '+fdate(r.until):'')+'</span></div>'}).join(""):'<p class="meta">No allocations yet.</p>');
- var w=Object.keys(LS.waitlist).sort(function(a,b){return (LS.waitlist[a].ts||0)-(LS.waitlist[b].ts||0)});
- h+='<h3>Waiting list</h3>'+(w.length?w.map(function(k,i){return '<div class="rowline"><span>'+(i+1)+'. '+esc(LS.waitlist[k].name)+'</span>'+(isAdmin?'<button class="act" data-a="wdel" data-id="'+k+'" type="button">Remove</button>':'')+'</div>'}).join(""):'<p class="meta">Nobody is waiting.</p>')+'<div class="panel"><input id="wl-n" placeholder="Your name" aria-label="Your name" maxlength="40"><button class="act" data-a="join" type="button">Join waiting list</button></div>';
- el.innerHTML=h;
-}
 function drawMembers(){
  var el=$("#v-members");if(!el)return;
  var h="<h2>Members and fees</h2>";
@@ -722,7 +693,7 @@ function drawMembers(){
  h+='<p class="meta">Record payments by hand for now. Online card payments can be added later.</p>';
  el.innerHTML=h;
 }
-function drawClub(){drawRacks();drawMembers();drawDisc();drawCal();drawSoon();drawCorner();clubBtn();drawChatBadges()}
+function drawClub(){drawMembers();drawDisc();drawCal();drawSoon();drawCorner();clubBtn();drawChatBadges()}
 var editId=null, calSel=null, calMode="month", fDisc="all", fClub="all", ALL={}, allOn=false;
 var CAL={y:+today.slice(0,4),m:+today.slice(5,7)-1}, DCOL={marathon:"var(--c-route)",surfski:"var(--c-surf)",sprint:"var(--c-race)","wild-water-racing":"var(--c-race)",club:"var(--c-club)",open:"var(--c-gear)"};
 function linkCard(t){
@@ -947,20 +918,16 @@ $("#v-corner").addEventListener("click",function(e){
  if(a==="cpsave")saveCorner();
 });
 
-var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_KEY="eddyline-chat-v5", CH=null, curT=null, ret={view:"board",scroll:0};
+var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-stringers","sprint national championships":"mock-sprintnats"}, CHAT_KEY="eddyline-chat-v6", CH=null, curT=null, ret={view:"board",scroll:0};
 function mk(who,text,ago,me){var o={who:who,text:text,ts:Date.now()-ago};if(me)o.me=true;return o}
 function sy(text,ago){return {sys:true,text:text,ts:Date.now()-ago}}
 function seedThreads(){
- var H=3600000,D=86400000,t={};
+ var t={};
  function add(id,kind,title,club,msgs,un,mn,sub){t[id]={id:id,kind:kind,title:title,club:club,sub:sub||"",msgs:msgs,unread:un||0,mentionUnread:mn||0}}
- add("g:general","global","General","",[sy("Global channel, open to every club",6*D),mk("Mara Quinn","Welcome everyone. Share race news and lifts here.",5*D),mk("Dermot Hudson","Anyone heading to the open water session on Saturday?",3*H),mk("Conor Byrne","@You I can bring a spare boat if you need one.",2*H)],2,1);
- add("g:lifts","global","Race lifts and logistics","",[sy("Global channel, open to every club",8*D),mk("Aoife Nolan","Two seats free from Dublin to the next race.",D)],0);
- CLUBS.filter(function(c){return !c.disc}).forEach(function(c){
-  var m=[sy("Channel created for "+c.name,9*D)],u=0;
-  if(c.id==="thomastown"){m.push(mk("Dermot Hudson","Training this Thursday at 7, usual spot.",5*H),mk("Mara Quinn","I'll bring the new paddles to try.",4*H),mk("Dermot Hudson","Bring a light too, it gets dark early.",1*H));u=3}
-  add("c:"+c.id+":chat","club","Club chat",c.id,m,u);
- });
- add("c:thomastown:coach","club","Coaching and training","thomastown",[sy("Channel created for Thomastown Paddlers Canoe Club",12*D),mk("Coach Adaeze","The interval plan is in the Members corner.",2*D)],0);
+ // Real channels, created empty. Messages come from the database.
+ add("g:general","global","General","",[sy("Global channel, open to every club",0)],0);
+ add("g:lifts","global","Race lifts and logistics","",[sy("Global channel, open to every club",0)],0);
+ CLUBS.filter(function(c){return !c.disc}).forEach(function(c){add("c:"+c.id+":chat","club","Club chat",c.id,[sy("Channel created for "+c.name,0)],0)});
  return t;
 }
 function migrateChat(o){
@@ -976,7 +943,7 @@ function migrateChat(o){
  });
  return o;
 }
-function loadChat(){try{var r=localStorage.getItem(CHAT_KEY);if(r){var o=JSON.parse(r);if(o&&o.threads)return migrateChat(o)}}catch(e){}return {v:1,threads:seedThreads(),prefs:{},quiet:false,pinned:{}}}
+function loadChat(){try{localStorage.removeItem("eddyline-chat-v5")}catch(e){}try{var r=localStorage.getItem(CHAT_KEY);if(r){var o=JSON.parse(r);if(o&&o.threads)return migrateChat(o)}}catch(e){}return {v:1,threads:seedThreads(),prefs:{},quiet:false,pinned:{}}}
 function saveChat(){try{var stored=Object.assign({},CH),threads={},prefs={},pinned={};Object.keys(CH.threads).forEach(function(k){var t=CH.threads[k];if(!t||t.kind==="dm"||t.kind==="group-dm")return;threads[k]=t;if(CH.prefs&&CH.prefs[k])prefs[k]=CH.prefs[k];if(CH.pinned&&CH.pinned[k])pinned[k]=true});stored.threads=threads;stored.prefs=prefs;stored.pinned=pinned;localStorage.setItem(CHAT_KEY,JSON.stringify(stored))}catch(e){}}
 CH=loadChat();
 saveChat();
@@ -1559,6 +1526,7 @@ function eventFeedPost(e){
 function feedPosts(){
  var extra=noticePosts();
  allEvents().forEach(function(e){var id="n"+e.id;if(!extra.some(function(p){return String(p.id)===id}))extra.push(eventFeedPost(e))});
+ extra.forEach(function(p){p.isEvent=true});
  return posts.concat(extra);
 }
 function openCalendarPost(id,tid){
@@ -1590,18 +1558,8 @@ $("#v-disc").addEventListener("click",function(e){
  if(a==="ndel"){del("notices",id);if(!dbOn)feedRefresh()}
  if(a==="fol"){FOL[id]=!FOL[id];if(dbOn)DB.doc(col("club")+"/follows").set({follows:FOL}).catch(fail);else{drawClub();feedRefresh()}}
 });
-function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","disc","racks","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner()}
+function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","disc","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner()}
 $("#tabs").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b)setView(b.getAttribute("data-v"))});
-$("#v-racks").addEventListener("click",function(e){
- var b=e.target.closest("[data-r],[data-a]");if(!b)return;
- if(b.hasAttribute("data-r")){sel=b.getAttribute("data-r");drawRacks();return}
- var a=b.getAttribute("data-a"),v=function(i){return $(i).value.trim()};
- if(a==="setup"){var n=Math.min(60,parseInt($("#rk-n").value,10)||0);if(!n)return;var p=Promise.resolve();for(var i=1;i<=n;i++)(function(i){p=p.then(function(){return put("racks",rid(i),{n:i,who:"",boat:"",until:""})})})(i)}
- if(a==="save"&&sel){if(!v("#rk-who"))return;put("racks",sel,{n:LS.racks[sel].n,who:v("#rk-who"),boat:v("#rk-boat"),until:$("#rk-until").value})}
- if(a==="free"&&sel)put("racks",sel,{n:LS.racks[sel].n,who:"",boat:"",until:""});
- if(a==="join"){if(!v("#wl-n"))return;put("waitlist","w"+Date.now().toString(36),{name:v("#wl-n"),ts:Date.now()})}
- if(a==="wdel")del("waitlist",b.getAttribute("data-id"));
-});
 $("#v-members").addEventListener("click",function(e){
  var b=e.target.closest("[data-a]");if(!b)return;
  var a=b.getAttribute("data-a"),id=b.getAttribute("data-id");
@@ -1669,7 +1627,7 @@ function adObj(d){
 function clubSubs(){
  snap(DB.collection("notices"),function(s){SH=docs(s);mergeN();drawClub();feedRefresh()});
  if(CL.disc)return;
- ["racks","members","waitlist"].forEach(function(k){snap(DB.collection(col(k)),function(s){LS[k]=docs(s);drawClub()})});
+ ["members"].forEach(function(k){snap(DB.collection(col(k)),function(s){LS[k]=docs(s);drawClub()})});
  if(CL.prefix)snap(DB.collection(col("notices")),function(s){OWN=docs(s);mergeN();drawClub();feedRefresh()});
  snap(DB.doc(col("club")+"/follows"),function(s){FOL=(s.exists&&s.data().follows)||{marathon:true,surfski:true,sprint:true,"wild-water-racing":true};drawClub();feedRefresh()});
 }
@@ -1677,7 +1635,7 @@ function startClub(){
  UN.forEach(function(u){try{if(typeof u==="function")u()}catch(e){}});UN=[];
  S={posts:[],likes:[],rsvps:[],comments:[],ads:[],adlikes:[],adcomments:[]};posts=[];liked={};rsvped={};open={};sel=null;editId=null;openEv=null;pd=null;filter="all";query="";$("#q").value="";
  showClub(null);live=true;$("#f-name").hidden=true;
- LS={racks:{},members:{},waitlist:{},notices:{}};SH={};OWN={};NSRC={};CP={};FOL={marathon:true,surfski:true,sprint:true,"wild-water-racing":true};renderChips();renderFeed();drawClub();loadPosts();clubSubs();
+ LS={members:{},notices:{}};SH={};OWN={};NSRC={};CP={};FOL={marathon:true,surfski:true,sprint:true,"wild-water-racing":true};renderChips();renderFeed();drawClub();loadPosts();clubSubs();
  loadDmMessages();
 }
 function chatThreadForMessage(threadId){
@@ -1787,13 +1745,13 @@ function setClub(id){
  CL=CLUBS.filter(function(x){return x.id===id})[0]||CLUBS[0];
  corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
  document.documentElement.setAttribute("data-club",CL.id);
- document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="racks"||v==="members")});buildDD();showClub(null);cnote("");
+ document.title=CL.name;$("#club-img").alt=CL.disc?"":CL.name+" clubhouse";Array.prototype.forEach.call($("#tabs").children,function(b){var v=b.getAttribute("data-v");b.hidden=!!CL.disc&&(v==="disc"||v==="members")});buildDD();showClub(null);cnote("");
  isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");buildCatSelect();loadClubHeaderPhoto();clubBtn();membershipNote();
  try{localStorage.setItem("eddyline-club",CL.id)}catch(e){}
  setView("board");
  startClub();
 }
-var SW={"salmon-leap":"linear-gradient(135deg,#0A0A0A 50%,#FFC72C 50%)","thomastown":"linear-gradient(135deg,#0B3D91 50%,#FFFFFF 50%)","celbridge":"linear-gradient(135deg,#0F7A3D 50%,#FFFFFF 50%)","wild-water":"linear-gradient(135deg,#0A7C9C 50%,#FB923C 50%)","marathon":"#1B7F8C","surfski":"#7A5BA6","sprint":"#B8334A"};
+var SW={"salmon-leap":"linear-gradient(135deg,#0A0A0A 50%,#FFC72C 50%)","thomastown":"linear-gradient(135deg,#0B3D91 50%,#FFFFFF 50%)","celbridge":"linear-gradient(135deg,#0F7A3D 50%,#FFFFFF 50%)","wild-water":"linear-gradient(135deg,#0A7C9C 50%,#FB923C 50%)","south-east-stingers":"linear-gradient(135deg,#C2410C 50%,#FDBA74 50%)","marathon":"#1B7F8C","surfski":"#7A5BA6","sprint":"#B8334A"};
 function buildDD(){
  var grp=function(t,c,list){return '<div class="ddh" style="background:'+c+'">'+t+'</div>'+list.map(function(x){return '<button type="button" role="option" class="ddi" data-c="'+x.id+'" aria-selected="'+(CL.id===x.id)+'"><i style="background:'+SW[x.id]+'"></i>'+esc(x.name)+'</button>'}).join("")};
  $("#cs-list").innerHTML=grp("Clubs","#1E3A5F",CLUBS.filter(function(x){return !x.disc}))+grp("Disciplines","#6B3FA0",CLUBS.filter(function(x){return x.disc}));
@@ -1805,11 +1763,7 @@ $("#cs-list").addEventListener("click",function(e){var b=e.target.closest("[data
 document.addEventListener("click",closeDD);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDD()});
 window.addEventListener("hashchange",function(){if(authOK)setClub(location.hash.slice(1))});
-(function(){var n=[["Mara Quinn","Dagger Axiom",120],["Dev Patel","Pyranha Fusion",15],["Sofia Lindgren","Valley Etain",-20],["Tom Ferris","Epic V7",300],["Hannah Oyelaran","Perception Sound",45]];
- for(var i=1;i<=18;i++)LS.racks[rid(i)]={n:i,who:"",boat:"",until:""};
- n.forEach(function(x,i){LS.racks[rid(i*2+1)]={n:i*2+1,who:x[0],boat:x[1],until:addDays(today,x[2])};LS.members["d"+i]={name:x[0],type:["Adult","Student","Adult","Family","Junior"][i],paidUntil:addDays(today,x[2]+(i===2?0:200))}});
- LS.waitlist.w1={name:"Conor Byrne",ts:1};
-})();
+
 var headerPhotoSaving=false;
 drawClub();
 function canChangeHeaderPhoto(){return !!(authOK&&session&&isAdmin&&AS)}
