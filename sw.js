@@ -1,4 +1,4 @@
-const CACHE = "eddyline-shell-v9";
+const CACHE = "eddyline-shell-v11";
 const SHELL = [
   "./",
   "./index.html",
@@ -77,8 +77,9 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-icon: "./kayak-icon.png?v=9",
-badge: "./kayak-badge.png?v=9",
+      icon: "./kayak-icon.png?v=11",
+      badge: "./kayak-badge.png?v=11",
+      image: "./kayak-icon.png?v=11",
       data: { url: data.url || "./" }
     })
   );
