@@ -1093,7 +1093,7 @@ function subLabel(t){
 function drawInbox(){
  var el=$("#v-chat");if(!el)return;
  var ts=visT().sort(function(a,b){var pa=CH.pinned&&CH.pinned[a.id]?1:0,pb=CH.pinned&&CH.pinned[b.id]?1:0;return (pb-pa)||(lastTs(b)-lastTs(a))});
- var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="newc" type="button" data-c="newchat" aria-label="New message">+</button><button class="chip" type="button" data-c="prefs">Settings</button></span></div>';
+ var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="newc" type="button" data-c="newchat" aria-label="New message">+</button><button class="chip" type="button" data-c="prefs" aria-label="Settings">⚙️</button></span></div>';
  h+=ts.map(function(t){
   var g=t.kind==="global",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",
   sn=(lm&&!lm.sys)?(lm.me?"You":displayAuthorName(lm.who).split(" ")[0]):"",tx=lm?lm.text:"No messages yet";
