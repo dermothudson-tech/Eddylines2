@@ -1081,12 +1081,11 @@ function drawChatBadges(){var n=totalUnread(),el=$("#chat-ub");if(el){el.textCon
 function chatTime(ts){var d=new Date(ts),n=new Date();if(d.toDateString()===n.toDateString())return d.toLocaleTimeString("en-IE",{hour:"2-digit",minute:"2-digit"});if(d.toDateString()===new Date(Date.now()-86400000).toDateString())return "Yesterday";return d.toLocaleDateString("en-IE",{day:"numeric",month:"short"})}
 function dayLabel(ts){var d=new Date(ts);if(d.toDateString()===new Date().toDateString())return "Today";if(d.toDateString()===new Date(Date.now()-86400000).toDateString())return "Yesterday";return d.toLocaleDateString("en-IE",{weekday:"short",day:"numeric",month:"short"})}
 function tclub(t){if(t.club)return t.club;var p=t.id.split(":");return (t.kind==="event"&&p.length>2)?p[1]:""}
-function kindLabel(t){if(t.kind==="event")return tclub(t)?"📍 Club Event":"🌍 Shared Event";if(t.kind==="group-dm")return "Group private message · "+t.participantIds.length+" members";return {global:"Global",club:"📍 Club",event:"Event",dm:"DM",post:"Post"}[t.kind]||""}
 function subLabel(t){
  if(t.kind==="global")return "Global channel, all clubs";
  if(t.kind==="club")return "Club channel, "+cn(t.club);
  var w=tclub(t)?cn(tclub(t)):"shared by all clubs";
- if(t.kind==="group-dm")return "Group private message · "+t.participantIds.length+" members";
+ if(t.kind==="group-dm")return "Private group chat";
  if(t.kind==="dm")return "Private message";
  return (t.kind==="event"?"Event thread, ":"Post thread, ")+w;
 }
@@ -1095,9 +1094,9 @@ function drawInbox(){
  var ts=visT().sort(function(a,b){var pa=CH.pinned&&CH.pinned[a.id]?1:0,pb=CH.pinned&&CH.pinned[b.id]?1:0;return (pb-pa)||(lastTs(b)-lastTs(a))});
  var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="newc" type="button" data-c="newchat" aria-label="New message">+</button><button class="chip" type="button" data-c="prefs" aria-label="Settings">⚙️</button></span></div>';
  h+=ts.map(function(t){
-  var g=t.kind==="global",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",
-  sn=(lm&&!lm.sys)?(lm.me?"You":displayAuthorName(lm.who).split(" ")[0]):"",tx=lm?lm.text:"No messages yet";
-  return '<button class="crow'+(g?' glob':'')+(n?' unr':'')+'" type="button" data-t="'+esc(t.id)+'"><span class="ctx"><b>'+(pn?'📌 ':'')+(g?'🌍 ':'')+esc(t.title)+'</b><span class="cpv"><span class="ckind">'+kindLabel(t)+'</span> '+(sn?'<span class="snd">'+esc(sn)+':</span> ':'')+esc(tx)+'</span></span><span class="cmeta"><span class="ctime">'+chatTime(lastTs(t))+'</span>'+(n?'<span class="ub">'+n+'</span>':(off?'<span aria-label="Muted">🔕</span>':''))+'</span></button>';
+  var group=t.kind==="group-dm",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",tx=lm?lm.text:"No messages yet";
+  var description=(group?'<span class="ckind">'+esc(t.subject||t.title)+'</span> ':"")+esc(tx);
+  return '<button class="crow'+(n?' unr':'')+'" type="button" data-t="'+esc(t.id)+'"><span class="ctx"><b>'+(pn?'📌 ':'')+esc(group?"Group chat":t.title)+'</b><span class="cpv">'+description+'</span></span><span class="cmeta"><span class="ctime">'+chatTime(lastTs(t))+'</span>'+(n?'<span class="ub">'+n+'</span>':(off?'<span aria-label="Muted">🔕</span>':''))+'</span></button>';
  }).join("");
  el.innerHTML=h;
 }
@@ -1139,7 +1138,7 @@ function closeThread(){
  setView(r.view,true);renderFeed();drawSoon();drawChatBadges();drawCal();
  window.scrollTo(0,r.scroll);
 }
-var sendingMsg=false,chatLiveIds={},chatCloudThreads={},dmProfiles={},dmThreadIds={},dmRealtimeChannel=null,chatMessagesChannel=null,chatMembers=[],selectedChatMembers=[],chatSearch="",chatMemberLoading=0,dmLoadVersion=0,chatAuthEpoch=0,chatStarting=false;
+var sendingMsg=false,chatLiveIds={},chatCloudThreads={},dmProfiles={},dmThreadIds={},dmRealtimeChannel=null,chatMessagesChannel=null,chatMembers=[],selectedChatMembers=[],chatSearch="",chatSubject="",chatMemberLoading=0,dmLoadVersion=0,chatAuthEpoch=0,chatStarting=false;
 async function sendMsg(){
  var i=$("#cin"),tx=i?i.value.trim():"",threadId=curT;if(!tx||!threadId||sendingMsg)return;
  var requestEpoch=chatAuthEpoch;
@@ -1181,8 +1180,9 @@ function refreshDmNames(){
   if(!t||(t.kind!=="dm"&&t.kind!=="group-dm"))return;
   var seen={},others=(t.participantIds||[]).filter(function(participantId){if(participantId===uid||seen[participantId])return false;seen[participantId]=true;return true});
   t.otherNames=others.map(dmThreadName);
-  t.title=t.kind==="group-dm"?["You"].concat(t.otherNames).join(", "):(t.otherNames[0]||"Member");
-  t.sub=t.kind==="group-dm"?t.participantIds.length+" members":"Direct message";
+  if(t.kind==="group-dm"&&!t.subject)t.subject="Group chat";
+  t.title=t.kind==="group-dm"?t.subject:(t.otherNames[0]||"Member");
+  t.sub=t.kind==="group-dm"?"Private group chat":"Direct message";
   (t.msgs||[]).forEach(function(message){
    if(message.senderId)message.who=message.senderId===uid?"You":dmThreadName(message.senderId);
   });
@@ -1194,10 +1194,13 @@ function dmThreadState(thread,participantIds){
  var threadId=String(thread.id),ids=participantIds.filter(function(id,index,list){return id&&list.indexOf(id)===index}),isGroup=!!thread.is_group||ids.length>2;
  var otherIds=ids.filter(function(id){return id!==uid});
  var otherNames=Array.isArray(thread.otherNames)?thread.otherNames.slice():otherIds.map(dmThreadName);
- var title=isGroup?["You"].concat(otherNames).join(", "):(otherNames[0]||"Member");
  var id=threadId,t=CH.threads[id];
- if(!t)t=CH.threads[id]={id:id,threadId:threadId,kind:isGroup?"group-dm":"dm",userId:uid,participantIds:ids,otherNames:otherNames,title:title,sub:isGroup?ids.length+" members":"Direct message",createdAt:Date.parse(thread.created_at)||Date.now(),msgs:[],unread:0,mentionUnread:0};
- else{t.kind=isGroup?"group-dm":"dm";t.threadId=threadId;t.userId=uid;t.participantIds=ids;t.otherNames=otherNames;t.title=title;t.sub=isGroup?ids.length+" members":"Direct message"}
+ var subject=isGroup&&typeof thread.title==="string"?thread.title.trim():"";
+ if(isGroup&&!subject&&t)subject=t.subject||"";
+ if(isGroup&&!subject)subject="Group chat";
+ var title=isGroup?subject:(otherNames[0]||"Member");
+ if(!t)t=CH.threads[id]={id:id,threadId:threadId,kind:isGroup?"group-dm":"dm",userId:uid,participantIds:ids,otherNames:otherNames,subject:subject,title:title,sub:isGroup?"Private group chat":"Direct message",createdAt:Date.parse(thread.created_at)||Date.now(),msgs:[],unread:0,mentionUnread:0};
+ else{t.kind=isGroup?"group-dm":"dm";t.threadId=threadId;t.userId=uid;t.participantIds=ids;t.otherNames=otherNames;t.subject=subject;t.title=title;t.sub=isGroup?"Private group chat":"Direct message"}
  dmThreadIds[threadId]=id;
  return t;
 }
@@ -1233,10 +1236,10 @@ async function loadDmMessages(){
   if(!ids.length){drawInbox();return}
   var participantResult=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("thread_id",ids);
   if(participantResult.error)throw participantResult.error;
-  var threadResult=await supabaseClient.from("dm_threads").select("id,is_group").in("id",ids);
+  var threadResult=await supabaseClient.from("dm_threads").select("id,title,is_group").in("id",ids);
   if(threadResult.error)throw threadResult.error;
-  var groupFlags={},byThread={},otherIds=[];
-  (threadResult.data||[]).forEach(function(row){groupFlags[String(row.id)]=!!row.is_group});
+  var groupFlags={},threadTitles={},byThread={},otherIds=[];
+  (threadResult.data||[]).forEach(function(row){groupFlags[String(row.id)]=!!row.is_group;threadTitles[String(row.id)]=row.title});
   (participantResult.data||[]).forEach(function(row){
    (byThread[String(row.thread_id)]=byThread[String(row.thread_id)]||[]).push(row.user_id);
    if(row.user_id!==uid&&otherIds.indexOf(row.user_id)===-1)otherIds.push(row.user_id);
@@ -1263,7 +1266,7 @@ async function loadDmMessages(){
    if(!otherParticipantIds.length)return;
    threadIds.push(threadId);
    var otherNames=otherParticipantIds.map(function(id){return Object.prototype.hasOwnProperty.call(resolvedNames,id)?resolvedNames[id]:dmThreadName(id)});
-   dmThreadState({id:threadId,title:null,is_group:!!groupFlags[threadId]||participants.length>2,created_at:null,otherNames:otherNames},participants);
+   dmThreadState({id:threadId,title:threadTitles[threadId]||null,is_group:!!groupFlags[threadId]||participants.length>2,created_at:null,otherNames:otherNames},participants);
   });
   refreshDmNames();
   if(!threadIds.length){return}
@@ -1299,12 +1302,15 @@ async function getCurrentDmUser(){
  if(!authOK||!uid||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
  return user;
 }
-async function findOrCreateDmThread(otherIds){
+async function findOrCreateDmThread(otherIds,subject){
  var requestEpoch=chatAuthEpoch;
  var user=await getCurrentDmUser();
  if(requestEpoch!==chatAuthEpoch||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
  var wanted=[user.id].concat(otherIds).filter(function(id,index,list){return id&&list.indexOf(id)===index}).sort();
  var isGroup=wanted.length>2;
+ var groupSubject=typeof subject==="string"?subject.trim():"";
+ if(isGroup&&!groupSubject)throw new Error("A subject is required for group chats.");
+ if(groupSubject.length>80)throw new Error("Group chat subjects must be 80 characters or fewer.");
  var matched=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("user_id",wanted);
  if(matched.error)throw matched.error;
  if(requestEpoch!==chatAuthEpoch||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
@@ -1323,21 +1329,24 @@ async function findOrCreateDmThread(otherIds){
    var participants=(allByThread[id]||[]).slice().sort();
    return participants.length===wanted.length&&participants.every(function(memberId,index){return memberId===wanted[index]});
   })[0];
-  if(found)return {thread:{id:found,title:isGroup?"Group chat":null,is_group:isGroup,created_at:null},participants:allByThread[found]};
+  if(found)return loadDmThreadMetadata(found,user.id);
  }
- var threadId=await createNewDmThread(otherIds,user);
+ var threadId=await createNewDmThread(otherIds,user,groupSubject);
  return loadDmThreadMetadata(threadId,user.id);
 }
-async function createNewDmThread(otherIds,user){
+async function createNewDmThread(otherIds,user,subject){
  if(!user||!user.id)throw new Error("Couldn’t get the signed-in user.");
  var requestEpoch=chatAuthEpoch;
  var currentUser=await getDmAuthUser();
  if(currentUser.id!==user.id)throw new Error("Your sign-in changed. Please try again.");
  var selectedOtherIds=otherIds.filter(function(id,index,list){return id&&id!==user.id&&list.indexOf(id)===index});
  if(!selectedOtherIds.length)throw new Error("Select at least one other member to start a chat.");
+ var groupSubject=typeof subject==="string"?subject.trim():"";
+ if(selectedOtherIds.length>1&&!groupSubject)throw new Error("A subject is required for group chats.");
+ if(groupSubject.length>80)throw new Error("Group chat subjects must be 80 characters or fewer.");
  const {data:threadId,error}=await supabaseClient.rpc("create_dm_thread",{
   p_other_user_ids:selectedOtherIds,
-  p_title:selectedOtherIds.length>1?"Group chat":null
+  p_title:selectedOtherIds.length>1?groupSubject:null
  });
  if(error)throw error;
  if(requestEpoch!==chatAuthEpoch)throw new Error("Your sign-in changed. Please try again.");
@@ -1371,15 +1380,16 @@ async function openDm(otherId){
  if(!session||!authOK||!uid||!otherId||otherId===uid){note("This member can’t be messaged right now.");return}
  await openDmThread([otherId]);
 }
-async function openGroupDm(otherIds){
+async function openGroupDm(otherIds,subject){
  if(!session||!authOK||!uid||otherIds.length<2){note("Select at least two other members for a group chat.");return}
- await openDmThread(otherIds);
+ if(typeof subject!=="string"||!subject.trim()){note("A subject is required for group chats.");return}
+ await openDmThread(otherIds,subject.trim());
 }
-async function openDmThread(otherIds){
+async function openDmThread(otherIds,subject){
  var requestEpoch=chatAuthEpoch;
  try{
   subscribeToDmMessages();
-  var result=await findOrCreateDmThread(otherIds);
+  var result=await findOrCreateDmThread(otherIds,subject);
   if(requestEpoch!==chatAuthEpoch)return;
   var t=dmThreadState(result.thread,result.participants);
   ret={view:view,scroll:window.scrollY};
@@ -1485,13 +1495,14 @@ function openNameModal(required){
 }
 async function openModal(){
  var request=++chatMemberLoading,m=$("#modal");
- chatMembers=[];selectedChatMembers=[];chatSearch="";chatStarting=false;
+ chatMembers=[];selectedChatMembers=[];chatSearch="";chatSubject="";chatStarting=false;
  function draw(message){
   if(request!==chatMemberLoading)return;
   var visible=chatMembers.filter(function(u){return (u.name+" "+u.email).toLowerCase().indexOf(chatSearch.toLowerCase())!==-1});
   var emptyMessage=chatMembers.length?"No members match this search.":(message?"":"No other active members in this club.");
   var noMatchHidden=visible.length>0||(!chatMembers.length&&!!message);
-  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin:0 0 10px">New chat</h3>'+(message?'<p class="meta" role="status">'+esc(message)+'</p>':"")+'<input class="pe" id="chat-member-search" type="search" placeholder="Search by name or email" aria-label="Search members" value="'+escA(chatSearch)+'"'+(!chatMembers.length&&!!message?' disabled':'')+'>'+(visible.map(function(u){var selected=selectedChatMembers.indexOf(u.id)!==-1;return '<button class="crow" type="button" data-nc="'+escA(u.id)+'" data-search="'+escA((u.name+" "+u.email).toLowerCase())+'" aria-pressed="'+selected+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+esc(u.email||"Active member")+'</span></span><span aria-hidden="true">'+(selected?"✓":"+")+'</span></button>'}).join(""))+'<p class="meta" id="chat-no-match"'+(noMatchHidden?' hidden':'')+'>'+esc(emptyMessage)+'</p><p class="meta" id="chat-start-error" role="alert" hidden></p><div class="arow"><button class="btn" type="button" data-nc-start'+(selectedChatMembers.length?"":' disabled')+'>Start chat'+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")+'</button><button class="act" type="button" data-nc-close>Cancel</button></div></div>';
+  var isGroup=selectedChatMembers.length>1,startDisabled=!selectedChatMembers.length||(isGroup&&!chatSubject.trim());
+  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin:0 0 10px">New chat</h3>'+(message?'<p class="meta" role="status">'+esc(message)+'</p>':"")+'<input class="pe" id="chat-member-search" type="search" placeholder="Search by name or email" aria-label="Search members" value="'+escA(chatSearch)+'"'+(!chatMembers.length&&!!message?' disabled':'')+'>'+(visible.map(function(u){var selected=selectedChatMembers.indexOf(u.id)!==-1;return '<button class="crow" type="button" data-nc="'+escA(u.id)+'" data-search="'+escA((u.name+" "+u.email).toLowerCase())+'" aria-pressed="'+selected+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+esc(u.email||"Active member")+'</span></span><span aria-hidden="true">'+(selected?"✓":"+")+'</span></button>'}).join(""))+'<div id="chat-subject-wrap"'+(isGroup?'':' hidden')+'><label class="meta" for="chat-subject">Group chat subject (required)</label><input class="pe" id="chat-subject" type="text" maxlength="80" aria-label="Group chat subject" aria-required="'+isGroup+'"'+(isGroup?' required':'')+' value="'+escA(chatSubject)+'"></div><p class="meta" id="chat-no-match"'+(noMatchHidden?' hidden':'')+'>'+esc(emptyMessage)+'</p><p class="meta" id="chat-start-error" role="alert" hidden></p><div class="arow"><button class="btn" type="button" data-nc-start'+(startDisabled?' disabled':'')+'>Start chat'+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")+'</button><button class="act" type="button" data-nc-close>Cancel</button></div></div>';
   m.hidden=false;
  }
  draw("Loading active members…");
@@ -1519,6 +1530,12 @@ async function openModal(){
 }
 function closeModal(){if(requireLiveName||chatStarting)return;chatMemberLoading++;openLikers=null;var m=$("#modal");if(m)m.hidden=true}
 $("#modal").addEventListener("input",function(e){
+ if(e.target.id==="chat-subject"){
+  chatSubject=e.target.value;
+  var startButton=this.querySelector("[data-nc-start]");
+  if(startButton)startButton.disabled=!selectedChatMembers.length||(selectedChatMembers.length>1&&!chatSubject.trim());
+  return;
+ }
  if(e.target.id!=="chat-member-search")return;
  var query=e.target.value.toLowerCase(),visible=0;
  Array.prototype.forEach.call(this.querySelectorAll("[data-search]"),function(button){
@@ -1537,7 +1554,8 @@ $("#modal").addEventListener("click",function(e){
  var start=e.target.closest("[data-nc-start]");
  if(start){
   if(!selectedChatMembers.length||chatStarting)return;
-  var selected=selectedChatMembers.slice(),modal=this,request=chatMemberLoading,cancel=this.querySelector("[data-nc-close]");
+  var selected=selectedChatMembers.slice(),subject=selected.length>1?chatSubject.trim():"",modal=this,request=chatMemberLoading,cancel=this.querySelector("[data-nc-close]");
+  if(selected.length>1&&!subject){var subjectInput=this.querySelector("#chat-subject");if(subjectInput)subjectInput.focus();return}
   chatStarting=true;start.disabled=true;start.textContent="Starting…";if(cancel)cancel.disabled=true;
   (async function(){
    try{
@@ -1545,7 +1563,7 @@ $("#modal").addEventListener("click",function(e){
     if(userError)throw userError;
     if(!user||!user.id)throw new Error("Couldn’t get the signed-in user.");
     var selectedOtherIds=selected.filter(function(id){return id&&id!==user.id});
-    var threadId=await createNewDmThread(selectedOtherIds,user);
+    var threadId=await createNewDmThread(selectedOtherIds,user,subject);
     if(request!==chatMemberLoading)return;
     chatStarting=false;closeModal();await openCreatedDmThread(threadId);
    }catch(error){
@@ -1554,7 +1572,7 @@ $("#modal").addEventListener("click",function(e){
     chatStarting=false;
     var errorBox=modal.querySelector("#chat-start-error");
     if(errorBox){errorBox.textContent=getErr(error);errorBox.hidden=false}
-    start.disabled=false;start.textContent="Start chat ("+selected.length+")";if(cancel)cancel.disabled=false;
+    start.disabled=selected.length>1&&!chatSubject.trim();start.textContent="Start chat ("+selected.length+")";if(cancel)cancel.disabled=false;
    }
   })();
   return;
@@ -1565,8 +1583,11 @@ $("#modal").addEventListener("click",function(e){
  var index=selectedChatMembers.indexOf(id);
  if(index===-1)selectedChatMembers.push(id);else selectedChatMembers.splice(index,1);
  var selected=index===-1;b.setAttribute("aria-pressed",String(selected));b.lastElementChild.textContent=selected?"✓":"+";
+ var isGroup=selectedChatMembers.length>1,subjectWrap=this.querySelector("#chat-subject-wrap"),subjectInput=this.querySelector("#chat-subject");
+ if(subjectWrap)subjectWrap.hidden=!isGroup;
+ if(subjectInput){subjectInput.required=isGroup;subjectInput.setAttribute("aria-required",String(isGroup));if(!isGroup){chatSubject="";subjectInput.value=""}}
  var startButton=this.querySelector("[data-nc-start]");
- if(startButton){startButton.disabled=!selectedChatMembers.length;startButton.textContent="Start chat"+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")}
+ if(startButton){startButton.disabled=!selectedChatMembers.length||(isGroup&&!chatSubject.trim());startButton.textContent="Start chat"+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")}
 });
 function feedRefresh(){if(live)rebuild();else renderFeed()}
 function noticePosts(){
