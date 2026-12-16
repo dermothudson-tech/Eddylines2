@@ -77,8 +77,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "./kayak-icon.png",
-      badge: "./kayak-badge.png",
+icon: "./kayak-icon.png?v=9",
+badge: "./kayak-badge.png?v=9",
       data: { url: data.url || "./" }
     })
   );
