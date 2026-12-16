@@ -1093,8 +1093,7 @@ function subLabel(t){
 function drawInbox(){
  var el=$("#v-chat");if(!el)return;
  var ts=visT().sort(function(a,b){var pa=CH.pinned&&CH.pinned[a.id]?1:0,pb=CH.pinned&&CH.pinned[b.id]?1:0;return (pb-pa)||(lastTs(b)-lastTs(a))});
- var nameAction='<button class="chip" type="button" data-c="change-name">Change name</button>';
- var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="chip" type="button" data-c="prefs">Notifications</button>'+nameAction+'<button class="newc" type="button" data-c="newchat" aria-label="New chat">+</button></span></div><p class="meta">Only your private DMs appear here.</p>';
+ var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="chip" type="button" data-c="prefs">Notifications</button><button class="newc" type="button" data-c="newchat" aria-label="New chat">+</button></span></div><p class="meta">Only your private DMs appear here.</p>';
  h+=ts.map(function(t){
   var g=t.kind==="global",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",
   sn=(lm&&!lm.sys)?(lm.me?"You":displayAuthorName(lm.who).split(" ")[0]):"",tx=lm?lm.text:"No messages yet";
@@ -1435,7 +1434,6 @@ function chatClick(e){
  var p=e.target.closest("[data-p]");if(p){CH.prefs[p.getAttribute("data-p")]=p.getAttribute("data-pv");saveChat();drawPrefs();drawChatBadges();return}
  if(e.target.closest("[data-q]")){CH.quiet=!CH.quiet;saveChat();drawPrefs();return}
  var c=e.target.closest("[data-c]");if(!c)return;var a=c.getAttribute("data-c");
- if(a==="change-name"){openNameModal(false);return}
  if(a==="prefs"){ret={view:"chat",scroll:window.scrollY};setView("chatprefs");drawPrefs()}
  if(a==="prefsback"){setView("chat",true);window.scrollTo(0,ret.scroll)}
  if(a==="newchat")openModal();
