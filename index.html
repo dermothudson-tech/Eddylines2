@@ -1225,7 +1225,7 @@ function applyDmMessages(rows,replaceHistory){
   grouped[threadId].sort(function(a,b){return a.ts-b.ts}).forEach(function(msg){
    if(msg.id&&t.msgs.some(function(existing){return existing.id===msg.id}))return;
    t.msgs.push(msg);
-   if(!replaceHistory&&!msg.me&&curT!==t.id)t.unread=(t.unread||0)+1;
+   if(!replaceHistory&&!msg.me&&!(view==="thread"&&curT===t.id))t.unread=(t.unread||0)+1;
   });
   t.msgs.sort(function(a,b){return a.ts-b.ts});
  });
@@ -1762,7 +1762,7 @@ function applyCloudMessages(rows,replaceHistory){
   cloud.forEach(function(msg){
    var exists=msg.id&&t.msgs.some(function(existing){return existing.id===msg.id});if(exists)return;
    t.msgs.push(msg);
-   if(!replaceHistory&&!msg.me&&curT!==threadId&&!inlineDiscussionOpen(threadId))t.unread=(t.unread||0)+1;
+   if(!replaceHistory&&!msg.me&&!(view==="thread"&&curT===threadId)&&!inlineDiscussionOpen(threadId))t.unread=(t.unread||0)+1;
   });
   t.msgs.sort(function(a,b){return a.ts-b.ts});
  });
