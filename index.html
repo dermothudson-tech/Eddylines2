@@ -283,7 +283,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 @media (min-width:768px){.hero.hp{height:clamp(200px,28vw,380px)}}
 .crow .ctx b,.crow .snd{font-weight:400}
 .crow.unr .ctx b,.crow.unr .snd{font-weight:700}
-.crow.unr .cpv{color:var(--ink);font-weight:400}
+.crow.unr .cpv{color:var(--ink);font-weight:700}
 .crow.unr .ctime{font-weight:800;color:color-mix(in srgb,var(--accent) 70%,var(--ink))}
 
 .mbox{max-height:88vh;overflow:auto}
@@ -1085,9 +1085,15 @@ function subLabel(t){
  if(t.kind==="global")return "Global channel, all clubs";
  if(t.kind==="club")return "Club channel, "+cn(t.club);
  var w=tclub(t)?cn(tclub(t)):"shared by all clubs";
- if(t.kind==="group-dm")return "Members: "+[liveName||"You"].concat(t.otherNames||[]).join(", ");
  if(t.kind==="dm")return "Private message";
  return (t.kind==="event"?"Event thread, ":"Post thread, ")+w;
+}
+function groupMemberLabel(t){
+ var names=[liveName||"You"].concat(t.otherNames||[]),hiddenCount=Math.max(0,names.length-5);
+ var shown=hiddenCount&&!t.membersExpanded?names.slice(0,5):names;
+ var label="Members: "+shown.map(esc).join(", ");
+ if(hiddenCount)label+=' <button class="act" type="button" data-c="members-toggle" aria-expanded="'+!!t.membersExpanded+'" aria-label="'+(t.membersExpanded?"Show fewer members":"Show all "+names.length+" members")+'">'+(t.membersExpanded?"−":"+"+hiddenCount)+'</button>';
+ return label;
 }
 function drawInbox(){
  var el=$("#v-chat");if(!el)return;
@@ -1114,7 +1120,8 @@ function drawMsgs(){
 function drawThread(){
  var t=CH.threads[curT],el=$("#v-thread");if(!t||!el)return;
  if(!visibleInCurrentClub(t)){el.innerHTML="";curT=null;setView("chat",true);drawInbox();return}
- el.innerHTML='<div class="thead"><button class="chip" type="button" data-c="back">&#8249; Back</button><div class="ttl"><b>'+(t.kind==="global"?'🌍 ':'')+esc(t.title)+'</b><span class="meta">'+esc(subLabel(t))+'</span></div><button class="chip" type="button" data-c="pin" aria-pressed="'+!!(CH.pinned&&CH.pinned[t.id])+'" style="margin-left:auto">📌 '+(CH.pinned&&CH.pinned[t.id]?'Pinned':'Pin')+'</button></div><div id="tmsgs" class="tmsgs"></div><div class="ccomp"><input id="cin" type="text" placeholder="Message" aria-label="Message" maxlength="500" autocomplete="off"><button class="sendbtn" type="button" data-c="send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-4-7.5L3 11.5Z" fill="currentColor"/></svg></button></div>';
+ var subtitle=t.kind==="group-dm"?groupMemberLabel(t):esc(subLabel(t));
+ el.innerHTML='<div class="thead"><button class="chip" type="button" data-c="back">&#8249; Back</button><div class="ttl"><b>'+(t.kind==="global"?'🌍 ':'')+esc(t.title)+'</b><span class="meta">'+subtitle+'</span></div><button class="chip" type="button" data-c="pin" aria-pressed="'+!!(CH.pinned&&CH.pinned[t.id])+'" style="margin-left:auto">📌 '+(CH.pinned&&CH.pinned[t.id]?'Pinned':'Pin')+'</button></div><div id="tmsgs" class="tmsgs"></div><div class="ccomp"><input id="cin" type="text" placeholder="Message" aria-label="Message" maxlength="500" autocomplete="off"><button class="sendbtn" type="button" data-c="send" aria-label="Send"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 21 3l-5.5 18-4-7.5L3 11.5Z" fill="currentColor"/></svg></button></div>';
  drawMsgs();
 }
 function openThread(id){
@@ -1444,6 +1451,7 @@ function chatClick(e){
  var p=e.target.closest("[data-p]");if(p){CH.prefs[p.getAttribute("data-p")]=p.getAttribute("data-pv");saveChat();drawPrefs();drawChatBadges();return}
  if(e.target.closest("[data-q]")){CH.quiet=!CH.quiet;saveChat();drawPrefs();return}
  var c=e.target.closest("[data-c]");if(!c)return;var a=c.getAttribute("data-c");
+ if(a==="members-toggle"&&curT){var memberThread=CH.threads[curT];if(memberThread&&memberThread.kind==="group-dm"){memberThread.membersExpanded=!memberThread.membersExpanded;drawThread()}return}
  if(a==="prefs"){ret={view:"chat",scroll:window.scrollY};setView("chatprefs");drawPrefs()}
  if(a==="prefsback"){setView("chat",true);window.scrollTo(0,ret.scroll)}
  if(a==="newchat")openModal();
