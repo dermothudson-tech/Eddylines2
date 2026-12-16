@@ -1545,7 +1545,7 @@ if (authErr || !user) {
       return;
     }
 
-    const { error } = await supabase.from("push_subscriptions").upsert({
+    const { error } = await supabaseClient.from("push_subscriptions").upsert({
       user_id: user.id,
       endpoint: subJson.endpoint,
       p256dh: subJson.keys.p256dh,
