@@ -1096,7 +1096,7 @@ function drawInbox(){
  h+=ts.map(function(t){
   var group=t.kind==="group-dm",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",tx=lm?lm.text:"No messages yet";
   var description=(group?'<span class="ckind">'+esc(t.subject||t.title)+'</span> ':"")+esc(tx);
-  return '<button class="crow'+(n?' unr':'')+'" type="button" data-t="'+esc(t.id)+'"><span class="ctx"><b>'+(pn?'📌 ':'')+esc(group?"Group chat":t.title)+'</b><span class="cpv">'+description+'</span></span><span class="cmeta"><span class="ctime">'+chatTime(lastTs(t))+'</span>'+(n?'<span class="ub">'+n+'</span>':(off?'<span aria-label="Muted">🔕</span>':''))+'</span></button>';
+  return '<button class="crow'+(n?' unr':'')+'" type="button" data-t="'+esc(t.id)+'"><span class="ctx"><b>'+(pn?'📌 ':'')+esc(t.title||(group?"Group chat":"Member"))+'</b><span class="cpv">'+description+'</span></span><span class="cmeta"><span class="ctime">'+chatTime(lastTs(t))+'</span>'+(n?'<span class="ub">'+n+'</span>':(off?'<span aria-label="Muted">🔕</span>':''))+'</span></button>';
  }).join("");
  el.innerHTML=h;
 }
