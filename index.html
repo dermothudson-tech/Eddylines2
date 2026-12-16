@@ -958,13 +958,7 @@ var MOCKMAP={"junior & u23 5km":"mock-junior5k","stringers surfski race":"mock-s
 function mk(who,text,ago,me){var o={who:who,text:text,ts:Date.now()-ago};if(me)o.me=true;return o}
 function sy(text,ago){return {sys:true,text:text,ts:Date.now()-ago}}
 function seedThreads(){
- var t={};
- function add(id,kind,title,club,msgs,un,mn,sub){t[id]={id:id,kind:kind,title:title,club:club,sub:sub||"",msgs:msgs,unread:un||0,mentionUnread:mn||0}}
- // Real channels, created empty. Messages come from the database.
- add("g:general","global","General","",[sy("Global channel, open to every club",0)],0);
- add("g:lifts","global","Race lifts and logistics","",[sy("Global channel, open to every club",0)],0);
- CLUBS.filter(function(c){return !c.disc}).forEach(function(c){add("c:"+c.id+":chat","club","Club chat",c.id,[sy("Channel created for "+c.name,0)],0)});
- return t;
+ return {};
 }
 function migrateChat(o){
  var T=o.threads;o.prefs=o.prefs||{};o.pinned=o.pinned||{};
@@ -1023,7 +1017,7 @@ function isPrivateDmThread(t){
 function eventForThread(tid){return allEvents().filter(function(e){return evTid(e)===tid})[0]||null}
 function canReadChatThread(t){
  if(!t)return false;
- if(t.kind==="global")return true;
+ if(t.kind==="global")return false;
  if(t.kind==="dm"||t.kind==="group-dm")return isPrivateDmThread(t);
  if(t.kind==="club")return hasActiveMembership(t.club);
  if(t.kind==="event"){
@@ -1059,11 +1053,7 @@ function canSeeDiscussion(tid,p){
 }
 function visT(){return Object.keys(CH.threads).map(function(k){return CH.threads[k]}).filter(function(t){
  if(retiredSampleThreads.indexOf(t.id)!==-1)return false;
- if(t.kind==="dm"||t.kind==="group-dm")return isPrivateDmThread(t)&&((t.msgs||[]).length>0||curT===t.id);
- if(t.kind==="post")return false;
- // Older real events can share the original demo thread ID.
- if(t.id.indexOf("ev:mock-")===0&&!allEvents().some(function(e){return evTid(e)===t.id}))return false;
- return visibleInCurrentClub(t)})}
+ return (t.kind==="dm"||t.kind==="group-dm")&&isPrivateDmThread(t)&&((t.msgs||[]).length>0||curT===t.id)})}
 function allMsgs(t){
  var base=t.msgs;
  if(t.kind==="post"&&live){
@@ -1104,7 +1094,7 @@ function drawInbox(){
  var el=$("#v-chat");if(!el)return;
  var ts=visT().sort(function(a,b){var pa=CH.pinned&&CH.pinned[a.id]?1:0,pb=CH.pinned&&CH.pinned[b.id]?1:0;return (pb-pa)||(lastTs(b)-lastTs(a))});
  var nameAction='<button class="chip" type="button" data-c="change-name">Change name</button>';
- var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="chip" type="button" data-c="prefs">Notifications</button>'+nameAction+'<button class="newc" type="button" data-c="newchat" aria-label="New chat">+</button></span></div><p class="meta">🌍 Global channels and Shared Events appear in every club. 📍 Club Events are confined to subscribers. DMs are private.</p>';
+ var h='<div class="rowline" style="border:0"><h2 style="margin:0">Chat 💬</h2><span class="hbtns"><button class="chip" type="button" data-c="prefs">Notifications</button>'+nameAction+'<button class="newc" type="button" data-c="newchat" aria-label="New chat">+</button></span></div><p class="meta">Only your private DMs appear here. Post and event discussions are available from their related items.</p>';
  h+=ts.map(function(t){
   var g=t.kind==="global",am=allMsgs(t),lm=am[am.length-1],n=effUnread(t),pn=!!(CH.pinned&&CH.pinned[t.id]),off=(CH.prefs[t.id]||"all")==="off",
   sn=(lm&&!lm.sys)?(lm.me?"You":displayAuthorName(lm.who).split(" ")[0]):"",tx=lm?lm.text:"No messages yet";
@@ -1430,7 +1420,7 @@ function drawPrefs(){
  var ts=visT().sort(function(a,b){return lastTs(b)-lastTs(a)}),q=!!CH.quiet,from=CH.qFrom||"22:00",to=CH.qTo||"07:00";
  var h='<div class="thead"><button class="chip" type="button" data-c="prefsback">&#8249; Back</button><div class="ttl"><b>Notifications</b><span class="meta">'+esc(CL.name)+'</span></div></div>';
  h+='<h3 class="ph3">Quiet hours</h3><div class="panel"><button class="sw" type="button" role="switch" aria-checked="'+q+'" data-q="1"><span class="knob"></span><span><b>Pause notifications</b><span class="meta" style="display:block">'+(q?'Paused from '+from+' to '+to:'Off. You can still set the times.')+'</span></span></button><div class="qt'+(q?'':' dim')+'"><label>From<input type="time" data-qt="from" value="'+from+'"></label><label>To<input type="time" data-qt="to" value="'+to+'"></label></div></div>';
- [["global","Global channels 🌍"],["club","Club channels"],["event","Event threads"],["dm","Direct messages"],["post","Post discussions"]].forEach(function(g){
+ [["dm","Direct messages"]].forEach(function(g){
   var list=ts.filter(function(t){return t.kind===g[0]||(g[0]==="dm"&&t.kind==="group-dm")});if(!list.length)return;
   h+='<h3 class="ph3">'+g[1]+'</h3>';
   list.forEach(function(t){var cur=CH.prefs[t.id]||"all";
