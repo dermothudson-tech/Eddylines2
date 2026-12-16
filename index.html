@@ -1320,16 +1320,18 @@ function applyDmMessages(rows,replaceHistory){
  });
  if(Object.keys(grouped).length){if(curT&&CH.threads[curT]&&(CH.threads[curT].kind==="dm"||CH.threads[curT].kind==="group-dm"))drawMsgs();drawInbox();drawChatBadges()}
 }
-async function loadDmMessages(){
+async function loadDmMessages(refreshThreadId){
  if(!supabaseClient||!session||!authOK||!uid)return;
- var request=++dmLoadVersion;
- clearDmThreads();
+ var request=++dmLoadVersion,requestedThreadId=refreshThreadId?String(refreshThreadId):null;
+ var currentThread=CH.threads[curT],preserveOpen=!!(view==="thread"&&currentThread&&(currentThread.kind==="dm"||currentThread.kind==="group-dm"));
+ if(!preserveOpen)clearDmThreads();
  try{
   subscribeToDmMessages();
   var mine=await supabaseClient.from("dm_participants").select("thread_id").eq("user_id",uid);
   if(mine.error)throw mine.error;
+  if(request!==dmLoadVersion)return;
   var ids=[];(mine.data||[]).forEach(function(row){if(row.thread_id&&ids.indexOf(row.thread_id)===-1)ids.push(row.thread_id)});
-  if(!ids.length){drawInbox();return}
+  if(!ids.length){if(preserveOpen)clearDmThreads();drawInbox();return}
   var participantResult=await supabaseClient.from("dm_participants").select("thread_id,user_id,last_read_at").in("thread_id",ids);
   if(participantResult.error)throw participantResult.error;
   var threadResult=await supabaseClient.from("dm_threads").select("id,title,is_group").in("id",ids);
@@ -1358,6 +1360,7 @@ async function loadDmMessages(){
   }
   if(request!==dmLoadVersion)return;
   var threadIds=[];
+  if(preserveOpen)dmThreadIds={};
   Object.keys(byThread).forEach(function(threadId){
    var participants=byThread[threadId]||[];
    if(participants.indexOf(uid)===-1)return;
@@ -1367,11 +1370,28 @@ async function loadDmMessages(){
    var otherNames=otherParticipantIds.map(function(id){return Object.prototype.hasOwnProperty.call(resolvedNames,id)?resolvedNames[id]:dmThreadName(id)});
    dmThreadState({id:threadId,title:threadTitles[threadId]||null,is_group:!!groupFlags[threadId]||participants.length>2,created_at:null,last_read_at:readAtByThread[threadId]||null,otherNames:otherNames},participants);
   });
+  if(preserveOpen){
+   var loadedThreads={};threadIds.forEach(function(threadId){loadedThreads[threadId]=true});
+   Object.keys(CH.threads).forEach(function(id){
+    var thread=CH.threads[id];
+    if(!thread||(thread.kind!=="dm"&&thread.kind!=="group-dm")||loadedThreads[id])return;
+    delete CH.threads[id];
+    if(curT===id){curT=null;setView("chat",true)}
+   });
+  }
   refreshDmNames();
   if(!threadIds.length){return}
   var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").in("thread_id",threadIds).order("created_at",{ascending:true});
   if(messages.error)throw messages.error;
-  if(request===dmLoadVersion){applyDmMessages(messages.data||[],true);refreshDmNames()}
+  if(request===dmLoadVersion){
+   applyDmMessages(messages.data||[],true);refreshDmNames();
+   if(requestedThreadId&&curT===requestedThreadId){
+    var activeThread=CH.threads[curT];
+    if(activeThread&&(activeThread.kind==="dm"||activeThread.kind==="group-dm")){
+     markDmThreadRead(activeThread,lastTs(activeThread));drawMsgs();drawInbox();drawChatBadges();
+    }
+   }
+  }
  }catch(error){
   if(request!==dmLoadVersion)return;
   console.error("Supabase private chat load failed",error);
@@ -1387,9 +1407,17 @@ function applyDmReadState(row){
   drawInbox();drawChatBadges();
 }
 function subscribeToDmMessages(){
- if(!supabaseClient||!session||!authOK||!uid||dmRealtimeChannel)return;
+ if(!supabaseClient||!session||!authOK||!uid)return;
+ if(dmRealtimeChannel&&(dmRealtimeChannel.state==="joined"||dmRealtimeChannel.state==="joining"))return;
+ if(dmRealtimeChannel){
+  var previousChannel=dmRealtimeChannel;dmRealtimeChannel=null;
+  supabaseClient.removeChannel(previousChannel).catch(function(error){console.error("Supabase private chat Realtime reconnect failed",error)});
+ }
  var requestEpoch=chatAuthEpoch;
- function receive(payload){if(requestEpoch===chatAuthEpoch&&payload&&payload.new)applyDmMessages([payload.new],false)}
+ function receive(payload){
+  if(requestEpoch!==chatAuthEpoch||!payload||!payload.new||!payload.new.thread_id)return;
+  loadDmMessages(payload.new.thread_id);
+ }
  function receiveReadState(payload){if(requestEpoch===chatAuthEpoch&&payload&&payload.new)applyDmReadState(payload.new)}
  dmRealtimeChannel=supabaseClient.channel("private:dm_messages:"+uid)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"dm_messages"},receive)
@@ -1939,7 +1967,13 @@ async function loadCloudMessages(){
  }
 }
 function subscribeToChatMessages(){
- if(!supabaseClient||chatMessagesChannel)return;
+ subscribeToDmMessages();
+ if(!supabaseClient)return;
+ if(chatMessagesChannel&&(chatMessagesChannel.state==="joined"||chatMessagesChannel.state==="joining"))return;
+ if(chatMessagesChannel){
+  var previousChannel=chatMessagesChannel;chatMessagesChannel=null;
+  supabaseClient.removeChannel(previousChannel).catch(function(error){console.error("Supabase chat Realtime reconnect failed",error)});
+ }
  var requestEpoch=chatAuthEpoch;
  chatMessagesChannel=supabaseClient.channel("public:messages").on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},function(payload){
   if(requestEpoch===chatAuthEpoch&&payload&&payload.new)applyCloudMessages([payload.new],false);
@@ -2024,6 +2058,14 @@ $("#cs-list").addEventListener("click",function(e){var b=e.target.closest("[data
 document.addEventListener("click",closeDD);
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeDD()});
 window.addEventListener("hashchange",function(){if(authOK)setClub(location.hash.slice(1))});
+document.addEventListener("visibilitychange",function(){
+ if(document.visibilityState!=="visible")return;
+ subscribeToChatMessages();
+ if(!session||!authOK||!uid)return;
+ var activeThread=curT&&CH.threads[curT];
+ var activeThreadId=activeThread&&(activeThread.kind==="dm"||activeThread.kind==="group-dm")?(activeThread.threadId||activeThread.id):null;
+ loadDmMessages(activeThreadId);
+});
 
 var headerPhotoSaving=false;
 function canChangeHeaderPhoto(){return !!(authOK&&session&&isAdmin&&AS)}
