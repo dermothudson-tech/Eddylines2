@@ -1085,7 +1085,7 @@ function subLabel(t){
  if(t.kind==="global")return "Global channel, all clubs";
  if(t.kind==="club")return "Club channel, "+cn(t.club);
  var w=tclub(t)?cn(tclub(t)):"shared by all clubs";
- if(t.kind==="group-dm")return "Private group chat";
+ if(t.kind==="group-dm")return "Members: "+[liveName||"You"].concat(t.otherNames||[]).join(", ");
  if(t.kind==="dm")return "Private message";
  return (t.kind==="event"?"Event thread, ":"Post thread, ")+w;
 }
