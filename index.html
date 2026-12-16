@@ -1534,7 +1534,7 @@ document.getElementById("btn-enable-push")?.addEventListener("click", async () =
     });
     const subJson = sub.toJSON();
 
-    const { data: sessionData, error: authErr } = await supabase.auth.getSession();
+    const { data: sessionData, error: authErr } = await supabaseClient.auth.getSession();
 const user = sessionData?.session?.user;
 if (authErr || !user) {
   statusEl.textContent = "Please sign in first to enable notifications.";
