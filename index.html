@@ -195,6 +195,14 @@ main{padding:16px}
 .cmsg.me .cinfo{justify-content:flex-end}
 .cinfo .cwho{margin:0;font-weight:700}
 .cinfo .ctm{margin:0;font-size:.78rem}
+.cedited{font-size:.72rem;color:var(--muted)}
+.msg-actions{display:inline-flex;gap:5px;margin-left:4px}
+.msg-action{border:0;background:transparent;color:var(--muted);font:inherit;font-size:.74rem;padding:2px 3px;cursor:pointer}
+.msg-action:hover,.msg-action:focus-visible{color:var(--ink);text-decoration:underline}
+.cedit{display:flex;flex-direction:column;gap:8px;width:min(100%,28rem);box-sizing:border-box}
+.cedit-input{width:100%;min-width:0;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--surface);color:var(--ink);font:inherit}
+.cedit-actions{display:flex;justify-content:flex-end;gap:6px}
+.cedit-actions .msg-action{color:inherit}
 .sendbtn{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;cursor:pointer}
 .cwho{font-size:.8rem;color:var(--muted);margin:0 6px 2px}
 .ctm{font-size:.72rem;color:var(--muted);margin:2px 6px}
@@ -1155,7 +1163,8 @@ function drawMsgs(){
  allMsgs(t).forEach(function(m){
   if(m.sys){h+='<div class="csys">'+esc(m.text)+'</div>';return}
   var dl=dayLabel(m.ts);if(dl!==day){day=dl;h+='<div class="cday"><span>'+esc(dl)+'</span></div>'}
-  h+='<div class="cmsg'+(m.me?' me':'')+'"><div class="cinfo"><span class="cwho">'+(m.me?'You':esc(displayAuthorName(m.who)))+'</span><span aria-hidden="true">·</span><span class="ctm">'+chatTime(m.ts)+'</span></div><div class="cb">'+esc(m.text)+'</div></div>';
+  var msgId=String(m.id||""),canManage=isPrivateDmThread(t)&&m.me===true&&!!msgId,editing=canManage&&editingDmMsgId===msgId;
+  h+='<div class="cmsg'+(m.me?' me':'')+'"><div class="cinfo"><span class="cwho">'+(m.me?'You':esc(displayAuthorName(m.who)))+'</span><span aria-hidden="true">·</span><span class="ctm">'+chatTime(m.ts)+'</span>'+(m.edited_at||m.edited?'<span class="cedited">(edited)</span>':'')+(canManage&&!editing?'<span class="msg-actions"><button class="msg-action" type="button" data-c="editmsg" data-mid="'+escA(msgId)+'">Edit</button><button class="msg-action" type="button" data-c="delmsg" data-mid="'+escA(msgId)+'">Delete</button></span>':'')+'</div>'+(editing?'<div class="cb cedit"><input class="cedit-input" type="text" data-msg-input maxlength="500" aria-label="Edit message" value="'+escA(m.text)+'"><span class="cedit-actions"><button class="msg-action" type="button" data-c="savemsg" data-mid="'+escA(msgId)+'">Save</button><button class="msg-action" type="button" data-c="cancelmsg" data-mid="'+escA(msgId)+'">Cancel</button></span></div>':'<div class="cb">'+esc(m.text)+'</div>')+'</div>';
  });
  box.innerHTML=h;
 }
@@ -1189,7 +1198,7 @@ function closeThread(){
  setView(r.view,true);renderFeed();drawSoon();drawChatBadges();drawCal();
  window.scrollTo(0,r.scroll);
 }
-var sendingMsg=false,chatLiveIds={},chatCloudThreads={},dmProfiles={},dmThreadIds={},dmRealtimeChannel=null,chatMessagesChannel=null,dmReadSyncQueues={},chatMembers=[],selectedChatMembers=[],chatSearch="",chatSubject="",chatMemberLoading=0,dmLoadVersion=0,chatAuthEpoch=0,chatStarting=false;
+var sendingMsg=false,editingDmMsgId=null,savingDmMessageId=null,chatLiveIds={},chatCloudThreads={},dmProfiles={},dmThreadIds={},dmRealtimeChannel=null,chatMessagesChannel=null,dmReadSyncQueues={},chatMembers=[],selectedChatMembers=[],chatSearch="",chatSubject="",chatMemberLoading=0,dmLoadVersion=0,chatAuthEpoch=0,chatStarting=false;
 function dmLastRead(threadId){
  var t=CH.threads[dmThreadIds[String(threadId)]];
  return t&&Number.isFinite(t.lastReadAt)?t.lastReadAt:0;
@@ -1252,6 +1261,84 @@ async function sendMsg(){
   note("Couldn’t send your message. Check the "+(thread&&(thread.kind==="dm"||thread.kind==="group-dm")?"dm_messages":"messages")+" table policies and try again.");
  }finally{sendingMsg=false}
 }
+function dmMessageForAction(msgId){
+ var t=CH.threads[curT],id=String(msgId||"");
+ if(!id||!isPrivateDmThread(t))return null;
+ var msg=(t.msgs||[]).filter(function(item){return String(item.id||"")===id})[0];
+ return msg&&msg.me===true?{thread:t,msg:msg,id:id}:null;
+}
+function editDmMessage(msgId){
+ var entry=dmMessageForAction(msgId);if(!entry)return;
+ editingDmMsgId=entry.id;drawMsgs();
+ var input=document.querySelector("#tmsgs [data-msg-input]");
+ if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length)}
+}
+function cancelDmMessageEdit(){
+ editingDmMsgId=null;drawMsgs();
+}
+async function saveDmMessage(msgId){
+ var entry=dmMessageForAction(msgId);if(!entry||savingDmMessageId)return;
+ if(!supabaseClient){note("Supabase is unavailable. Check your Supabase setup.");return}
+ var input=document.querySelector("#tmsgs [data-msg-input]"),newText=input?input.value.trim():"";
+ if(!newText){note("A message can’t be empty.");if(input)input.focus();return}
+ var requestEpoch=chatAuthEpoch,thread=entry.thread,msg=entry.msg,oldText=msg.text,oldEditedAt=msg.edited_at,editedAt=new Date().toISOString();
+ savingDmMessageId=entry.id;msg.text=newText;msg.edited_at=editedAt;editingDmMsgId=null;
+ drawThread();drawInbox();
+ try{
+  var result=await supabaseClient.from("dm_messages").update({text:newText,edited_at:editedAt}).eq("id",entry.id).select("id").single();
+  if(result.error)throw result.error;
+ }catch(error){
+  if(requestEpoch!==chatAuthEpoch)return;
+  if(msg.text===newText&&msg.edited_at===editedAt){msg.text=oldText;msg.edited_at=oldEditedAt}
+  console.error("Supabase private message update failed",error);
+  note("Couldn’t edit your message: "+getErr(error));
+  if(curT===thread.id)drawThread();drawInbox();
+ }finally{
+  if(requestEpoch===chatAuthEpoch&&savingDmMessageId===entry.id)savingDmMessageId=null;
+ }
+}
+async function deleteDmMessage(msgId){
+ var entry=dmMessageForAction(msgId);if(!entry)return;
+ if(!window.confirm("Delete this message?"))return;
+ if(!supabaseClient){note("Supabase is unavailable. Check your Supabase setup.");return}
+ var requestEpoch=chatAuthEpoch,thread=entry.thread,msg=entry.msg,index=thread.msgs.indexOf(msg);
+ if(index===-1)return;
+ thread.msgs.splice(index,1);
+ if(editingDmMsgId===entry.id)editingDmMsgId=null;
+ thread.unread=thread.msgs.filter(function(item){return !item.me&&!item.sys&&item.ts>dmLastRead(thread.threadId)}).length;
+ drawThread();drawInbox();
+ try{
+  var result=await supabaseClient.from("dm_messages").delete().eq("id",entry.id).select("id").single();
+  if(result.error)throw result.error;
+ }catch(error){
+  if(requestEpoch!==chatAuthEpoch)return;
+  if(!thread.msgs.some(function(item){return String(item.id||"")===entry.id})){
+   thread.msgs.push(msg);thread.msgs.sort(function(a,b){return a.ts-b.ts});
+   thread.unread=thread.msgs.filter(function(item){return !item.me&&!item.sys&&item.ts>dmLastRead(thread.threadId)}).length;
+  }
+  console.error("Supabase private message delete failed",error);
+  note("Couldn’t delete your message: "+getErr(error));
+  if(curT===thread.id)drawThread();drawInbox();
+ }
+}
+function removeDmMessageFromState(row){
+ if(!row||row.id==null)return;
+ var id=String(row.id),threadId=row.thread_id==null?null:String(row.thread_id),changed=false;
+ Object.keys(CH.threads).forEach(function(key){
+  var thread=CH.threads[key];
+  if(!thread||(thread.kind!=="dm"&&thread.kind!=="group-dm")||(threadId&&String(thread.threadId)!==threadId))return;
+  var count=thread.msgs.length;
+  thread.msgs=thread.msgs.filter(function(msg){return String(msg.id||"")!==id});
+  if(thread.msgs.length===count)return;
+  changed=true;
+  thread.unread=thread.msgs.filter(function(msg){return !msg.me&&!msg.sys&&msg.ts>dmLastRead(thread.threadId)}).length;
+  if(editingDmMsgId===id)editingDmMsgId=null;
+ });
+ if(changed){
+  if(curT&&CH.threads[curT]&&(CH.threads[curT].kind==="dm"||CH.threads[curT].kind==="group-dm"))drawThread();
+  drawInbox();drawChatBadges();
+ }
+}
 function clearDmThreads(){
  var wasOpen=CH.threads[curT]&&(CH.threads[curT].kind==="dm"||CH.threads[curT].kind==="group-dm");
  Object.keys(CH.threads).forEach(function(id){if(CH.threads[id]&&(CH.threads[id].kind==="dm"||CH.threads[id].kind==="group-dm"))delete CH.threads[id]});
@@ -1299,13 +1386,17 @@ function applyDmMessages(rows,replaceHistory){
   if(!row||!row.thread_id||typeof row.text!=="string")return;
   var uiId=dmThreadIds[String(row.thread_id)],t=uiId&&CH.threads[uiId];
   if(!t||!isPrivateDmThread(t)||t.participantIds.indexOf(row.sender_id)===-1)return;
-  var ts=Date.parse(row.created_at),msg={id:row.id,senderId:row.sender_id,who:row.sender_id===uid?"You":dmThreadName(row.sender_id),text:row.text,ts:Number.isFinite(ts)?ts:Date.now(),me:row.sender_id===uid};
+  var existing=t.msgs.filter(function(item){return item.id!=null&&String(item.id)===String(row.id)})[0],ts=Date.parse(row.created_at),msg={id:row.id,senderId:row.sender_id,who:row.sender_id===uid?"You":dmThreadName(row.sender_id),text:row.text,ts:Number.isFinite(ts)?ts:(existing?existing.ts:Date.now()),me:row.sender_id===uid,edited_at:row.edited_at||null};
   (grouped[t.id]=grouped[t.id]||[]).push(msg);
  });
  Object.keys(grouped).forEach(function(threadId){
   var t=CH.threads[threadId],readWhileOpen=false,newestReadTs=0;
   grouped[threadId].sort(function(a,b){return a.ts-b.ts}).forEach(function(msg){
-   if(msg.id&&t.msgs.some(function(existing){return existing.id===msg.id}))return;
+   var existing=msg.id!=null?t.msgs.filter(function(item){return String(item.id)===String(msg.id)})[0]:null;
+   if(existing){
+    existing.senderId=msg.senderId;existing.who=msg.who;existing.text=msg.text;existing.ts=msg.ts;existing.me=msg.me;existing.edited_at=msg.edited_at;
+    return;
+   }
    t.msgs.push(msg);
    if(!replaceHistory&&!msg.me){
     if(view==="thread"&&curT===t.id){readWhileOpen=true;newestReadTs=Math.max(newestReadTs,msg.ts)}
@@ -1381,7 +1472,7 @@ async function loadDmMessages(refreshThreadId){
   }
   refreshDmNames();
   if(!threadIds.length){return}
-  var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").in("thread_id",threadIds).order("created_at",{ascending:true});
+  var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at,edited_at").in("thread_id",threadIds).order("created_at",{ascending:true});
   if(messages.error)throw messages.error;
   if(request===dmLoadVersion){
    applyDmMessages(messages.data||[],true);refreshDmNames();
@@ -1415,12 +1506,15 @@ function subscribeToDmMessages(){
  }
  var requestEpoch=chatAuthEpoch;
  function receive(payload){
-  if(requestEpoch!==chatAuthEpoch||!payload||!payload.new||!payload.new.thread_id)return;
+  if(requestEpoch!==chatAuthEpoch||!payload)return;
+  if(payload.eventType==="DELETE"){removeDmMessageFromState(payload.old);return}
+  if(!payload.new||!payload.new.thread_id)return;
+  if(payload.eventType==="UPDATE"){applyDmMessages([payload.new],false);return}
   loadDmMessages(payload.new.thread_id);
  }
  function receiveReadState(payload){if(requestEpoch===chatAuthEpoch&&payload&&payload.new)applyDmReadState(payload.new)}
  dmRealtimeChannel=supabaseClient.channel("private:dm_messages:"+uid)
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"dm_messages"},receive)
+  .on("postgres_changes",{event:"*",schema:"public",table:"dm_messages"},receive)
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"dm_participants",filter:"user_id=eq."+uid},receiveReadState)
   .subscribe(function(status,error){
    if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||error){
@@ -1533,7 +1627,7 @@ async function openDmThread(otherIds,subject){
   var t=dmThreadState(result.thread,result.participants);
   ret={view:view,scroll:window.scrollY};
   openThread(t.id);
-  var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").eq("thread_id",t.threadId).order("created_at",{ascending:true});
+  var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at,edited_at").eq("thread_id",t.threadId).order("created_at",{ascending:true});
   if(messages.error)throw messages.error;
   if(requestEpoch!==chatAuthEpoch)return;
   applyDmMessages(messages.data||[],true);refreshDmNames();
@@ -1550,7 +1644,7 @@ async function openCreatedDmThread(threadId){
   var user=await getCurrentDmUser(),result=await loadDmThreadMetadata(threadId,user.id);
   if(requestEpoch!==chatAuthEpoch)return;
   dmThreadState(result.thread,result.participants);
-  var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at").eq("thread_id",threadId).order("created_at",{ascending:true});
+  var messages=await supabaseClient.from("dm_messages").select("id,thread_id,sender_id,text,created_at,edited_at").eq("thread_id",threadId).order("created_at",{ascending:true});
   if(messages.error)throw messages.error;
   if(requestEpoch!==chatAuthEpoch)return;
   applyDmMessages(messages.data||[],true);
@@ -1636,6 +1730,10 @@ function chatClick(e){
  if(e.target.closest("[data-q]")){CH.quiet=!CH.quiet;saveChat();drawPrefs();return}
  var c=e.target.closest("[data-c]");if(!c)return;var a=c.getAttribute("data-c");
  if(a==="members-toggle"&&curT){var memberThread=CH.threads[curT];if(memberThread&&memberThread.kind==="group-dm"){memberThread.membersExpanded=!memberThread.membersExpanded;drawThread()}return}
+ if(a==="editmsg"){editDmMessage(c.getAttribute("data-mid"));return}
+ if(a==="delmsg"){deleteDmMessage(c.getAttribute("data-mid"));return}
+ if(a==="savemsg"){saveDmMessage(c.getAttribute("data-mid"));return}
+ if(a==="cancelmsg"){cancelDmMessageEdit();return}
  if(a==="prefs"){ret={view:"chat",scroll:window.scrollY};setView("chatprefs");drawPrefs()}
  if(a==="prefsback"){setView("chat",true);window.scrollTo(0,ret.scroll)}
  if(a==="newchat")openModal();
@@ -1997,6 +2095,7 @@ function clearChatRealtimeChannels(){
 }
 function clearChatForAuthChange(){
  dmLoadVersion++;chatMemberLoading++;chatAuthEpoch++;chatStarting=false;sendingMsg=false;
+ editingDmMsgId=null;savingDmMessageId=null;
  clearChatRealtimeChannels();
  chatMembers=[];selectedChatMembers=[];chatSearch="";
  chatLiveIds={};chatCloudThreads={};dmProfiles={};dmThreadIds={};dmReadSyncQueues={};dmReadState={};dmReadStateUid=null;
