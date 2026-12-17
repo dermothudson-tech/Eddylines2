@@ -1,4 +1,4 @@
-const CACHE = "eddyline-shell-v19";
+const CACHE = "eddyline-shell-v20";
 const SHELL = [
   "./",
   "./index.html",

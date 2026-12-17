@@ -99,6 +99,9 @@ main{padding:16px}
 .postbody.clamp2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .comment{font-size:.93rem;margin:6px 0}
 .comment b{font-weight:700}
+.comment-meta{display:inline-flex;align-items:center;gap:4px;margin-left:6px;color:var(--muted);font-size:.78rem}
+.comment-edit{display:flex;flex-direction:column;gap:6px;margin-top:5px}
+.comment-edit textarea{width:100%;min-height:3.5em;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
 .cform{display:flex;gap:6px;margin-top:8px}
 .cform input{flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
@@ -551,7 +554,8 @@ async function toggleLike(type,id){
 }
 $("#feed").addEventListener("click",function(e){
   var likers=e.target.closest("[data-likers-type]");if(likers){showLikers(likers.getAttribute("data-likers-type"),likers.getAttribute("data-likers-id"));return}
-  var commentButton=e.target.closest("[data-comment-send]");if(commentButton){sendPublicComment(commentButton.closest("[data-comment-thread]"));return}
+  var commentButton=e.target.closest("[data-comment-send]");  if(commentButton){sendPublicComment(commentButton.closest("[data-comment-thread]"));return}
+  var commentAction=e.target.closest("[data-comment-action]");if(commentAction){handlePublicCommentAction(commentAction);return}
   var b=e.target.closest("[data-a]");if(!b)return;
   var art=b.closest(".post"), id=art.getAttribute("data-id");
   var p=feedPosts().filter(function(x){return String(x.id)===id})[0], a=b.getAttribute("data-a");
@@ -644,7 +648,8 @@ function rebuild(){
       user:p.user?(names[p.user]||p.name||"A paddler"):(p.name||"A paddler"),
       likes:(p.baseLikes||0)+lk.filter(function(x){return x.user!==uid}).length,
       rsvp:(p.baseRsvp||0)+rs.filter(function(x){return x.user!==uid}).length,
-      comments:by(S.comments,id).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}})};
+      comments:by(S.comments,id).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}}),
+      legacyComments:Array.isArray(p.comments)?p.comments:[]};
   });
   posts=posts.concat(S.ads.filter(adVisible).map(adObj)).sort(function(a,b){return (b.ts||0)-(a.ts||0)});
   ensureLegacy();
@@ -814,12 +819,13 @@ var openEv=null;
 function fdateL(d){return new Date(d).toLocaleDateString("en-IE",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"})}
 function evCard(e){
  var n=e.n,o=openEv===e.id,col=eventTypeColor(n.disc),likeId=evTid(e),isLiked=hasLike("event",likeId),likeCount=countLikes("event",likeId),canDiscuss=canSeeEventDiscussion(e);
+ var discussionPost=eventFeedPost(e);
  var sub=fdateW(n.date)+(n.time?", "+n.time:"")+", "+eventTypeLabel(n.disc)+(n.place?", "+n.place:"");
- var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b class="ctitle">'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><span class="like-group"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("event",likeId,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button>'+(canDiscuss?'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-event-comments="'+e.id+'" aria-expanded="'+o+'">Comments · '+discussionMessages(evTid(e),null).length+ubadge(evTid(e))+'</button>':'')+'</div>';
+ var h='<div class="alert" style="border-left-color:'+col+'"><button class="evbtn" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'"><b class="ctitle">'+esc(n.title)+'</b><span class="meta">'+esc(sub)+'</span></button><div class="evfoot"><span class="like-group"><button class="lnk strong" type="button" data-event-like="'+escA(likeId)+'" aria-pressed="'+isLiked+'"'+likeDisabled("event",likeId)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("event",likeId,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-ev="'+e.id+'" aria-expanded="'+o+'">'+(o?'Tap to close':'Tap for details')+'</button>'+(canDiscuss?'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-event-comments="'+e.id+'" aria-expanded="'+o+'">Comments · '+discussionMessages(evTid(e),discussionPost).length+ubadge(evTid(e))+'</button>':'')+'</div>';
  if(o){
   h+='<div class="evdet"><div class="meta">When: '+esc(fdateL(n.date)+(n.time?", "+n.time:""))+'</div><div class="meta">Where: '+esc(n.place||"To be confirmed")+'</div><div class="meta">Type: '+esc(eventTypeLabel(n.disc))+'</div>';
   h+=(n.body?'<p>'+esc(n.body)+'</p>':'<p class="meta">No further details yet.</p>')+(n.nf?nfHtml(n.nf):"");
-  if(canDiscuss)h+=previewBox(evTid(e),null)+commentsPanel(evTid(e),null);
+  if(canDiscuss)h+=previewBox(evTid(e),discussionPost)+commentsPanel(evTid(e),discussionPost);
   if(isAdmin&&!n.mock)h+='<button class="act" data-evedit="'+e.id+'" type="button">Edit event</button>';
   h+='</div>';
  }
@@ -827,7 +833,8 @@ function evCard(e){
 }
 $("#soon").addEventListener("click",function(e){
  var likers=e.target.closest("[data-likers-type]");if(likers){showLikers(likers.getAttribute("data-likers-type"),likers.getAttribute("data-likers-id"));return}
- var commentButton=e.target.closest("[data-comment-send]");if(commentButton){sendPublicComment(commentButton.closest("[data-comment-thread]"));return}
+ var commentButton=e.target.closest("[data-comment-send]"); if(commentButton){sendPublicComment(commentButton.closest("[data-comment-thread]"));return}
+  var commentAction=e.target.closest("[data-comment-action]");if(commentAction){handlePublicCommentAction(commentAction);return}
  var commentsLink=e.target.closest("[data-event-comments]");if(commentsLink){var commentEvent=visEv().filter(function(x){return x.id===commentsLink.getAttribute("data-event-comments")})[0];if(commentEvent){openEv=commentEvent.id;markDiscussionRead(evTid(commentEvent));drawSoon()}return}
  var like=e.target.closest("[data-event-like]");
  if(like){toggleLike("event",like.getAttribute("data-event-like"));return}
@@ -1033,11 +1040,21 @@ function discussionMessages(tid,p){
  var thread=CH.threads[tid],messages=thread?allMsgs(thread).filter(function(m){return !m.sys}).slice():[],seen={};
  messages.forEach(function(m){var who=m.me?"You":displayAuthorName(m.who||"A paddler"),key=JSON.stringify([who,m.text]);seen[key]=(seen[key]||0)+1});
  (p&&p.comments||[]).forEach(function(c){
-  var who=displayAuthorName(c.u||"A paddler"),text=c.t||"",key=JSON.stringify([who,text]);
-  if(seen[key])seen[key]--;else messages.push({who:who,me:isCurrentMessageAuthor(c.u),text:text,ts:0});
+  var author=c.u||"A paddler",who=displayAuthorName(author),text=c.t||"",key=JSON.stringify([who,text]);
+  if(seen[key])seen[key]--;
+  else messages.push({who:who,user_name:author,text:text,ts:0,me:isCurrentMessageAuthor(author)});
+ });
+ (p&&p.legacyComments||[]).forEach(function(c,index){
+  var author=c.user_name||c.u||c.name||(c.user_id===uid||c.user===uid?"You":names[c.user_id||c.user])||"A paddler";
+  var who=displayAuthorName(author),text=typeof c.text==="string"?c.text:(c.t||""),key=JSON.stringify([who,text]);
+  if(seen[key])seen[key]--;
+  else messages.push({who:who,user_name:author,user_id:c.user_id||c.user||null,text:text,ts:Date.parse(c.created_at||c.ts)||Number(c.ts)||0,edited_at:c.edited_at||null,edited:c.edited||false,legacyPostId:String(p.id),legacyCommentId:c.id||null,legacyCommentIndex:index});
  });
  return messages.sort(function(a,b){return (a.ts||0)-(b.ts||0)});
 }
+function publicCommentKey(tid,m){return tid+":"+(m.legacyPostId?"legacy:"+m.legacyPostId+":"+(m.legacyCommentId||m.legacyCommentIndex):"message:"+String(m.id||""))}
+function isOwnPublicComment(m){return !!(m&&(m.user_id===uid||isCurrentMessageAuthor(m.user_name||m.who||m.u)))}
+var editingPublicCommentKey=null;
 function previewBox(tid,p){
  var messages=discussionMessages(tid,p);if(!messages.length)return "";
  var lm=messages[messages.length-1],tx=lm.text.length>80?lm.text.slice(0,77)+"\u2026":lm.text;
@@ -1046,7 +1063,12 @@ function previewBox(tid,p){
 function commentsPanel(tid,p){
  if(!canSeeDiscussion(tid,p))return "";
  var messages=discussionMessages(tid,p);
- return '<div class="comments">'+(messages.length?messages.map(function(m){return '<div class="comment"><b>'+esc(m.me?"You":displayAuthorName(m.who))+'</b> '+esc(m.text)+'</div>'}).join(""):'<div class="comment" style="color:var(--muted)">No comments yet. Add the first one.</div>')+'<div class="cform" data-comment-thread="'+escA(tid)+'"><input aria-label="Add a comment" placeholder="Add a comment" maxlength="300"><button class="act" type="button" data-comment-send>Post</button></div></div>';
+ return '<div class="comments">'+(messages.length?messages.map(function(m){
+  var key=publicCommentKey(tid,m),editing=editingPublicCommentKey===key,legacy=m.legacyPostId!==undefined,commentId=m.id==null?"":String(m.id),canManage=isOwnPublicComment(m)&&(legacy||m.id!=null);
+  var target=' data-comment-thread="'+escA(tid)+'"'+(legacy?' data-comment-legacy-post="'+escA(m.legacyPostId)+'" data-comment-legacy-index="'+m.legacyCommentIndex+'"':' data-comment-id="'+escA(commentId)+'"');
+  var author=isOwnPublicComment(m)?"You":displayAuthorName(m.who);
+  return '<div class="comment"><b>'+esc(author)+'</b>'+(editing?'<div class="comment-edit"><textarea data-comment-input aria-label="Edit comment" maxlength="300">'+esc(m.text)+'</textarea><span class="cedit-actions"><button class="msg-action" type="button" data-comment-action="save"'+target+'>Save</button><button class="msg-action" type="button" data-comment-action="cancel">Cancel</button></span></div>':' '+esc(m.text)+'<span class="comment-meta">'+(m.ts?'<span>'+chatTime(m.ts)+'</span>':'')+(m.edited_at||m.edited?'<span class="cedited">(edited)</span>':'')+(canManage?'<span class="msg-actions"><button class="msg-action" type="button" data-comment-action="edit"'+target+'>Edit</button><button class="msg-action" type="button" data-comment-action="delete"'+target+'>Delete</button></span>':'')+'</span>')+'</div>';
+ }).join(""):'<div class="comment" style="color:var(--muted)">No comments yet. Add the first one.</div>')+'<div class="cform" data-comment-thread="'+escA(tid)+'"><input aria-label="Add a comment" placeholder="Add a comment" maxlength="300"><button class="act" type="button" data-comment-send>Post</button></div></div>';
 }
 function markDiscussionRead(tid){var thread=CH.threads[tid];if(!thread)return;thread.unread=0;thread.mentionUnread=0;saveChat();drawChatBadges()}
 function inlineDiscussionOpen(tid){
@@ -1887,12 +1909,13 @@ function noticePosts(){
   var source=NSRC[k],scopeClub=d.club||d.club_id||(source&&CLUBS.filter(function(c){return c.prefix+"notices"===source})[0]||{}).id||"";
   return {id:id,cat:"race",disc:d.disc,scope_id:d.scope_id||"",club:scopeClub,club_id:scopeClub,nf:d.nf,col:eventTypeColor(d.disc),user:d.disc==="club"?"Club officers":eventTypeLabel(d.disc)+" page",title:d.title,body:d.body||"",facts:[d.date?fdate(d.date)+(d.time?", "+d.time:""):"",d.place||""].filter(Boolean),when:ago(d.ts||0),ts:d.ts||0,rsvp:0,mock:true,
    likes:lk.filter(function(x){return x.user!==uid}).length,
-   comments:dbOn?by(S.comments).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}}):(NC[id]=NC[id]||[])};
+   comments:dbOn?by(S.comments).sort(function(a,b){return a.ts-b.ts}).map(function(x){return {u:x.user?(x.user===uid?"You":(names[x.user]||"A paddler")):(x.name||"A paddler"),t:x.text}}):(NC[id]=NC[id]||[]),
+   legacyComments:Array.isArray(d.comments)?d.comments:[]};
  });
 }
 function eventFeedPost(e){
  var id="n"+e.id,p=noticePosts().filter(function(x){return String(x.id)===id})[0],n=e.n;
- if(p)return p;
+ if(p){p.threadId=evTid(e);p.isEvent=true;return p}
  return {id:id,cat:"race",disc:n.disc,club:e.club||"",scope_id:n.scope_id||"",title:n.title||"",body:n.body||"",facts:[n.date?fdate(n.date)+(n.time?", "+n.time:""):"",n.place||""].filter(Boolean),user:n.disc==="club"?"Club officers":eventTypeLabel(n.disc)+" page",when:ago(n.ts||0),ts:n.ts||0,comments:[],mock:true,threadId:evTid(e)};
 }
 function feedPosts(){
@@ -2025,7 +2048,7 @@ function chatThreadForMessage(threadId){
 function chatMessageFromRow(row){
  if(!row||typeof row.thread_id!=="string"||!row.thread_id||typeof row.text!=="string")return null;
  var ts=Date.parse(row.created_at);
- return {id:row.id,who:typeof row.user_name==="string"&&row.user_name?row.user_name:"A paddler",text:row.text,ts:Number.isFinite(ts)?ts:Date.now(),me:isCurrentMessageAuthor(row.user_name)};
+ return {id:row.id,user_id:row.user_id||null,user_name:typeof row.user_name==="string"?row.user_name:"",who:typeof row.user_name==="string"&&row.user_name?row.user_name:"A paddler",text:row.text,ts:Number.isFinite(ts)?ts:Date.now(),edited_at:row.edited_at||null,edited:row.edited||false,me:row.user_id===uid||isCurrentMessageAuthor(row.user_name)};
 }
 function chatAuthorName(){return currentIdentityName()}
 function applyCloudMessages(rows,replaceHistory){
@@ -2034,21 +2057,33 @@ function applyCloudMessages(rows,replaceHistory){
  Object.keys(grouped).forEach(function(threadId){
   var t=chatThreadForMessage(threadId),cloud=grouped[threadId].sort(function(a,b){return a.ts-b.ts});
   if(replaceHistory){
-   t.msgs=t.msgs.filter(function(m){return m.sys||chatLiveIds[m.id]});
+   t.msgs=t.msgs.filter(function(m){return m.sys||chatLiveIds[String(m.id)]});
    chatCloudThreads[threadId]=true;
   }else{
    if(!chatCloudThreads[threadId])t.msgs=t.msgs.filter(function(m){return m.sys});
    chatCloudThreads[threadId]=true;
-   cloud.forEach(function(msg){if(msg.id)chatLiveIds[msg.id]=true});
+   cloud.forEach(function(msg){if(msg.id!=null)chatLiveIds[String(msg.id)]=true});
   }
   cloud.forEach(function(msg){
-   var exists=msg.id&&t.msgs.some(function(existing){return existing.id===msg.id});if(exists)return;
+   var existing=msg.id!=null&&t.msgs.filter(function(item){return item.id!=null&&String(item.id)===String(msg.id)})[0];
+   if(existing){Object.assign(existing,msg);return}
    t.msgs.push(msg);
    if(!replaceHistory&&!msg.me&&!(view==="thread"&&curT===threadId)&&!inlineDiscussionOpen(threadId))t.unread=(t.unread||0)+1;
   });
   t.msgs.sort(function(a,b){return a.ts-b.ts});
  });
  if(Object.keys(grouped).length){saveChat();if(curT&&grouped[curT])drawMsgs();drawInbox();drawChatBadges();renderFeed();drawSoon()}
+}
+function removeCloudMessage(id){
+ if(id==null)return;
+ var changed=false;
+ Object.keys(CH.threads).forEach(function(threadId){
+  var thread=CH.threads[threadId],before=thread.msgs.length;
+  thread.msgs=thread.msgs.filter(function(message){return message.id==null||String(message.id)!==String(id)});
+  if(thread.msgs.length!==before)changed=true;
+ });
+ delete chatLiveIds[String(id)];
+ if(changed){saveChat();if(curT)drawMsgs();drawInbox();drawChatBadges();renderFeed();drawSoon()}
 }
 async function loadCloudMessages(){
  if(!supabaseClient)return;
@@ -2073,8 +2108,10 @@ function subscribeToChatMessages(){
   supabaseClient.removeChannel(previousChannel).catch(function(error){console.error("Supabase chat Realtime reconnect failed",error)});
  }
  var requestEpoch=chatAuthEpoch;
- chatMessagesChannel=supabaseClient.channel("public:messages").on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},function(payload){
-  if(requestEpoch===chatAuthEpoch&&payload&&payload.new)applyCloudMessages([payload.new],false);
+ chatMessagesChannel=supabaseClient.channel("public:messages").on("postgres_changes",{event:"*",schema:"public",table:"messages"},function(payload){
+  if(requestEpoch!==chatAuthEpoch||!payload)return;
+  if(payload.eventType==="DELETE"){if(payload.old&&payload.old.id!=null)removeCloudMessage(payload.old.id);else loadCloudMessages();return}
+ if(payload.new)applyCloudMessages([payload.new],false);
  }).subscribe(function(status,error){
   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||error){
    console.error("Supabase chat realtime subscription failed",error||status);
@@ -2112,6 +2149,88 @@ function clearChatForAuthChange(){
  try{localStorage.removeItem(CHAT_KEY)}catch(error){console.error("Could not clear previous chat cache",error)}
 }
 var commentSending={};
+function publicCommentTarget(action){
+ var tid=action.getAttribute("data-comment-thread"),legacyPost=action.getAttribute("data-comment-legacy-post"),legacyIndex=action.getAttribute("data-comment-legacy-index"),id=action.getAttribute("data-comment-id");
+ if(!tid)return null;
+ var post=feedPosts().filter(function(item){return tidFor(item)===tid})[0];
+ var comment=discussionMessages(tid,post).filter(function(item){
+  return legacyPost!==null?item.legacyPostId===legacyPost&&String(item.legacyCommentIndex)===legacyIndex:item.id!=null&&String(item.id)===id;
+ })[0];
+ return comment?{tid:tid,post:post,comment:comment}:null;
+}
+function redrawPublicComments(){renderFeed();drawSoon()}
+async function saveLegacyPublicComment(target,newText,isDelete){
+ var comment=target.comment,comments=target.post&&target.post.legacyComments;
+ if(!Array.isArray(comments))throw new Error("Couldn’t find this legacy comment.");
+ var row=S.posts.filter(function(item){return String(item.id)===String(comment.legacyPostId)})[0],source=row&&row.data;
+ var oldComments=source&&Array.isArray(source.comments)?source.comments:comments.slice(),index=comment.legacyCommentId?oldComments.findIndex(function(item){return String(item.id)===String(comment.legacyCommentId)}):comment.legacyCommentIndex;
+ if(index<0||index>=oldComments.length)throw new Error("This comment has changed. Refresh and try again.");
+ var updatedComments=oldComments.slice();
+ if(isDelete)updatedComments.splice(index,1);
+ else{
+  var updatedComment=Object.assign({},updatedComments[index]);
+  if(Object.prototype.hasOwnProperty.call(updatedComment,"text"))updatedComment.text=newText;
+  else updatedComment.t=newText;
+  updatedComment.edited_at=new Date().toISOString();updatedComments[index]=updatedComment;
+ }
+ if(live){
+  if(!row)throw new Error("Couldn’t find the post containing this legacy comment.");
+  var updatedData=Object.assign({},source,{comments:updatedComments});
+  var result=await supabaseClient.from("posts").update({data:updatedData}).eq("data->>id",String(row.id)).select("id").maybeSingle();
+  if(result.error)throw result.error;
+  if(!result.data)throw new Error("The post containing this comment could not be updated.");
+  row.data=updatedData;
+ }else if(target.post){
+  comments.splice.apply(comments,[0,comments.length].concat(updatedComments));
+ }
+ return updatedComments;
+}
+async function handlePublicCommentAction(action){
+ var operation=action.getAttribute("data-comment-action");
+ if(operation==="cancel"){editingPublicCommentKey=null;redrawPublicComments();return}
+ if(operation==="edit"){
+  var editTarget=publicCommentTarget(action);
+  if(!editTarget||!isOwnPublicComment(editTarget.comment))return;
+  editingPublicCommentKey=publicCommentKey(editTarget.tid,editTarget.comment);redrawPublicComments();return;
+ }
+ var target=publicCommentTarget(action);
+ if(!target||!isOwnPublicComment(target.comment))return;
+ if(operation==="delete"&&!window.confirm("Delete this comment?"))return;
+ var text="";
+ if(operation==="save"){
+  var input=action.closest(".comment").querySelector("[data-comment-input]");
+  text=input?input.value.trim():"";
+  if(!text){note("A comment can’t be empty.");if(input)input.focus();return}
+ }
+ if(operation!=="delete"&&operation!=="save")return;
+ if(live&&!supabaseClient){note("Supabase is unavailable. Check your Supabase setup.");return}
+ action.disabled=true;
+ var editedAt=new Date().toISOString();
+ try{
+  if(target.comment.legacyPostId!==undefined){
+   await saveLegacyPublicComment(target,text,operation==="delete");
+  }else if(live){
+   var result=operation==="delete"
+    ?await supabaseClient.from("messages").delete().eq("id",target.comment.id).select("id").maybeSingle()
+    :await supabaseClient.from("messages").update({text:text,edited_at:editedAt}).eq("id",target.comment.id).select("id").maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data)throw new Error("This comment could not be updated.");
+  }
+  if(target.comment.legacyPostId===undefined){
+   Object.keys(CH.threads).forEach(function(threadId){
+    var thread=CH.threads[threadId];
+    if(operation==="delete")thread.msgs=thread.msgs.filter(function(message){return message.id==null||String(message.id)!==String(target.comment.id)});
+    else thread.msgs.forEach(function(message){if(message.id!=null&&String(message.id)===String(target.comment.id)){message.text=text;message.edited_at=editedAt}});
+   });
+   if(operation==="delete")delete chatLiveIds[String(target.comment.id)];
+  }
+  editingPublicCommentKey=null;
+  saveChat();redrawPublicComments();drawInbox();drawChatBadges();note("");
+ }catch(error){
+  console.error("Public comment "+operation+" failed",error);
+  note("Couldn’t "+(operation==="delete"?"delete":"save")+" your comment: "+getErr(error));
+ }finally{if(action.isConnected)action.disabled=false}
+}
 async function sendPublicComment(form){
  var input=form&&form.querySelector("input"),button=form&&form.querySelector("button"),tid=form&&form.getAttribute("data-comment-thread"),text=input?input.value.trim():"";
  if(!tid||!text||commentSending[tid])return;
