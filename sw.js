@@ -1,4 +1,4 @@
-const CACHE = "eddyline-shell-v13";
+const CACHE = "eddyline-shell-v18";
 const SHELL = [
   "./",
   "./index.html",
@@ -9,8 +9,7 @@ const SHELL = [
   "./apple-touch-icon.png",
   "./web-app-manifest-192x192.png",
   "./web-app-manifest-512x512.png",
-  "./kayak-badge.png",
-  "./kayak-badge2.png",
+  "./kayak-badge5.png",
   "./kayak-icon.png",
   "./kayak-icon-v2.png"
 ];
@@ -80,7 +79,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: "./kayak-icon-v2.png",
-      badge: "./kayak-badge2.png",
+      badge: "./kayak-badge5.png",
       data: { url: data.url || "./" }
     })
   );
