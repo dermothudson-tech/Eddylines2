@@ -17,12 +17,16 @@ uploaded images.
 
 Deploy an authenticated `rapid-task` Supabase Edge Function. It receives
 `{ imageBase64, mimeType: "image/jpeg" }` and should return
-`{ race_title, results: [{ position, name, class, time, notes }] }`. Fields
-may be empty, and `pos` is also accepted instead of `position`. A results array
-or a JSON string containing either response format is also accepted. Configure
+`{ race_title, divisions: [{ heading, results: [{ position, name, club, time, notes }] }] }`.
+Fields may be empty, and `pos` is also accepted instead of `position`. The
+previous flat `results` format (including `class`), a bare results array, or a
+JSON string containing any of these formats is also accepted. Configure
 function authorization and any transcription service it uses on the server;
 the selected image is sent to that function. Members review and edit the
-transcription before it is saved as a Race Results post in `posts`. The
+transcription before it is saved as a Race Results post in `posts`. Grouped
+results are stored as structured `race_divisions` alongside searchable plain
+text and rendered as escaped tables. Editing the post text later replaces the
+tables with plain text. The
 original photo is not attached to the post.
 
 Club and discipline header photos are uploaded to the `photos` bucket. Their

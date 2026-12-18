@@ -90,7 +90,14 @@ main{padding:16px}
 .results-table{border-collapse:collapse;min-width:650px;width:100%}
 .results-table th,.results-table td{text-align:left;padding:4px}
 .results-table input{width:100%;min-width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.results-table th:first-child input,.results-table td:first-child input{min-width:65px}
+.race-row-extra label{display:block;font-size:.85rem;color:var(--muted)}
+.race-division{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.race-post-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.85rem}
+.race-post-table th,.race-post-table td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
+.race-post-table th{font-weight:700}
+.race-post-table .race-time{text-align:right}
+.race-post-table .race-details{color:var(--muted);font-size:.9em;padding-top:0}
+.race-post h3{font-size:1rem;margin:14px 0 4px;overflow-wrap:anywhere}
 .composer .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .composer input,.composer select,.composer textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:8px}
 .composer .row>*{flex:1 1 140px}
@@ -370,13 +377,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     <h3 id="race-modal-title">Review &amp; Edit Race Results</h3>
     <label for="race-title">Race title</label>
     <input class="pe" id="race-title" maxlength="90">
-    <div class="results-table-wrap">
-      <table class="results-table">
-        <thead><tr><th scope="col">Pos</th><th scope="col">Name</th><th scope="col">Class</th><th scope="col">Time</th><th scope="col">Notes</th><th scope="col">Remove</th></tr></thead>
-        <tbody id="race-rows"></tbody>
-      </table>
-    </div>
-    <button class="act" type="button" id="race-add">Add row</button>
+    <div id="race-divisions"></div>
     <div id="race-error" class="meta" role="status" aria-live="polite"></div>
     <div class="actions">
       <button class="btn" type="button" id="race-publish">Publish Results to Noticeboard</button>
@@ -473,7 +474,24 @@ async function uploadPostAttachments(selectedFiles){
  }
  return {photos:photos,files:files};
 }
-function editForm(p){return '<input class="pe pe-t" aria-label="Title" maxlength="90" value="'+escA(p.title)+'">'+(isAd(p)?'<input class="pe pe-p" aria-label="Price" placeholder="Price, e.g. \u20ac150" maxlength="30" value="'+escA(p.price||"")+'"><div class="ticks">'+["Buy","Sell"].map(function(t){return '<label><input class="tk" type="checkbox" value="'+t+'"'+(adTypes(p).indexOf(t)>-1?' checked':'')+'> '+t+'</label>'}).join("")+'</div>':'')+'<textarea class="pe pe-b" aria-label="Post text" rows="4">'+esc(p.body)+'</textarea>'+(AS?'<label class="meta" style="display:block">'+(postPhotos(p).length||postFiles(p).length?'Add more photos or files':'Add photos or files')+'</label><input class="pe-f" type="file" multiple aria-label="Add photos or files">':'')+'<div class="actions"><button class="btn" type="button" data-a="psave">Save changes</button><button class="act" type="button" data-a="pcancel">Cancel</button></div>'}
+function editForm(p){return '<input class="pe pe-t" aria-label="Title" maxlength="90" value="'+escA(p.title)+'">'+(isAd(p)?'<input class="pe pe-p" aria-label="Price" placeholder="Price, e.g. \u20ac150" maxlength="30" value="'+escA(p.price||"")+'"><div class="ticks">'+["Buy","Sell"].map(function(t){return '<label><input class="tk" type="checkbox" value="'+t+'"'+(adTypes(p).indexOf(t)>-1?' checked':'')+'> '+t+'</label>'}).join("")+'</div>':'')+(p.race_divisions?'<p class="meta">Editing the post text replaces the formatted results tables with plain text.</p>':'')+'<textarea class="pe pe-b" aria-label="Post text" rows="4">'+esc(p.body)+'</textarea>'+(AS?'<label class="meta" style="display:block">'+(postPhotos(p).length||postFiles(p).length?'Add more photos or files':'Add photos or files')+'</label><input class="pe-f" type="file" multiple aria-label="Add photos or files">':'')+'<div class="actions"><button class="btn" type="button" data-a="psave">Save changes</button><button class="act" type="button" data-a="pcancel">Cancel</button></div>'}
+function validRaceDivisions(divisions){
+ return Array.isArray(divisions)&&divisions.every(function(division){
+  return division&&typeof division==="object"&&!Array.isArray(division)&&(division.heading==null||typeof division.heading==="string")&&Array.isArray(division.results)&&division.results.every(function(row){
+   return row&&typeof row==="object"&&!Array.isArray(row)&&["position","pos","name","club","class","time","notes"].every(function(field){return row[field]==null||typeof row[field]==="string"||typeof row[field]==="number"});
+  });
+ });
+}
+function raceTables(divisions){
+ return '<div class="race-post">'+divisions.map(function(division){
+  var rows=division.results.map(function(row){
+   var position=row.position==null?row.pos:row.position;
+   var details=[row.class?"Class: "+row.class:"",row.notes?"Notes: "+row.notes:""].filter(Boolean).join(" | ");
+   return '<tr><td>'+esc(position==null?"":String(position))+'</td><td>'+esc(row.name==null?"":String(row.name))+'</td><td>'+esc(row.club==null?"":String(row.club))+'</td><td class="race-time">'+esc(row.time==null?"":String(row.time))+'</td></tr>'+(details?'<tr><td class="race-details" colspan="4">'+esc(details)+'</td></tr>':'');
+  }).join("");
+  return (division.heading?'<h3>'+esc(division.heading)+'</h3>':'')+'<table class="race-post-table"><colgroup><col style="width:12%"><col style="width:32%"><col style="width:32%"><col style="width:24%"></colgroup><thead><tr><th scope="col">Pos</th><th scope="col">Name</th><th scope="col">Club</th><th scope="col" class="race-time">Time</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ }).join("")+'</div>';
+}
 function cat(id){return CATS.concat(OLDCATS).filter(function(c){return c.id===id})[0]||{id:id,name:"Post"}}
 function cssVar(id){return "var(--c-"+id+")"}
 function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
@@ -514,7 +532,7 @@ function renderFeed(){
     else if(p.photo)h+='<div class="scene"><img class="ph" src="'+esc(p.photo)+'" alt="Photo shared by '+esc(p.user)+'"></div>';else if(p.art)h+=ART[p.art];else if(p.cat==="route"||p.cat==="meet")h+='<div class="band" aria-hidden="true"><svg viewBox="0 0 400 64" preserveAspectRatio="none"><path d="M0 44 C60 8 110 62 180 34 S300 6 400 38" fill="none" stroke="var(--cat)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"'+(p.cat==="meet"?' stroke-dasharray="2 10"':'')+'/></svg></div>';
     if(splitPhotos)h+='</div><div class="post-split-body">';
     h+='<div class="meta"><span class="avatar" aria-hidden="true" style="background:hsl('+hue(p.user)+' 45% 36%)">'+esc(p.user.charAt(0).toUpperCase())+'</span><span>'+esc(p.user)+'</span><span class="tag">'+esc(c.short||c.name)+'</span><span class="when">'+(p.when||(["3h","6h","1d","2d","3d","5d","1w"][p.id%7]+" ago"))+'</span></div>';
-    h+=editing?editForm(p):'<h2 class="ctitle">'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+'<p class="postbody'+(p.cat==="results"?' results-body':'')+(detailsOpen?'':' clamp2')+'">'+esc(p.body)+'</p>';h+=postFiles(p).map(function(file){return nfHtml(file,"View attached file")}).join("");h+=linkCard(p.body);if(detailsOpen&&!isAd(p))h+=previewBox(discussionId,p);
+    h+=editing?editForm(p):'<h2 class="ctitle">'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+(p.cat==="results"&&validRaceDivisions(p.race_divisions)&&p.race_divisions.length?raceTables(p.race_divisions):'<p class="postbody'+(p.cat==="results"?' results-body':'')+(detailsOpen?'':' clamp2')+'">'+esc(p.body)+'</p>');h+=postFiles(p).map(function(file){return nfHtml(file,"View attached file")}).join("");h+=linkCard(p.body);if(detailsOpen&&!isAd(p))h+=previewBox(discussionId,p);
     if(splitPhotos)h+='</div></div>';
     if(p.facts&&p.facts.length)h+='<div class="facts">'+p.facts.map(function(f){return '<span class="fact">'+esc(f)+'</span>'}).join("")+'</div>';
     h+='<div class="actions">';
@@ -628,6 +646,7 @@ $("#feed").addEventListener("click",function(e){
   if(a==="psave"){var t2=art.querySelector(".pe-t").value.trim(),b2=art.querySelector(".pe-b").value.trim();if(!t2||!b2)return;var f2=art.querySelector(".pe-f"),fls=f2?Array.prototype.slice.call(f2.files||[]):[],pr=art.querySelector(".pe-p"),pv=pr?pr.value.trim():null,tkb=art.querySelectorAll(".tk"),tv=tkb.length?Array.prototype.filter.call(tkb,function(x){return x.checked}).map(function(x){return x.value}):null;if(tv&&!tv.length){note("Tick at least one: Buy or Sell.");return}
   var done=function(d,attachments){
     if(attachments&&(attachments.photos.length||attachments.files.length))Object.assign(d,mergePostAttachments(p,attachments));
+    if(p.race_divisions&&d.body!==p.body)d.race_divisions=null;
     if(pv!==null)d.price=pv;if(tv)d.types=tv;
     if(!live){Object.assign(p,d);editPost=null;renderFeed();return}
     var row=S.posts.filter(function(post){return post.id===id})[0];
@@ -679,7 +698,7 @@ function rebuild(){
     var id=d.id,p=d.data,lk=by(S.likes,id),rs=by(S.rsvps,id);
     liked[id]=lk.some(function(x){return x.user===uid});
     rsvped[id]=rs.some(function(x){return x.user===uid});
-    return {id:id,cat:p.cat||p.category||"random",title:p.title||"",body:p.body||"",facts:p.facts||[],art:p.art,photo:p.photo,photos:p.photos,nf:p.nf,files:p.files,when:ago(p.ts||0),ts:p.ts||0,by:p.user||"",shared:!!p.shared,disc:p.disc||"",scope_id:p.scope_id||p.scopeId||"",club:p.club||p.club_id||"",club_id:p.club_id||"",price:p.price||"",types:p.types||[],
+    return {id:id,cat:p.cat||p.category||"random",title:p.title||"",body:p.body||"",race_divisions:p.race_divisions,facts:p.facts||[],art:p.art,photo:p.photo,photos:p.photos,nf:p.nf,files:p.files,when:ago(p.ts||0),ts:p.ts||0,by:p.user||"",shared:!!p.shared,disc:p.disc||"",scope_id:p.scope_id||p.scopeId||"",club:p.club||p.club_id||"",club_id:p.club_id||"",price:p.price||"",types:p.types||[],
       user:p.user?(names[p.user]||p.name||"A paddler"):(p.name||"A paddler"),
       likes:(p.baseLikes||0)+lk.filter(function(x){return x.user!==uid}).length,
       rsvp:(p.baseRsvp||0)+rs.filter(function(x){return x.user!==uid}).length,
@@ -775,7 +794,7 @@ async function publishLive(facts){
   }catch(error){console.error(error);note("Couldn’t post. Check your Supabase table and storage policies, then try again.")}
 }
 var raceContext=null,raceScanning=false,racePublishing=false;
-var raceFields=["position","name","class","time","notes"];
+var raceFields=["position","name","club","time","class","notes"];
 function raceContextValid(context){
  return !!context&&authOK&&session&&uid===context.user&&CL.id===context.club&&hasActiveMembership(context.club);
 }
@@ -800,18 +819,35 @@ function raceImageBase64(file){
   image.src=url;
  });
 }
-function addRaceRow(result){
- var row=document.createElement("tr");
- raceFields.forEach(function(field){
+function addRaceRow(division,result){
+ var row=document.createElement("tbody"),main=document.createElement("tr"),extra=document.createElement("tr"),extraCell=document.createElement("td");
+ row.dataset.raceRow="";
+ raceFields.slice(0,4).forEach(function(field){
   var cell=document.createElement("td"),input=document.createElement("input"),value=result[field];
   if(field==="position"&&(value===undefined||value===null))value=result.pos;
   input.type="text";input.dataset.raceField=field;input.setAttribute("aria-label",field==="position"?"Position":field.charAt(0).toUpperCase()+field.slice(1));
   input.value=value===undefined||value===null?"":String(value);
-  cell.appendChild(input);row.appendChild(cell);
+  cell.appendChild(input);main.appendChild(cell);
  });
  var cell=document.createElement("td"),button=document.createElement("button");
  button.type="button";button.className="act";button.textContent="Delete";button.setAttribute("aria-label","Delete result row");button.dataset.raceDelete="";
- cell.appendChild(button);row.appendChild(cell);$("#race-rows").appendChild(row);
+ cell.appendChild(button);main.appendChild(cell);
+ extra.className="race-row-extra";extraCell.colSpan=5;
+ ["class","notes"].forEach(function(field){
+  var label=document.createElement("label"),input=document.createElement("input");
+  label.textContent=field==="class"?"Class (optional)":"Notes (optional)";
+  input.type="text";input.dataset.raceField=field;input.value=result[field]==null?"":String(result[field]);
+  label.appendChild(input);extraCell.appendChild(label);
+ });
+ extra.appendChild(extraCell);row.appendChild(main);row.appendChild(extra);division.querySelector("table").appendChild(row);
+}
+function addRaceDivision(division){
+ var section=document.createElement("section");section.className="race-division";section.dataset.raceDivision="";
+ section.innerHTML='<label>Division heading<input class="pe" data-race-heading placeholder="Division heading (optional)"></label><div class="results-table-wrap"><table class="results-table"><thead><tr><th scope="col">Pos</th><th scope="col">Name</th><th scope="col">Club</th><th scope="col">Time</th><th scope="col">Remove</th></tr></thead></table></div><button class="act" type="button" data-race-add>+ Add Row</button>';
+ section.querySelector("[data-race-heading]").value=division.heading||"";
+ division.results.forEach(function(result){addRaceRow(section,result)});
+ if(!division.results.length)addRaceRow(section,{});
+ $("#race-divisions").appendChild(section);
 }
 function closeRaceModal(){
  if(racePublishing)return;
@@ -839,16 +875,20 @@ $("#race-scan-file").addEventListener("change",async function(e){
   if(typeof data==="string")data=JSON.parse(data);
   if(data&&data.error!=null)throw new Error(typeof data.error==="string"?data.error:JSON.stringify(data.error));
   if(!data||typeof data!=="object")throw new Error("The scan returned results in an unexpected format.");
-  var results=Array.isArray(data)?data:(data.results==null?[]:data.results);
-  if(!Array.isArray(results)||results.some(function(row){return !row||typeof row!=="object"||Array.isArray(row)||raceFields.concat(["pos"]).some(function(field){return row[field]!=null&&typeof row[field]!=="string"&&typeof row[field]!=="number"})})||(data.race_title!=null&&typeof data.race_title!=="string"))throw new Error("The scan returned results in an unexpected format.");
-  raceContext=context;$("#race-title").value=data.race_title||"";$("#race-rows").innerHTML="";
-  results.forEach(addRaceRow);if(!results.length)addRaceRow({});
+  var divisions=data.divisions!=null?data.divisions:[{heading:"",results:Array.isArray(data)?data:(data.results==null?[]:data.results)}];
+  if(!validRaceDivisions(divisions)||(data.race_title!=null&&typeof data.race_title!=="string"))throw new Error("The scan returned results in an unexpected format.");
+  raceContext=context;$("#race-title").value=data.race_title||"";$("#race-divisions").innerHTML="";
+  if(!divisions.length)divisions=[{heading:"",results:[]}];
+  divisions.forEach(addRaceDivision);
   $("#race-error").textContent="";$("#race-modal").hidden=false;$("#race-title").focus();status.textContent="";
  }catch(error){console.error("Race results scan failed",error);status.textContent="Couldn’t transcribe results: "+getErr(error)}
  finally{raceScanning=false;$("#race-scan-btn").disabled=false}
 });
-$("#race-add").addEventListener("click",function(){addRaceRow({});$("#race-rows").lastElementChild.querySelector("input").focus()});
-$("#race-rows").addEventListener("click",function(e){var button=e.target.closest("[data-race-delete]");if(button)button.closest("tr").remove()});
+$("#race-divisions").addEventListener("click",function(e){
+ var add=e.target.closest("[data-race-add]"),remove=e.target.closest("[data-race-delete]");
+ if(add){var division=add.closest("[data-race-division]");addRaceRow(division,{});division.querySelector("table").lastElementChild.querySelector("input").focus()}
+ if(remove)remove.closest("[data-race-row]").remove();
+});
 $("#race-cancel").addEventListener("click",closeRaceModal);
 $("#race-modal").addEventListener("click",function(e){if(e.target===this)closeRaceModal()});
 $("#race-modal").addEventListener("keydown",function(e){
@@ -865,14 +905,18 @@ $("#race-publish").addEventListener("click",async function(){
  var errorBox=$("#race-error"),title=$("#race-title").value.trim(),context=raceContext;
  if(!raceContextValid(context)){errorBox.textContent="Your account or club changed. Return to the original club and sign in to publish.";return}
  if(!title||title.length>90){errorBox.textContent="Enter a race title of up to 90 characters.";$("#race-title").focus();return}
- var rows=Array.prototype.map.call($("#race-rows").querySelectorAll("tr"),function(row){
-  return raceFields.map(function(field){return row.querySelector('[data-race-field="'+field+'"]').value.trim().replace(/\s+/g," ")});
- }).filter(function(row){return row.some(function(value){return !!value})});
- if(!rows.length){errorBox.textContent="Add at least one result before publishing.";return}
- var body=rows.map(function(row){
-  return row.map(function(value,index){return value?["Pos: ","Name: ","Class: ","Time: ","Notes: "][index]+value:""}).filter(Boolean).join(" | ");
- }).join("\n");
- var post={id:"post-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),ts:Date.now(),cat:"results",category:"results",title:title,body:body,facts:[],user:context.user,name:String(currentDisplayName()||"").trim()||"Paddler",club:context.club,shared:false,disc:context.disc};
+ var divisions=Array.prototype.map.call($("#race-divisions").querySelectorAll("[data-race-division]"),function(division){
+  var rows=Array.prototype.map.call(division.querySelectorAll("[data-race-row]"),function(row){
+   var result={};raceFields.forEach(function(field){result[field]=row.querySelector('[data-race-field="'+field+'"]').value.trim().replace(/\s+/g," ")});return result;
+  }).filter(function(row){return raceFields.some(function(field){return !!row[field]})});
+  return {heading:division.querySelector("[data-race-heading]").value.trim().replace(/\s+/g," "),results:rows};
+ });
+ if(!divisions.some(function(division){return division.results.length})){errorBox.textContent="Add at least one result before publishing.";return}
+ var labels={position:"Pos",name:"Name",club:"Club",time:"Time",class:"Class",notes:"Notes"};
+ var body=divisions.map(function(division){
+  return [division.heading].concat(division.results.map(function(row){return raceFields.map(function(field){return row[field]?labels[field]+": "+row[field]:""}).filter(Boolean).join(" | ")})).filter(Boolean).join("\n");
+ }).join("\n\n");
+ var post={id:"post-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),ts:Date.now(),cat:"results",category:"results",title:title,body:body,race_divisions:divisions,facts:[],user:context.user,name:String(currentDisplayName()||"").trim()||"Paddler",club:context.club,shared:false,disc:context.disc};
  racePublishing=true;Array.prototype.forEach.call($("#race-modal").querySelectorAll("input,button"),function(control){control.disabled=true});errorBox.textContent="Publishing results...";
  try{
   var response=await supabaseClient.from("posts").insert({data:post});
