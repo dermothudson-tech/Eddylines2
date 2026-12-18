@@ -18,7 +18,8 @@ uploaded images.
 Deploy an authenticated `rapid-task` Supabase Edge Function. It receives
 `{ imageBase64, mimeType: "image/jpeg" }` and should return
 `{ race_title, results: [{ position, name, class, time, notes }] }`. Fields
-may be empty, and `pos` is also accepted instead of `position`. Configure
+may be empty, and `pos` is also accepted instead of `position`. A results array
+or a JSON string containing either response format is also accepted. Configure
 function authorization and any transcription service it uses on the server;
 the selected image is sent to that function. Members review and edit the
 transcription before it is saved as a Race Results post in `posts`. The

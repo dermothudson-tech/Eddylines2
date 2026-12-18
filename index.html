@@ -836,9 +836,13 @@ $("#race-scan-file").addEventListener("change",async function(e){
   if(response.error)throw response.error;
   if(!raceContextValid(context))throw new Error("Your account or club changed. Please scan the photo again.");
   var data=response.data;
-  if(!data||typeof data!=="object"||!Array.isArray(data.results)||data.results.some(function(row){return !row||typeof row!=="object"||Array.isArray(row)||raceFields.concat(["pos"]).some(function(field){return row[field]!=null&&typeof row[field]!=="string"&&typeof row[field]!=="number"})})||(data.race_title!=null&&typeof data.race_title!=="string"))throw new Error("The scan returned results in an unexpected format.");
+  if(typeof data==="string")data=JSON.parse(data);
+  if(data&&data.error!=null)throw new Error(typeof data.error==="string"?data.error:JSON.stringify(data.error));
+  if(!data||typeof data!=="object")throw new Error("The scan returned results in an unexpected format.");
+  var results=Array.isArray(data)?data:(data.results==null?[]:data.results);
+  if(!Array.isArray(results)||results.some(function(row){return !row||typeof row!=="object"||Array.isArray(row)||raceFields.concat(["pos"]).some(function(field){return row[field]!=null&&typeof row[field]!=="string"&&typeof row[field]!=="number"})})||(data.race_title!=null&&typeof data.race_title!=="string"))throw new Error("The scan returned results in an unexpected format.");
   raceContext=context;$("#race-title").value=data.race_title||"";$("#race-rows").innerHTML="";
-  data.results.forEach(addRaceRow);if(!data.results.length)addRaceRow({});
+  results.forEach(addRaceRow);if(!results.length)addRaceRow({});
   $("#race-error").textContent="";$("#race-modal").hidden=false;$("#race-title").focus();status.textContent="";
  }catch(error){console.error("Race results scan failed",error);status.textContent="Couldn’t transcribe results: "+getErr(error)}
  finally{raceScanning=false;$("#race-scan-btn").disabled=false}
