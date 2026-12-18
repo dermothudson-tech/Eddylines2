@@ -50,6 +50,10 @@ number. Payment confirmation is self-reported, not payment verification.
 Open races and start lists refresh every 30 seconds while the Noticeboard or
 Calendar is visible. Closed races remain available to the host page's
 committee for export and reopening.
+On club and discipline pages, open races follow the upcoming-event scope;
+host committees can also manage their own races. Calendar’s All events mode
+shows open races across all clubs and disciplines, subject to its type filter.
+Authenticated users can enter those races even without a matching subscription.
 When opening race entries, committee members can pre-fill editable race details
 from relevant upcoming calendar events. Existing Open events require a new
 discipline to be selected.

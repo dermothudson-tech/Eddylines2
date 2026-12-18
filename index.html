@@ -1201,8 +1201,17 @@ var entryCalendarEvents=[],entryCalendarSignature="";
 var entryDivisions=["Div 1","Div 2","Div 3","Div 4","Div 5","Div 6","Junior","Open"];
 var entryBoats=["K1","K2","C1","C2","GP","Surfski"];
 var entryRaceTypes=["marathon","surfski","sprint","wild-water-racing","club-event"];
+function combinedRaceCalendar(){return view==="cal"&&calMode==="all"}
+function canViewEntryRaces(){return !!(authOK&&session&&(combinedRaceCalendar()||hasActiveMembership(CL.id)))}
 function entryRaceVisible(race){
- return !!(authOK&&session&&hasActiveMembership(CL.id)&&(race.host_club_id===CL.id||(race.discipline!=="club-event"&&hasActiveMembership(race.discipline))));
+ if(!race||!canViewEntryRaces())return false;
+ if(race.status==="closed")return canManageEntryRace(race);
+ if(race.status!=="open")return false;
+ var type=race.discipline==="club-event"?"club":race.discipline;
+ if(combinedRaceCalendar())return fDisc==="all"||fDisc===type;
+ if(type!=="club"&&!hasActiveMembership(race.discipline)&&!hasActiveMembership(race.host_club_id))return false;
+ if(CL.disc)return race.discipline===CL.disc||canManageEntryRace(race);
+ return race.host_club_id===CL.id||upcomingEventVisibleInContext({n:{disc:type},club:race.host_club_id});
 }
 function entryRaceOpen(race){
  return race.status==="open"&&(!race.entry_deadline||Date.parse(race.entry_deadline)>Date.now());
@@ -1217,11 +1226,11 @@ function entryRowsFor(id){return entryRows.filter(function(row){return String(ro
 function canManageEntryRace(race){return !!(race&&CL.id===race.host_club_id&&isCommitteeForCurrentContext())}
 function drawOpenRaces(){
  var container=$("#open-races");
- container.hidden=!(view==="board"||view==="cal")||!authOK||!hasActiveMembership(CL.id);
+ container.hidden=!(view==="board"||view==="cal")||!canViewEntryRaces();
  if(container.hidden){container.innerHTML="";return}
  var h=entryListError?'<p class="meta" role="status">'+esc(entryListError)+'</p>':"";
  var lastStatus="";
- entryRaces.filter(function(race){return entryRaceVisible(race)&&(race.status==="open"||canManageEntryRace(race))}).forEach(function(race){
+ entryRaces.filter(entryRaceVisible).forEach(function(race){
   var rows=entryRowsFor(race.id),open=!!entryListOpen[race.id],available=entryRaceOpen(race);
   if(race.status!==lastStatus){h+='<h2>'+(race.status==="open"?'Open race entries':'Closed race entries')+'</h2>';lastStatus=race.status}
   h+='<article class="open-race-card"><h3>'+esc(race.title)+'</h3><div class="meta">'+esc(fdate(race.race_date))+' · '+esc(entryRaceLabel(race.discipline))+(race.entry_fee_label?' · '+esc(race.entry_fee_label):'')+'</div>';
@@ -1256,7 +1265,7 @@ async function fetchEntryPages(build){
 }
 async function loadOpenEntryRaces(){
  var version=++entryListVersion,club=CL.id,user=uid;
- if(!authOK||!session||!hasActiveMembership(club)){entryRaces=[];entryRows=[];entryListError="";drawOpenRaces();return}
+ if(!canViewEntryRaces()){entryRaces=[];entryRows=[];entryListError="";drawOpenRaces();return}
  try{
   var columns="id,title,race_date,discipline,host_club_id,entry_deadline,payment_url,entry_fee_label,status";
   var races=await fetchEntryPages(function(){return supabaseClient.from("races").select(columns).eq("status","open").order("id")});
@@ -1286,7 +1295,7 @@ function closeEntryModal(modal){
  if(entryModalTrigger&&entryModalTrigger.isConnected)entryModalTrigger.focus();
  entryModalTrigger=null;
 }
-function entryModalValid(context){return !!(context&&authOK&&session&&session.user&&session.user.id===context.user&&uid===context.user&&CL.id===context.club&&hasActiveMembership(context.club))}
+function entryModalValid(context){return !!(context&&canViewEntryRaces()&&session.user&&session.user.id===context.user&&uid===context.user&&CL.id===context.club)}
 function defaultEntryClub(){
  var clubs=activeRaceClubs(),current=clubs.filter(function(club){return club.id===CL.id})[0];
  return (current||clubs[0]||{}).name||"";
@@ -1537,17 +1546,19 @@ $("#soon").addEventListener("click",function(e){
  if(b.hasAttribute("data-evedit")){editId=b.getAttribute("data-evedit");var n=LS.notices[editId];if(n&&n.date){CAL.y=+n.date.slice(0,4);CAL.m=+n.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView();return}
  var id=b.getAttribute("data-ev"),wasOpen=openEv===id;openEv=wasOpen?null:id;if(!wasOpen){var detailEvent=visEv().filter(function(x){return x.id===id})[0];if(detailEvent)markDiscussionRead(evTid(detailEvent))}drawSoon();
 });
+function upcomingEventVisibleInContext(e){
+ if(!authOK||!hasActiveMembership(CL.id))return false;
+ var n=e.n;
+ if(CL.disc)return n.disc===CL.disc||n.disc==="open"||n.shared===true;
+ if(n.disc==="open"||n.shared===true)return true;
+ if(n.disc==="club")return hasActiveMembership(e.club);
+ return CLUBS.some(function(c){return c.id===n.disc&&c.disc&&hasActiveMembership(c.id)});
+}
 function allUpcomingEvents(){
  if(!authOK||!hasActiveMembership(CL.id))return [];
- var activeIds={};
- (Array.isArray(myMs)?myMs:[]).forEach(function(m){if(m.status==="active")activeIds[m.club_id]=true});
  var candidates=visEv().filter(function(e){
   if(days(e.n.date)<0)return false;
-  if(CL.disc)return e.n.disc===CL.disc||e.n.disc==="open"||e.n.shared===true;
-  if(!activeIds[CL.id])return e.n.disc==="open"||e.n.shared===true;
-  if(e.n.disc==="open"||e.n.shared===true)return true;
-  if(e.n.disc==="club")return !!activeIds[e.club];
-  return !!(CLUBS.some(function(c){return c.id===e.n.disc&&c.disc&&activeIds[c.id]}));
+  return upcomingEventVisibleInContext(e);
  }).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))});
  var seen={};
  return candidates.filter(function(e){var id=String(e.id);if(seen[id])return false;seen[id]=true;return true});
@@ -1582,7 +1593,7 @@ function drawCal(){
 }
 $("#v-cal").addEventListener("click",function(e){
  var dl=e.target.closest("[data-event-post]");if(dl){openCalendarPost(dl.getAttribute("data-event-post"),dl.getAttribute("data-event-thread"));return}
- var mb=e.target.closest("[data-m]");if(mb){calMode=mb.getAttribute("data-m");if(calMode==="all")ensureAll();drawCal();return}
+ var mb=e.target.closest("[data-m]");if(mb){calMode=mb.getAttribute("data-m");if(calMode==="all")ensureAll();drawCal();drawOpenRaces();loadOpenEntryRaces();return}
  var dd=e.target.closest("[data-d]");if(dd){var d0=dd.getAttribute("data-d"),keep={};["c-d","c-t","c-tm","c-p","c-b"].forEach(function(i){var x=$("#"+i);if(x)keep[i]=x.value});calSel=(calSel===d0)?null:d0;drawCal();Object.keys(keep).forEach(function(i){var x=$("#"+i);if(x&&!editId)x.value=keep[i]});return}
  var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
  if(a==="prev"){calSel=null;CAL.m--;if(CAL.m<0){CAL.m=11;CAL.y--}drawCal()}
@@ -1624,7 +1635,7 @@ function drawAll(el,seg){
   h+='<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+eventTypeColor(n.disc)+'">'+eventTypeLabel(n.disc)+'</span><div class="meta">'+(x.club?esc(cn(x.club))+', ':'')+(n.time?esc(n.time)+', ':'')+esc(n.place||"")+'</div>'+dlink(x.id,n,x.club)+'</span><span class="meta">'+fdate(n.date)+'</span></div>'});
  el.innerHTML=h;
 }
-$("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal()}});
+$("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal();drawOpenRaces();if(combinedRaceCalendar())loadOpenEntryRaces()}});
 var clubCornerSections=[["about","About"],["membership","Membership"],["policies","Policies"],["committee","Committee"],["contact","Contact Us"]];
 var disciplineCornerSections=[["about","About"],["getting-started","Getting started"],["rules","Rules"]];
 var corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
