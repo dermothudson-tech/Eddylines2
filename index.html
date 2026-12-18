@@ -123,6 +123,10 @@ main{padding:16px}
 .ranking-table{width:100%;border-collapse:collapse;font-size:.88rem}
 .ranking-table th,.ranking-table td{padding:8px 5px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .ranking-table th{font-weight:700}
+.corner-sections,.ranking-views{flex-wrap:wrap;overflow:visible}
+.corner-sections{margin-bottom:12px}
+.corner-sections .chip,.ranking-views .chip{max-width:100%;overflow-wrap:anywhere}
+.ranking-season-button{margin-bottom:12px}
 .race-row-extra label{display:block;font-size:.85rem;color:var(--muted)}
 .race-division{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 .race-post-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.85rem}
@@ -1877,13 +1881,13 @@ function drawCorner(){
  if(!sections.some(function(section){return section[0]===corner.section}))corner.section="about";
  var row=corner.rows[corner.section],label=sections.find(function(s){return s[0]===corner.section})[1];
  var h='<h2>Members corner</h2>';
- if(["marathon","surfski","sprint","wild-water-racing"].indexOf(CL.id)!==-1&&CL.disc&&isCommitteeForCurrentContext())h+='<button class="btn" type="button" data-season-open>🔢 Season Race Numbers</button>';
- h+='<div class="chips" role="group" aria-label="Members corner sections">'+sections.map(function(s){
+ h+='<div class="chips corner-sections" role="group" aria-label="Members corner sections">'+sections.map(function(s){
   return '<button class="chip" type="button" data-k="'+s[0]+'" aria-pressed="'+(corner.section===s[0])+'"'+(corner.saving?' disabled':'')+'>'+s[1]+'</button>';
  }).join("")+'</div><div class="panel"><h3 style="margin-top:0">'+label+'</h3>';
  if(corner.section==="rankings"){
   var currentYear=new Date().getFullYear();
-  h+='<div class="chips" role="group" aria-label="Divisional rankings views"><button class="chip" type="button" data-rank-view="individual" aria-pressed="'+(marathonRankings.view==="individual")+'">Individual Divisional Standings</button><button class="chip" type="button" data-rank-view="club" aria-pressed="'+(marathonRankings.view==="club")+'">🏆 Ribadesella Club Trophy Standings</button></div>';
+  if(isCommitteeForCurrentContext())h+='<button class="btn ranking-season-button" type="button" data-season-open>🔢 Season Race Numbers</button>';
+  h+='<div class="chips ranking-views" role="group" aria-label="Divisional rankings views"><button class="chip" type="button" data-rank-view="individual" aria-pressed="'+(marathonRankings.view==="individual")+'">Individual Divisional Standings</button><button class="chip" type="button" data-rank-view="club" aria-pressed="'+(marathonRankings.view==="club")+'">🏆 Ribadesella Club Trophy Standings</button></div>';
   if(marathonRankings.loading)h+='<p class="meta" role="status">Loading '+currentYear+' standings…</p>';
   else if(marathonRankings.error)h+='<p class="meta" role="alert">'+esc(marathonRankings.error)+'</p><button class="act" type="button" data-ranking-retry>Retry</button>';
   else if(marathonRankings.view==="individual"){

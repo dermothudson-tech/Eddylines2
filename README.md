@@ -59,8 +59,9 @@ When opening race entries, committee members can pre-fill editable race details
 from relevant upcoming calendar events. Existing Open events require a new
 discipline to be selected.
 
-On discipline pages, the discipline committee and active global administrators
-can open **Season Race Numbers** from Members corner. Import a UTF-8 CSV with
+On the Marathon page, the discipline committee and active global administrators
+can open **Season Race Numbers** from the Divisional Rankings tab in Members
+corner. Import a UTF-8 CSV with
 headers `paddler_name,club_name,race_number`; quoted CSV fields are supported,
 the last row for a paddler wins, and duplicate numbers must be resolved before
 saving. Numbers already assigned to a different paddler must first be freed in
