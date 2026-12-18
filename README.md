@@ -28,6 +28,15 @@ transcription before it is saved as a Race Results post in `posts`. Grouped
 results are stored as structured `race_divisions` alongside searchable plain
 text and rendered as escaped tables. Editing the post text later replaces the
 tables with plain text. The original photos are not attached to the post.
+Publishing results requires an active club membership and a selected event
+type. New photo-generated results use the usual `club` and `disc` fields plus
+`race_cross_scope: true`: they appear to active members of that club and,
+for discipline results, active subscribers of that discipline. Club-event
+results appear only to members of the selected club. Existing post and event
+visibility rules are unchanged. Configure Supabase `posts` RLS policies to
+enforce these same rules for cross-scoped results and require an active club
+membership when inserting them; client-side checks do not protect database
+rows.
 
 Club and discipline header photos are uploaded to the `photos` bucket. Their
 public URLs are stored in `public.club_settings`, keyed by `club_id`, and loaded
