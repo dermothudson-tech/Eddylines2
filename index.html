@@ -86,6 +86,10 @@ main{padding:16px}
 .board-compose>.act{margin-bottom:14px}
 .results-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .results-modal{max-width:760px}
+.race-thumbnails{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.race-thumbnail{position:relative;width:90px;height:90px}
+.race-thumbnail img{display:block;width:100%;height:100%;object-fit:cover;border:1px solid var(--line);border-radius:8px}
+.race-thumbnail button{position:absolute;top:3px;right:3px;width:32px;height:32px;border:0;border-radius:50%;background:var(--deep);color:var(--on-deep);font-size:1.3rem;line-height:1;cursor:pointer}
 .results-table-wrap{overflow-x:auto;margin:12px 0}
 .results-table{border-collapse:collapse;min-width:650px;width:100%}
 .results-table th,.results-table td{text-align:left;padding:4px}
@@ -362,9 +366,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     <button class="btn" id="f-post" type="button">Publish post</button>
   </details>
   <button class="act" type="button" id="race-scan-btn">🏆 Create Race Results from Photo</button>
-  <input id="race-scan-file" type="file" accept="image/*" hidden aria-label="Choose a photo of race results">
   </div>
-  <div id="race-scan-status" class="meta" role="status" aria-live="polite"></div>
   <div id="soon"></div>
   <div id="note" class="meta" role="status"></div>
   <div id="feed"></div>
@@ -372,6 +374,23 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 
 <div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
+<div id="race-stage-modal" class="modal" hidden>
+  <div class="mbox results-modal" role="dialog" aria-modal="true" aria-labelledby="race-stage-title">
+    <h3 id="race-stage-title">Add Race Results Photos</h3>
+    <div class="actions">
+      <button class="act" type="button" id="race-camera-btn">📷 Take Photo</button>
+      <button class="act" type="button" id="race-gallery-btn">🖼️ Choose from Gallery</button>
+    </div>
+    <input id="race-camera-file" type="file" accept="image/*" capture="environment" hidden>
+    <input id="race-gallery-file" type="file" accept="image/*" multiple hidden>
+    <div id="race-thumbnails" class="race-thumbnails"></div>
+    <div id="race-scan-status" class="meta" role="status" aria-live="polite"></div>
+    <div class="actions">
+      <button class="btn" type="button" id="race-generate" disabled>✨ Generate Race Results (0 photos)</button>
+      <button class="act" type="button" id="race-stage-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
 <div id="race-modal" class="modal" hidden>
   <div class="mbox results-modal" role="dialog" aria-modal="true" aria-labelledby="race-modal-title">
     <h3 id="race-modal-title">Review &amp; Edit Race Results</h3>
@@ -793,7 +812,7 @@ async function publishLive(facts){
     $("#composer").open=false;filter="all";query="";$("#q").value="";renderChips();renderFeed();note("");window.scrollTo({top:0});
   }catch(error){console.error(error);note("Couldn’t post. Check your Supabase table and storage policies, then try again.")}
 }
-var raceContext=null,raceScanning=false,racePublishing=false;
+var raceContext=null,raceStageContext=null,racePhotos=[],raceScanning=false,racePublishing=false;
 var raceFields=["position","name","club","time","class","notes"];
 function raceContextValid(context){
  return !!context&&authOK&&session&&uid===context.user&&CL.id===context.club&&hasActiveMembership(context.club);
@@ -853,22 +872,79 @@ function closeRaceModal(){
  if(racePublishing)return;
  $("#race-modal").hidden=true;raceContext=null;$("#race-scan-btn").focus();
 }
+function clearRacePhotos(){
+ racePhotos.forEach(function(photo){URL.revokeObjectURL(photo.url)});
+ racePhotos=[];$("#race-thumbnails").replaceChildren();
+}
+function renderRacePhotos(){
+ var container=$("#race-thumbnails");container.replaceChildren();
+ racePhotos.forEach(function(photo,index){
+  var thumbnail=document.createElement("div"),image=document.createElement("img"),remove=document.createElement("button");
+  thumbnail.className="race-thumbnail";image.src=photo.url;image.alt="Result photo "+(index+1);
+  remove.type="button";remove.textContent="×";remove.dataset.racePhotoIndex=String(index);remove.setAttribute("aria-label","Remove photo "+(index+1)+": "+photo.file.name);remove.disabled=raceScanning;
+  thumbnail.appendChild(image);thumbnail.appendChild(remove);container.appendChild(thumbnail);
+ });
+ $("#race-camera-btn").textContent=racePhotos.length?"📷 Take Another Photo":"📷 Take Photo";
+ $("#race-generate").textContent="✨ Generate Race Results ("+racePhotos.length+" "+(racePhotos.length===1?"photo":"photos")+")";
+ $("#race-generate").disabled=raceScanning||!racePhotos.length;
+}
+function closeRaceStage(){
+ if(raceScanning)return;
+ $("#race-stage-modal").hidden=true;clearRacePhotos();raceStageContext=null;$("#race-scan-btn").focus();
+}
 $("#race-scan-btn").addEventListener("click",function(){
  if(!authOK||!session||!hasActiveMembership(CL.id)){note("Sign in and join or subscribe to post results.");return}
  if(!supabaseClient||appStatus!=="ready"){note("Supabase is unavailable. Check your Supabase setup.");return}
- $("#race-scan-file").click();
+ raceStageContext={club:CL.id,disc:CL.disc||"",user:uid};$("#race-scan-status").textContent="";renderRacePhotos();$("#race-stage-modal").hidden=false;$("#race-camera-btn").focus();
 });
-$("#race-scan-file").addEventListener("change",async function(e){
- var file=e.target.files&&e.target.files[0];e.target.value="";
- if(!file||raceScanning)return;
- if(!authOK||!session||!hasActiveMembership(CL.id)){note("Sign in and join or subscribe to post results.");return}
- if(!file.type.startsWith("image/")){note("Choose an image of the race results.");return}
- var context={club:CL.id,disc:CL.disc||"",user:uid},status=$("#race-scan-status");
- raceScanning=true;$("#race-scan-btn").disabled=true;status.textContent="Transcribing handwritten results...";
+$("#race-camera-btn").addEventListener("click",function(){$("#race-camera-file").click()});
+$("#race-gallery-btn").addEventListener("click",function(){$("#race-gallery-file").click()});
+["#race-camera-file","#race-gallery-file"].forEach(function(selector){
+ $(selector).addEventListener("change",function(e){
+  var files=Array.prototype.slice.call(e.target.files||[]);e.target.value="";
+  if(!files.length||raceScanning)return;
+  var status=$("#race-scan-status");status.textContent="";
+  files.forEach(function(file){
+   if(file.type&&file.type.indexOf("image/")!==0){status.textContent="Only image files can be added.";return}
+   try{racePhotos.push({file:file,url:URL.createObjectURL(file)})}
+   catch(error){console.error("Could not stage race photo",error);status.textContent="Couldn’t add a photo: "+getErr(error)}
+  });
+  renderRacePhotos();
+ });
+});
+$("#race-thumbnails").addEventListener("click",function(e){
+ var button=e.target.closest("[data-race-photo-index]");if(!button||raceScanning)return;
+ var index=Number(button.dataset.racePhotoIndex);
+ URL.revokeObjectURL(racePhotos[index].url);racePhotos.splice(index,1);renderRacePhotos();
+ var next=$("#race-thumbnails").querySelector('[data-race-photo-index="'+Math.min(index,racePhotos.length-1)+'"]');
+ (next||$("#race-camera-btn")).focus();
+});
+$("#race-stage-cancel").addEventListener("click",closeRaceStage);
+$("#race-stage-modal").addEventListener("click",function(e){if(e.target===this)closeRaceStage()});
+$("#race-stage-modal").addEventListener("keydown",function(e){
+ if(e.key==="Escape"){e.preventDefault();closeRaceStage();return}
+ if(e.key==="Tab"){
+  var controls=this.querySelectorAll("button:not(:disabled)");
+  if(!controls.length){e.preventDefault();return}
+  if(e.shiftKey&&document.activeElement===controls[0]){e.preventDefault();controls[controls.length-1].focus()}
+  else if(!e.shiftKey&&document.activeElement===controls[controls.length-1]){e.preventDefault();controls[0].focus()}
+ }
+});
+$("#race-generate").addEventListener("click",async function(){
+ if(raceScanning||!racePhotos.length)return;
+ var context=raceStageContext,status=$("#race-scan-status");
+ if(!raceContextValid(context)){status.textContent="Your account or club changed. Return to the original club and sign in to continue.";return}
+ raceScanning=true;$("#race-scan-btn").disabled=true;
+ Array.prototype.forEach.call($("#race-stage-modal").querySelectorAll("input,button"),function(control){control.disabled=true});
+ status.textContent="Transcribing handwritten results...";
  try{
-  var imageBase64=await raceImageBase64(file);
+  var images=[];
+  for(var i=0;i<racePhotos.length;i++){
+   try{images.push({base64:await raceImageBase64(racePhotos[i].file),mimeType:"image/jpeg"})}
+   catch(error){throw new Error("Couldn’t process photo "+(i+1)+": "+getErr(error))}
+  }
   if(!raceContextValid(context))throw new Error("Your account or club changed. Please scan the photo again.");
-  var response=await supabaseClient.functions.invoke("rapid-task",{body:{imageBase64:imageBase64,mimeType:"image/jpeg"}});
+  var response=await supabaseClient.functions.invoke("rapid-task",{body:{images:images}});
   if(response.error)throw response.error;
   if(!raceContextValid(context))throw new Error("Your account or club changed. Please scan the photo again.");
   var data=response.data;
@@ -880,9 +956,13 @@ $("#race-scan-file").addEventListener("change",async function(e){
   raceContext=context;$("#race-title").value=data.race_title||"";$("#race-divisions").innerHTML="";
   if(!divisions.length)divisions=[{heading:"",results:[]}];
   divisions.forEach(addRaceDivision);
+  $("#race-stage-modal").hidden=true;clearRacePhotos();raceStageContext=null;
   $("#race-error").textContent="";$("#race-modal").hidden=false;$("#race-title").focus();status.textContent="";
  }catch(error){console.error("Race results scan failed",error);status.textContent="Couldn’t transcribe results: "+getErr(error)}
- finally{raceScanning=false;$("#race-scan-btn").disabled=false}
+ finally{
+  raceScanning=false;$("#race-scan-btn").disabled=false;
+  Array.prototype.forEach.call($("#race-stage-modal").querySelectorAll("input,button"),function(control){control.disabled=false});renderRacePhotos();
+ }
 });
 $("#race-divisions").addEventListener("click",function(e){
  var add=e.target.closest("[data-race-add]"),remove=e.target.closest("[data-race-delete]");
