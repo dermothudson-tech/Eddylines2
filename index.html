@@ -3523,16 +3523,11 @@ function showJoin(){
 async function openAcct(){
  if(!session)return;
  var h='<h3 style="margin:0">Account</h3><p class="meta" style="margin:4px 0 10px">'+esc(liveName)+' · '+esc(session.user.email||"")+'</p>';
- h+=myMs.map(function(m){var c=CLUBS.filter(function(x){return x.id===m.club_id})[0],leaveLabel=c&&c.disc?"Unsubscribe":"Leave";return '<div class="arow"><span><b>'+esc(cn(m.club_id)||m.club_id)+'</b></span><span class="pill">'+esc(m.status==="pending"?"Waiting for approval":m.role)+'</span><button class="act" type="button" data-auth="leave" data-membership="'+escA(m.club_id)+'">'+leaveLabel+'</button></div>'}).join("");
+ h+=myMs.filter(function(m){return m.club_id===CL.id}).map(function(m){var c=CLUBS.filter(function(x){return x.id===m.club_id})[0],leaveLabel=c&&c.disc?"Unsubscribe":"Leave";return '<div class="arow"><span><b>'+esc(cn(m.club_id)||m.club_id)+'</b></span><span class="pill">'+esc(m.status==="pending"?"Waiting for approval":m.role)+'</span><button class="act" type="button" data-auth="leave" data-membership="'+escA(m.club_id)+'">'+leaveLabel+'</button></div>'}).join("");
  var opts=joinOptions();
  if(opts)h+='<h3 class="ph3">Join another club or discipline</h3><div class="arow"><select class="pe" id="jn-club" aria-label="Club or discipline" style="flex:1 1 180px;margin:0">'+opts+'</select><button class="act" type="button" data-auth="join">Request</button></div>';
- var ac=adminClubs();
- if(CL.disc){
-  var managesDiscipline=myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"&&(m.role==="admin"||m.role==="committee")});
-  ac=managesDiscipline?[CL.id]:[];
- }
- var currentClubAdmin=isCurrentClubAdmin(),currentClubStaff=isCurrentClubStaff(),queryClubs=ac.slice();
- if(currentClubStaff&&queryClubs.indexOf(CL.id)<0)queryClubs.push(CL.id);
+ var canManage=canManageEntity(CL.id),ac=canManage?[CL.id]:[];
+ var currentClubAdmin=isCurrentClubAdmin()||adminClubs().length>0,currentClubStaff=canManage,queryClubs=ac.slice();
  if(queryClubs.length){
   try{
    var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status,created_at").in("club_id",queryClubs).order("created_at");
