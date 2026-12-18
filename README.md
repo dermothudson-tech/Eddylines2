@@ -15,7 +15,7 @@ uploaded images.
 
 ### Race results from photos
 
-Deploy an authenticated `scan-race-results` Supabase Edge Function. It receives
+Deploy an authenticated `rapid-task` Supabase Edge Function. It receives
 `{ imageBase64, mimeType: "image/jpeg" }` and should return
 `{ race_title, results: [{ position, name, class, time, notes }] }`. Fields
 may be empty, and `pos` is also accepted instead of `position`. Configure

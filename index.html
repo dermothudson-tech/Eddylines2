@@ -832,7 +832,7 @@ $("#race-scan-file").addEventListener("change",async function(e){
  try{
   var imageBase64=await raceImageBase64(file);
   if(!raceContextValid(context))throw new Error("Your account or club changed. Please scan the photo again.");
-  var response=await supabaseClient.functions.invoke("scan-race-results",{body:{imageBase64:imageBase64,mimeType:"image/jpeg"}});
+  var response=await supabaseClient.functions.invoke("rapid-task",{body:{imageBase64:imageBase64,mimeType:"image/jpeg"}});
   if(response.error)throw response.error;
   if(!raceContextValid(context))throw new Error("Your account or club changed. Please scan the photo again.");
   var data=response.data;
