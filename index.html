@@ -80,10 +80,10 @@ select option{color:#12262B;font-weight:700;opacity:1}
 main{padding:16px}
 .composer,.post{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 .composer summary{cursor:pointer;font-weight:700;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
-.board-compose{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
-.board-compose[hidden]{display:none}
-.board-compose .composer{flex:1 1 250px}
-.board-compose>.act{margin-bottom:14px}
+.board-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.board-actions[hidden]{display:none}
+.board-actions button{min-width:0;min-height:44px;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:clamp(.65rem,3.45vw,.9rem);font-weight:700;letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
+.board-actions+.chips{margin-top:10px}
 .results-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .results-modal{max-width:760px}
 .race-thumbnails{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
@@ -167,6 +167,9 @@ main{padding:16px}
 .adbtn{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;padding:10px;cursor:pointer;color:inherit;align-items:stretch}
 .adth{flex:none;width:96px;height:96px;border-radius:10px;overflow:hidden;background:var(--bg);display:grid;place-items:center;color:var(--muted);font-size:.78rem}
 .adth img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-trigger{border:0;padding:0;cursor:pointer}
+.ad-open{border:0;padding:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.photo-scene{display:block;width:100%;background:transparent}
 .post-split{display:flex;gap:12px;align-items:flex-start}
 .post-split .post-media{display:flex;flex:none;flex-wrap:wrap;gap:8px;max-width:204px;margin:0}
 .post-split-body{flex:1;min-width:0}
@@ -248,6 +251,10 @@ main{padding:16px}
 #dev-menu button[aria-checked="true"]{font-weight:800;background:var(--bg)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:60;padding:12px}
 .modal[hidden]{display:none}
+.photo-lightbox{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.94)}
+.photo-lightbox[hidden]{display:none}
+.photo-lightbox img{max-width:95vw;max-height:90vh;object-fit:contain}
+.photo-lightbox button{position:absolute;top:max(12px,env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:44px;height:44px;border:1px solid #ffffff99;border-radius:50%;background:#0009;color:#fff;font-size:2rem;line-height:1;cursor:pointer}
 .mbox{background:var(--bg);border-radius:16px;padding:16px;width:100%;max-width:420px}
 .hbtns{display:flex;gap:8px;align-items:center}
 .newc{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);font-size:1.6rem;line-height:1;cursor:pointer}
@@ -310,6 +317,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 .composer summary::-webkit-details-marker{display:none}
 .composer summary::marker{content:""}
 .composer summary::before{content:"+";font-size:1.4rem;line-height:1;font-weight:300;color:var(--muted)}
+#composer>summary,#composer:not([open]){display:none}
 .adfoot{padding:0 12px}
 .ad .adbtn{padding-bottom:0}
 .pvbox{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;min-height:44px;border:0;border-radius:10px;background:var(--bg);color:var(--muted);font-style:italic;font-size:.92rem;cursor:default}
@@ -347,12 +355,15 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 <div class="wrap meta" id="mnote" role="status"></div>
 <div class="wrap bh" id="board-h"><h2>Noticeboard</h2></div>
 <div class="bar" id="bar"><div class="wrap">
-  <div class="chips" id="chips" role="group" aria-label="Filter by topic"></div>
   <input class="search" id="q" type="search" placeholder="Search posts, rivers, gear" aria-label="Search posts">
+  <div class="board-actions" id="board-actions" hidden>
+    <button type="button" id="create-post-btn" aria-controls="composer" aria-expanded="false">+ Create post</button>
+    <button type="button" id="race-scan-btn">🏆 Create race results</button>
+  </div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by topic"></div>
 </div></div>
 
 <main><div class="wrap"><section id="v-board">
-  <div class="board-compose" id="board-compose">
   <details class="composer" id="composer">
     <summary>Create a post</summary>
     <div class="row">
@@ -365,8 +376,6 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     <div class="row" style="align-items:center"><input id="f-photo" type="file" multiple hidden aria-label="Choose photos or files"><button class="act" type="button" id="f-photobtn" hidden>Add photos or files</button><span class="meta" id="f-photoname"></span></div>
     <button class="btn" id="f-post" type="button">Publish post</button>
   </details>
-  <button class="act" type="button" id="race-scan-btn">🏆 Create Race Results from Photo</button>
-  </div>
   <div id="soon"></div>
   <div id="note" class="meta" role="status"></div>
   <div id="feed"></div>
@@ -374,6 +383,10 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 
 <div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
+<div id="photo-lightbox" class="photo-lightbox" role="dialog" aria-modal="true" aria-label="Enlarged post photo" hidden>
+  <img id="lightbox-image" alt="">
+  <button id="lightbox-close" type="button" aria-label="Close photo">×</button>
+</div>
 <div id="race-stage-modal" class="modal" hidden>
   <div class="mbox results-modal" role="dialog" aria-modal="true" aria-labelledby="race-stage-title">
     <h3 id="race-stage-title">Add Race Results Photos</h3>
@@ -452,9 +465,9 @@ function adTypes(p){return (p.types&&p.types.length)?p.types:(p.cat==="wanted"?[
 function tagChips(p){return adTypes(p).map(function(t){return '<span class="tkc">'+esc(t)+'</span>'}).join("")}
 function ownAd(p){return !!((p.by&&p.by===uid)||p.user===currentDisplayName())}
 function adCard(p){
- var photo=postPhotos(p)[0],th=photo?'<img src="'+esc(photo)+'" alt="">':'<span>No photo</span>';
+ var photo=postPhotos(p)[0],th=photo?'<button class="adth photo-trigger" type="button" data-post-photo aria-label="View photo for '+escA(p.title)+'"><img src="'+escA(photo)+'" alt=""></button>':'<span class="adth">No photo</span>';
  var isLiked=hasLike("ad",p.id),likeCount=countLikes("ad",p.id);
- return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><button class="adbtn" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><span class="adth">'+th+'</span><span class="adtx"><b class="ctitle">'+esc(p.title)+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></span></button><div class="evfoot adfoot"><span class="like-group"><button class="lnk strong" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled("ad",p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("ad",p.id,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+'</button>')+'</div></article>';
+ return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><div class="adbtn" data-a="adopen">'+th+'<button class="adtx ad-open" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><b class="ctitle">'+esc(p.title)+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></button></div><div class="evfoot adfoot"><span class="like-group"><button class="lnk strong" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled("ad",p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("ad",p.id,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+'</button>')+'</div></article>';
 }
 function escA(s){return esc(s).replace(/"/g,"&quot;")}
 function canEditPost(p){return !p.mock&&(isAdmin||(live&&p.by&&p.by===uid)||(!live&&p.by===DEVU.id))}
@@ -531,9 +544,9 @@ function renderChips(){
 }
 function renderFeed(){
  var canSee=authOK&&hasActiveMembership(CL.id);
- $("#board-compose").hidden=!canSee;
+ $("#board-actions").hidden=!canSee;$("#composer").hidden=!canSee;
  membershipNote();
- if(!canSee){$("#feed").innerHTML="";return}
+ if(!canSee){closePhotoLightbox();$("#feed").innerHTML="";return}
   var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
   var q=query.toLowerCase();
   var list=feedPosts().sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(p){
@@ -547,8 +560,8 @@ function renderFeed(){
     var c=cat(p.cat), likeType=isAd(p)?"ad":"post", isLiked=hasLike(likeType,p.id), likeCount=countLikes(likeType,p.id), detailsOpen=!!openAd[p.id], discussionId=tidFor(p);
     var h='<article class="post" style="--cat:'+(p.col||cssVar(p.cat))+'" data-id="'+p.id+'">';
     var editing=editPost===String(p.id), photos=postPhotos(p), splitPhotos=!editing&&photos.length>0;
-    if(splitPhotos)h+='<div class="post-split"><div class="post-media">'+photos.map(function(photo){return '<span class="adth"><img src="'+esc(photo)+'" alt="Photo shared by '+esc(p.user)+'"></span>'}).join("");
-    else if(p.photo)h+='<div class="scene"><img class="ph" src="'+esc(p.photo)+'" alt="Photo shared by '+esc(p.user)+'"></div>';else if(p.art)h+=ART[p.art];else if(p.cat==="route"||p.cat==="meet")h+='<div class="band" aria-hidden="true"><svg viewBox="0 0 400 64" preserveAspectRatio="none"><path d="M0 44 C60 8 110 62 180 34 S300 6 400 38" fill="none" stroke="var(--cat)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"'+(p.cat==="meet"?' stroke-dasharray="2 10"':'')+'/></svg></div>';
+    if(splitPhotos)h+='<div class="post-split"><div class="post-media">'+photos.map(function(photo){return '<button class="adth photo-trigger" type="button" data-post-photo aria-label="View photo shared by '+escA(p.user)+'"><img src="'+escA(photo)+'" alt=""></button>'}).join("");
+    else if(p.photo)h+='<button class="scene photo-scene photo-trigger" type="button" data-post-photo aria-label="View photo shared by '+escA(p.user)+'"><img class="ph" src="'+escA(p.photo)+'" alt=""></button>';else if(p.art)h+=ART[p.art];else if(p.cat==="route"||p.cat==="meet")h+='<div class="band" aria-hidden="true"><svg viewBox="0 0 400 64" preserveAspectRatio="none"><path d="M0 44 C60 8 110 62 180 34 S300 6 400 38" fill="none" stroke="var(--cat)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"'+(p.cat==="meet"?' stroke-dasharray="2 10"':'')+'/></svg></div>';
     if(splitPhotos)h+='</div><div class="post-split-body">';
     h+='<div class="meta"><span class="avatar" aria-hidden="true" style="background:hsl('+hue(p.user)+' 45% 36%)">'+esc(p.user.charAt(0).toUpperCase())+'</span><span>'+esc(p.user)+'</span><span class="tag">'+esc(c.short||c.name)+'</span><span class="when">'+(p.when||(["3h","6h","1d","2d","3d","5d","1w"][p.id%7]+" ago"))+'</span></div>';
     h+=editing?editForm(p):'<h2 class="ctitle">'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+(p.cat==="results"&&validRaceDivisions(p.race_divisions)&&p.race_divisions.length?raceTables(p.race_divisions):'<p class="postbody'+(p.cat==="results"?' results-body':'')+(detailsOpen?'':' clamp2')+'">'+esc(p.body)+'</p>');h+=postFiles(p).map(function(file){return nfHtml(file,"View attached file")}).join("");h+=linkCard(p.body);if(detailsOpen&&!isAd(p))h+=previewBox(discussionId,p);
@@ -586,6 +599,31 @@ $("#chips").addEventListener("click",function(e){
   filter=b.getAttribute("data-f");renderChips();renderFeed();
 });
 $("#q").addEventListener("input",function(e){query=e.target.value;renderFeed()});
+$("#create-post-btn").addEventListener("click",function(){
+ var composer=$("#composer");composer.open=!composer.open;this.setAttribute("aria-expanded",String(composer.open));
+ if(composer.open)$("#f-title").focus();
+});
+$("#composer").addEventListener("toggle",function(){$("#create-post-btn").setAttribute("aria-expanded",String(this.open))});
+var lightboxTrigger=null,lightboxPreviousOverflow="";
+function openPhotoLightbox(trigger){
+ var image=trigger.querySelector("img");if(!image)return;
+ lightboxTrigger=trigger;lightboxPreviousOverflow=document.body.style.overflow;
+ $("#lightbox-image").src=image.src;$("#lightbox-image").alt=image.alt||trigger.getAttribute("aria-label")||"Post photo";
+ $("#photo-lightbox").hidden=false;document.body.style.overflow="hidden";$("#lightbox-close").focus();
+}
+function closePhotoLightbox(){
+ var lightbox=$("#photo-lightbox");if(lightbox.hidden)return;
+ lightbox.hidden=true;$("#lightbox-image").removeAttribute("src");document.body.style.overflow=lightboxPreviousOverflow;
+ if(lightboxTrigger&&lightboxTrigger.isConnected)lightboxTrigger.focus();else $("#q").focus();
+ lightboxTrigger=null;
+}
+$("#lightbox-close").addEventListener("click",closePhotoLightbox);
+$("#photo-lightbox").addEventListener("click",function(e){if(e.target===this)closePhotoLightbox()});
+document.addEventListener("keydown",function(e){
+ if($("#photo-lightbox").hidden)return;
+ if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closePhotoLightbox()}
+ else if(e.key==="Tab"){e.preventDefault();e.stopPropagation();$("#lightbox-close").focus()}
+},true);
 function itemMatchesLike(row,type,id){return row.item_type===type&&String(row.item_id)===String(id)}
 function hasLike(type,id){return likeRows.some(function(row){return itemMatchesLike(row,type,id)&&isCurrentLikeUser(row.user_name)})}
 function countLikes(type,id){return likeRows.filter(function(row){return itemMatchesLike(row,type,id)}).length}
@@ -625,6 +663,7 @@ async function toggleLike(type,id){
   finally{delete likePending[key];renderFeed();drawSoon();if(openLikers)renderLikers()}
 }
 $("#feed").addEventListener("click",function(e){
+  var photo=e.target.closest("[data-post-photo]");if(photo){openPhotoLightbox(photo);return}
   var likers=e.target.closest("[data-likers-type]");if(likers){showLikers(likers.getAttribute("data-likers-type"),likers.getAttribute("data-likers-id"));return}
   var commentButton=e.target.closest("[data-comment-send]");  if(commentButton){sendPublicComment(commentButton.closest("[data-comment-thread]"));return}
   var commentAction=e.target.closest("[data-comment-action]");if(commentAction){handlePublicCommentAction(commentAction);return}
