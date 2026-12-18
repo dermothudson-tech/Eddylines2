@@ -1,4 +1,4 @@
-const CACHE = "eddyline-shell-v20";
+const CACHE = "eddyline-shell-v21";
 const SHELL = [
   "./",
   "./index.html",
@@ -74,23 +74,61 @@ self.addEventListener("push", (event) => {
       data.body = event.data.text();
     }
   }
+  const context = data.data && typeof data.data === "object" ? data.data : data;
+  const chat = {
+    clubId: context.clubId || "",
+    threadId: context.threadId || "",
+    senderId: context.senderId || "",
+    messageId: context.messageId || ""
+  };
 
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: "./kayak-icon-v2.png",
       badge: "./kayak-badge5.png",
-      data: { url: data.url || "./" }
+      tag: chat.threadId ? "chat:" + chat.threadId : undefined,
+      data: { url: data.url || "./", ...chat }
     })
   );
 });
 
+function chatDeepLink(data) {
+  const params = new URLSearchParams({ tab: "chat" });
+  if (data.clubId) params.set("club", data.clubId);
+  if (data.threadId) params.set("thread", data.threadId);
+  if (data.senderId) params.set("sender", data.senderId);
+  if (data.messageId) params.set("msg", data.messageId);
+  return new URL("./?" + params.toString(), self.registration.scope).href;
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const targetUrl = new URL(event.notification.data?.url || "./", self.registration.scope).href;
+  const data = event.notification.data || {};
+  const isChat = !!data.threadId;
+  const targetUrl = isChat
+    ? chatDeepLink(data)
+    : new URL(data.url || "./", self.registration.scope).href;
 
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((windowClients) => {
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windowClients) => {
+      if (isChat) {
+        const appClients = windowClients.filter((client) => client.url.startsWith(self.registration.scope));
+        const client = appClients.find((c) => c.focused) || appClients.find((c) => c.visibilityState === "visible") || appClients[0];
+        if (client) {
+          const focused = "focus" in client ? await client.focus().catch(() => client) : client;
+          (focused || client).postMessage({
+            type: "OPEN_CHAT",
+            clubId: data.clubId || "",
+            threadId: data.threadId,
+            senderId: data.senderId || "",
+            messageId: data.messageId || ""
+          });
+          return;
+        }
+        if (clients.openWindow) return clients.openWindow(targetUrl);
+        return;
+      }
       for (const client of windowClients) {
         if (client.url === targetUrl && "focus" in client) {
           return client.focus();

@@ -284,6 +284,9 @@ main{padding:16px}
 .sw[aria-checked="true"] .knob::after{left:21px}
 .sw:disabled{opacity:.6;cursor:default}
 .nrow{margin-bottom:8px}
+.cmsg.cflash .cb{animation:cflash 1.8s ease-out}
+@keyframes cflash{0%,55%{box-shadow:0 0 0 4px var(--accent),0 0 14px 4px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion: reduce){.cmsg.cflash .cb{animation:none;outline:3px solid var(--accent)}}
 .nbadge{display:inline-block;font-size:.85rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);background:var(--surface)}
 .nbadge.ok{color:#14532d;background:#dcfce7;border-color:#86efac}
 .nbadge.warn{color:#92400e;background:#fef3c7;border-color:#fcd34d}
@@ -2220,7 +2223,7 @@ function drawMsgs(){
   if(m.sys){h+='<div class="csys">'+esc(m.text)+'</div>';return}
   var dl=dayLabel(m.ts);if(dl!==day){day=dl;h+='<div class="cday"><span>'+esc(dl)+'</span></div>'}
   var msgId=String(m.id||""),canManage=isPrivateDmThread(t)&&m.me===true&&!!msgId,editing=canManage&&editingDmMsgId===msgId;
-  h+='<div class="cmsg'+(m.me?' me':'')+'"><div class="cinfo"><span class="cwho">'+(m.me?'You':esc(displayAuthorName(m.who)))+'</span><span aria-hidden="true">·</span><span class="ctm">'+chatTime(m.ts)+'</span>'+(m.edited_at||m.edited?'<span class="cedited">(edited)</span>':'')+(canManage&&!editing?'<span class="msg-actions"><button class="msg-action" type="button" data-c="editmsg" data-mid="'+escA(msgId)+'">Edit</button><button class="msg-action" type="button" data-c="delmsg" data-mid="'+escA(msgId)+'">Delete</button></span>':'')+'</div>'+(editing?'<div class="cb cedit"><input class="cedit-input" type="text" data-msg-input maxlength="500" aria-label="Edit message" value="'+escA(m.text)+'"><span class="cedit-actions"><button class="msg-action" type="button" data-c="savemsg" data-mid="'+escA(msgId)+'">Save</button><button class="msg-action" type="button" data-c="cancelmsg" data-mid="'+escA(msgId)+'">Cancel</button></span></div>':'<div class="cb">'+esc(m.text)+'</div>')+'</div>';
+  h+='<div class="cmsg'+(m.me?' me':'')+'"'+(msgId?' data-msg-id="'+escA(msgId)+'"':'')+'><div class="cinfo"><span class="cwho">'+(m.me?'You':esc(displayAuthorName(m.who)))+'</span><span aria-hidden="true">·</span><span class="ctm">'+chatTime(m.ts)+'</span>'+(m.edited_at||m.edited?'<span class="cedited">(edited)</span>':'')+(canManage&&!editing?'<span class="msg-actions"><button class="msg-action" type="button" data-c="editmsg" data-mid="'+escA(msgId)+'">Edit</button><button class="msg-action" type="button" data-c="delmsg" data-mid="'+escA(msgId)+'">Delete</button></span>':'')+'</div>'+(editing?'<div class="cb cedit"><input class="cedit-input" type="text" data-msg-input maxlength="500" aria-label="Edit message" value="'+escA(m.text)+'"><span class="cedit-actions"><button class="msg-action" type="button" data-c="savemsg" data-mid="'+escA(msgId)+'">Save</button><button class="msg-action" type="button" data-c="cancelmsg" data-mid="'+escA(msgId)+'">Cancel</button></span></div>':'<div class="cb">'+esc(m.text)+'</div>')+'</div>';
  });
  box.innerHTML=h;
 }
@@ -2566,6 +2569,7 @@ function subscribeToDmMessages(){
   if(payload.eventType==="DELETE"){removeDmMessageFromState(payload.old);return}
   if(!payload.new||!payload.new.thread_id)return;
   if(payload.eventType==="UPDATE"){applyDmMessages([payload.new],false);return}
+  notifyIncomingDm(payload.new);
   loadDmMessages(payload.new.thread_id);
  }
  function receiveReadState(payload){if(requestEpoch===chatAuthEpoch&&payload&&payload.new)applyDmReadState(payload.new)}
@@ -3451,6 +3455,90 @@ async function toggleNotifications(){
 document.addEventListener("click",function(e){if(e.target.closest("[data-notif-toggle]"))toggleNotifications()});
 if(window.addEventListener)window.addEventListener("focus",function(){refreshNotifWidgets()});
 try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"notifications"}).then(function(ps){ps.onchange=refreshNotifWidgets}).catch(function(){})}catch(e){}
+/* ---------- Chat notification deep links ---------- */
+var chatNavReady=false,pendingChatTarget=null;
+function chatTarget(src){
+ src=src||{};
+ var pick=function(a,b){var v=src[a]!=null?src[a]:src[b];return v==null?"":String(v)};
+ return {clubId:pick("clubId","club"),threadId:pick("threadId","thread"),senderId:pick("senderId","sender"),messageId:pick("messageId","msg")};
+}
+function chatTargetFromUrl(){
+ var q=new URLSearchParams(location.search);
+ return q.get("tab")==="chat"?chatTarget({club:q.get("club"),thread:q.get("thread"),sender:q.get("sender"),msg:q.get("msg")}):null;
+}
+function cleanChatUrl(){
+ try{
+  var q=new URLSearchParams(location.search);
+  ["tab","club","thread","sender","msg"].forEach(function(k){q.delete(k)});
+  var rest=q.toString();
+  history.replaceState(null,"",location.pathname+(rest?"?"+rest:"")+location.hash);
+ }catch(e){}
+}
+function canOpenClub(id){return !!id&&CLUBS.some(function(c){return c.id===id})&&hasActiveMembership(id)}
+function flashChatMessage(messageId){
+ var box=$("#tmsgs");if(!box)return false;
+ var el=Array.prototype.filter.call(box.querySelectorAll("[data-msg-id]"),function(n){return n.getAttribute("data-msg-id")===messageId})[0];
+ if(!el)return false;
+ var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ el.scrollIntoView({block:"center",behavior:reduce?"auto":"smooth"});
+ el.classList.remove("cflash");void el.offsetWidth;el.classList.add("cflash");
+ setTimeout(function(){el.classList.remove("cflash")},2000);
+ return true;
+}
+// Wait for the thread (and message) to load; reload once if it hasn't shown up
+async function waitForChatMessage(threadId,messageId){
+ var started=Date.now(),reloaded=false,channel=/^(g|c|ev|post|dm):/.test(threadId);
+ while(Date.now()-started<8000){
+  var t=CH.threads[threadId];
+  if(t&&visibleInCurrentClub(t)&&(!messageId||allMsgs(t).some(function(m){return m.id!=null&&String(m.id)===messageId})))return true;
+  if(!reloaded&&Date.now()-started>1200){reloaded=true;if(channel)loadCloudMessages();else loadDmMessages()}
+  await new Promise(function(resolve){setTimeout(resolve,150)});
+ }
+ var last=CH.threads[threadId];
+ return !!(last&&visibleInCurrentClub(last));
+}
+async function navigateToChatMessage(raw){
+ var target=chatTarget(raw);
+ if(!authOK||!chatNavReady){pendingChatTarget=target;return false}
+ if(target.clubId&&target.clubId!==CL.id&&canOpenClub(target.clubId)){
+  try{history.replaceState(null,"","#"+target.clubId)}catch(e){}
+  setClub(target.clubId);
+ }
+ setView("chat");
+ if(!target.threadId)return true;
+ if(!await waitForChatMessage(target.threadId,target.messageId)){note("That conversation is no longer available.");return false}
+ openThread(target.threadId);
+ if(curT!==target.threadId)return false;
+ if(target.messageId)flashChatMessage(target.messageId);
+ return true;
+}
+function inChatQuietHours(){
+ if(!CH.quiet)return false;
+ var mins=function(v){var x=String(v).split(":");return (+x[0]||0)*60+(+x[1]||0)},now=new Date(),cur=now.getHours()*60+now.getMinutes(),from=mins(CH.qFrom||"22:00"),to=mins(CH.qTo||"07:00");
+ return from<=to?cur>=from&&cur<to:cur>=from||cur<to;
+}
+function showChatNotification(info){
+ if(notifState()!=="on"||!info||!info.threadId)return;
+ var data={clubId:info.clubId||"",threadId:String(info.threadId),senderId:info.senderId||"",messageId:info.messageId==null?"":String(info.messageId)};
+ var options={body:info.body||"",icon:"./kayak-icon-v2.png",badge:"./kayak-badge5.png",tag:"chat:"+data.threadId,data:data};
+ try{
+  var notif=new Notification(info.title||"New message",options);
+  notif.onclick=function(event){event.preventDefault();window.focus();notif.close();navigateToChatMessage(data)};
+ }catch(e){
+  // Browsers that only allow notifications through a service worker (e.g. Android Chrome)
+  if(!("serviceWorker" in navigator))return;
+  navigator.serviceWorker.ready.then(function(reg){return reg.showNotification(info.title||"New message",options)}).catch(function(err){console.warn("Chat notification failed",err)});
+ }
+}
+function notifyIncomingDm(row){
+ if(!row||!row.thread_id||row.sender_id===uid)return;
+ if(document.visibilityState==="visible"&&document.hasFocus())return;
+ var uiId=dmThreadIds[String(row.thread_id)],t=uiId&&CH.threads[uiId];
+ if((t&&(CH.prefs[t.id]||"all")!=="all")||inChatQuietHours())return;
+ var sender=dmThreadName(row.sender_id),group=!!t&&t.kind==="group-dm";
+ showChatNotification({title:group?(t.subject||t.title):sender,body:(group?sender+": ":"")+row.text,clubId:CL.id,threadId:row.thread_id,senderId:row.sender_id,messageId:row.id});
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="OPEN_CHAT")navigateToChatMessage(e.data)});
 /* ---------- Accounts, membership and roles (Supabase Auth) ---------- */
 var session=null,myMs=[],authOK=false,authResolve=null,authUserId=null;
 function getErr(e){return (e&&e.message)||"Something went wrong. Please try again."}
@@ -3832,7 +3920,13 @@ authBoot().then(async function(){
  await loadClubsFromDb();
  init();applyRole();
  var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}
- setClub(h||v||CLUBS[0].id);
+ var link=chatTargetFromUrl(),start=link&&canOpenClub(link.clubId)?link.clubId:(h||v||CLUBS[0].id);
+ if(start!==h&&link&&link.clubId===start){try{history.replaceState(null,"","#"+start)}catch(e){}}
+ setClub(start);
+ chatNavReady=true;
+ var target=link||pendingChatTarget;pendingChatTarget=null;
+ if(link)cleanChatUrl();
+ if(target)navigateToChatMessage(target);
 });
 if('serviceWorker' in navigator && location.protocol === 'https:') {
  window.addEventListener('load', () => {
