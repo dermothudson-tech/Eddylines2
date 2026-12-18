@@ -82,8 +82,10 @@ main{padding:16px}
 .composer summary{cursor:pointer;font-weight:700;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
 .board-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .board-actions.has-race-entry{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.board-actions.race-entry-only{grid-template-columns:1fr}
 .board-actions[hidden]{display:none}
 .board-actions button{min-width:0;min-height:44px;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:clamp(.5rem,3.45vw,.9rem);font-weight:700;letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
+.board-actions button[hidden]{display:none}
 .board-actions.has-race-entry button{padding:6px 3px;font-size:clamp(10px,3vw,13px)}
 .board-actions.has-race-entry #race-scan-btn{display:flex;align-items:center;justify-content:center;overflow:hidden}
 .board-actions.has-race-entry #race-scan-btn span{display:inline-block;flex:none}
@@ -97,10 +99,15 @@ main{padding:16px}
 .open-race-card h3{margin:0 0 6px;overflow-wrap:anywhere}
 .start-list{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.82rem}
 .start-list th,.start-list td{padding:7px 3px;text-align:left;overflow-wrap:anywhere;border-bottom:1px solid var(--line);vertical-align:top}
+.season-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 85px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.season-row input{min-width:0;width:100%;margin:0}
+.season-row.conflict{background:color-mix(in srgb,var(--c-race) 12%,var(--surface))}
+.season-list{max-height:40vh;overflow:auto}
 .entry-form label:not(.entry-check){display:block;font-weight:700;margin-top:10px}
 .entry-form .pe{width:100%}
 .entry-form #entry-payment-link[hidden]{display:none}
 .entry-check{display:flex;align-items:flex-start;gap:8px;margin:12px 0}
+.entry-check[hidden]{display:none}
 .entry-confirmed{padding:10px;border:1px solid var(--c-tip);border-radius:8px;font-weight:700}
 .results-body{white-space:pre-wrap;overflow-wrap:anywhere}
 .results-modal{max-width:760px}
@@ -406,6 +413,30 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 
 <div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
+<div id="season-modal" class="modal" hidden>
+  <div class="mbox results-modal entry-form" role="dialog" aria-modal="true" aria-labelledby="season-title">
+    <h3 id="season-title">Season Race Numbers</h3>
+    <p class="meta">CSV columns: paddler_name, club_name, race_number. The last row for a paddler wins.</p>
+    <label for="season-file">Import CSV</label><input id="season-file" class="pe" type="file" accept=".csv,text/csv">
+    <div class="season-row"><b>Paddler</b><b>Club</b><b>Number</b></div>
+    <div id="season-list" class="season-list"></div>
+    <label class="entry-check"><input id="season-sync" type="checkbox" checked> Sync pending entries in open races</label>
+    <p id="season-status" class="meta" role="status" aria-live="polite"></p>
+    <div class="actions"><button id="season-save" class="btn" type="button">Save changes</button><button id="season-close" class="act" type="button">Close</button></div>
+  </div>
+</div>
+<div id="assign-number-modal" class="modal" hidden>
+  <div class="mbox entry-form" role="dialog" aria-modal="true" aria-labelledby="assign-number-title">
+    <h3 id="assign-number-title">Assign race number</h3>
+    <p id="assign-number-paddler"></p>
+    <form id="assign-number-form">
+      <label for="assign-number">Race number</label><input id="assign-number" class="pe" type="number" min="1" max="2147483647" step="1" required>
+      <label id="assign-season-label" class="entry-check"><input id="assign-season" type="checkbox"> Save to season list</label>
+      <p id="assign-number-status" class="meta" role="status" aria-live="polite"></p>
+      <div class="actions"><button class="btn" type="submit">Assign number</button><button class="act" type="button" id="assign-number-close">Cancel</button></div>
+    </form>
+  </div>
+</div>
 <div id="race-create-modal" class="modal" hidden>
   <div class="mbox results-modal" role="dialog" aria-modal="true" aria-labelledby="race-create-title">
     <h3 id="race-create-title">Open Race Entry</h3>
@@ -444,7 +475,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     </form>
     <div id="race-entry-confirmation" hidden>
       <p class="entry-confirmed" id="race-entry-number" role="status"></p>
-      <p class="meta">This is the paddler’s permanent number for this discipline, based on their name and club.</p>
+      <p class="meta" id="entry-number-help">This is the paddler’s permanent number for this discipline, based on their name and club.</p>
       <div class="actions"><button class="btn" type="button" id="entry-another">Enter Another Paddler (Family/Junior)</button><button class="act" type="button" data-race-entry-close>Close</button></div>
     </div>
   </div>
@@ -638,12 +669,18 @@ function renderChips(){
     return '<button class="chip" type="button" data-f="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+c.name+'</button>';
   }).join("");
 }
-function renderFeed(){
+function renderBoardActions(){
  var canSee=authOK&&hasActiveMembership(CL.id);
  var canOpenRaceEntry=isCommitteeForCurrentContext();
  $("#open-race-entry-btn").hidden=!canOpenRaceEntry;
  $("#board-actions").classList.toggle("has-race-entry",canOpenRaceEntry);
- $("#board-actions").hidden=!canSee;$("#composer").hidden=!canSee;
+ $("#board-actions").classList.toggle("race-entry-only",canOpenRaceEntry&&!canSee);
+ $("#create-post-btn").hidden=!canSee;$("#race-scan-btn").hidden=!canSee;
+ $("#board-actions").hidden=!canSee&&!canOpenRaceEntry;$("#composer").hidden=!canSee;
+}
+function renderFeed(){
+ var canSee=authOK&&hasActiveMembership(CL.id);
+ renderBoardActions();
  membershipNote();
  if(!canSee){closePhotoLightbox();$("#feed").innerHTML="";return}
   var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
@@ -1202,13 +1239,14 @@ var entryDivisions=["Div 1","Div 2","Div 3","Div 4","Div 5","Div 6","Junior","Op
 var entryBoats=["K1","K2","C1","C2","GP","Surfski"];
 var entryRaceTypes=["marathon","surfski","sprint","wild-water-racing","club-event"];
 function combinedRaceCalendar(){return view==="cal"&&calMode==="all"}
-function canViewEntryRaces(){return !!(authOK&&session&&(combinedRaceCalendar()||hasActiveMembership(CL.id)))}
+function canViewEntryRaces(){return !!(authOK&&session&&(combinedRaceCalendar()||hasActiveMembership(CL.id)||isCommitteeForCurrentContext()))}
 function entryRaceVisible(race){
  if(!race||!canViewEntryRaces())return false;
  if(race.status==="closed")return canManageEntryRace(race);
  if(race.status!=="open")return false;
  var type=race.discipline==="club-event"?"club":race.discipline;
  if(combinedRaceCalendar())return fDisc==="all"||fDisc===type;
+ if(canManageEntryRace(race))return true;
  if(type!=="club"&&!hasActiveMembership(race.discipline)&&!hasActiveMembership(race.host_club_id))return false;
  if(CL.disc)return race.discipline===CL.disc||canManageEntryRace(race);
  return race.host_club_id===CL.id||upcomingEventVisibleInContext({n:{disc:type},club:race.host_club_id});
@@ -1245,7 +1283,7 @@ function drawOpenRaces(){
    divisions.forEach(function(division){
     var group=rows.filter(function(row){return (row.division||"Unspecified")===division}).sort(function(a,b){return String(a.paddler_name).localeCompare(String(b.paddler_name))});
     if(!group.length)return;
-    h+='<h3>'+esc(division)+'</h3><table class="start-list"><colgroup><col style="width:12%"><col style="width:23%"><col style="width:23%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th scope="col">Race #</th><th scope="col">Paddler</th><th scope="col">Partner</th><th scope="col">Club</th><th scope="col">Boat</th></tr></thead><tbody>'+group.map(function(row){return '<tr><td>'+esc(String(row.race_number==null?"":row.race_number))+'</td><td>'+esc(row.paddler_name||"")+'</td><td>'+esc(row.partner_name||"")+'</td><td>'+esc(row.club_name||"")+'</td><td>'+esc(row.boat_class||"")+'</td></tr>'}).join("")+'</tbody></table>';
+    h+='<h3>'+esc(division)+'</h3><table class="start-list"><colgroup><col style="width:12%"><col style="width:23%"><col style="width:23%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th scope="col">Race #</th><th scope="col">Paddler</th><th scope="col">Partner</th><th scope="col">Club</th><th scope="col">Boat</th></tr></thead><tbody>'+group.map(function(row){var number=row.race_number==null?(race.status==="open"&&canManageEntryRace(race)?'<button class="lnk" type="button" data-entry-action="assign" data-race-id="'+escA(race.id)+'" data-entry-id="'+escA(row.id)+'">Pending</button>':'Pending'):esc(String(row.race_number));return '<tr><td>'+number+'</td><td>'+esc(row.paddler_name||"")+'</td><td>'+esc(row.partner_name||"")+'</td><td>'+esc(row.club_name||"")+'</td><td>'+esc(row.boat_class||"")+'</td></tr>'}).join("")+'</tbody></table>';
    });
   }
   h+='</article>';
@@ -1295,7 +1333,8 @@ function closeEntryModal(modal){
  if(entryModalTrigger&&entryModalTrigger.isConnected)entryModalTrigger.focus();
  entryModalTrigger=null;
 }
-function entryModalValid(context){return !!(context&&canViewEntryRaces()&&session.user&&session.user.id===context.user&&uid===context.user&&CL.id===context.club)}
+function entryContextValid(context){return !!(context&&authOK&&session&&session.user&&session.user.id===context.user&&uid===context.user&&CL.id===context.club)}
+function entryModalValid(context){return entryContextValid(context)&&canViewEntryRaces()}
 function defaultEntryClub(){
  var clubs=activeRaceClubs(),current=clubs.filter(function(club){return club.id===CL.id})[0];
  return (current||clubs[0]||{}).name||"";
@@ -1314,7 +1353,7 @@ function entryCalendarDate(value){
 function refreshEntryCalendarEvents(){
  if($("#race-create-modal").hidden)return;
  var select=$("#entry-calendar-event"),hint=$("#entry-calendar-hint"),selected=select.value,currentDate=new Date().toISOString().slice(0,10);
- var events=entryModalValid(entryModalContext)&&isCommitteeForCurrentContext()?allUpcomingEvents().filter(function(event){var date=entryCalendarDate(event.n.date);return typeof event.n.title==="string"&&event.n.title.trim()&&date&&date>=currentDate}):[];
+ var events=entryContextValid(entryModalContext)&&isCommitteeForCurrentContext()?allUpcomingEvents().filter(function(event){var date=entryCalendarDate(event.n.date);return typeof event.n.title==="string"&&event.n.title.trim()&&date&&date>=currentDate}):[];
  var signature=JSON.stringify(events.map(function(event){return [event.id,event.n.title,event.n.date,event.n.disc]}));
  if(signature===entryCalendarSignature)return;
  entryCalendarSignature=signature;entryCalendarEvents=events;
@@ -1331,7 +1370,7 @@ $("#open-race-entry-btn").addEventListener("click",function(){
  ensureAll();refreshEntryCalendarEvents();$("#entry-calendar-event").focus();
 });
 $("#entry-calendar-event").addEventListener("change",function(){
- if(!entryModalValid(entryModalContext)||!isCommitteeForCurrentContext()){$("#race-create-error").textContent="Your committee access or page changed. Open the race form again.";return}
+ if(!entryContextValid(entryModalContext)||!isCommitteeForCurrentContext()){$("#race-create-error").textContent="Your committee access or page changed. Open the race form again.";return}
  if(!this.value){$("#entry-calendar-hint").textContent="";return}
  var selected=this.value,event=entryCalendarEvents.filter(function(item){return item.id===selected})[0];
  if(!event){$("#entry-calendar-hint").textContent="This calendar event is no longer available.";return}
@@ -1343,7 +1382,7 @@ $("#entry-calendar-event").addEventListener("change",function(){
 $("#race-create-form").addEventListener("submit",async function(e){
  e.preventDefault();if(entryModalBusy)return;
  var context=entryModalContext,box=$("#race-create-error"),form=this,button=form.querySelector('[type="submit"]');
- if(!entryModalValid(context)||!isCommitteeForCurrentContext()){box.textContent="Your committee access or page changed. Race entries were not opened.";return}
+ if(!entryContextValid(context)||!isCommitteeForCurrentContext()){box.textContent="Your committee access or page changed. Race entries were not opened.";return}
  var title=$("#entry-race-title").value.trim(),date=$("#entry-race-date").value,type=$("#entry-race-discipline").value,fee=$("#entry-race-fee").value.trim(),payment=$("#entry-race-payment").value.trim(),deadline=$("#entry-race-deadline").value;
  if(!title||!date||entryRaceTypes.indexOf(type)<0){box.textContent="Enter a title, date and valid discipline.";return}
  if(payment&&!entryPaymentUrl(payment)){box.textContent="Enter a valid HTTP or HTTPS payment link.";return}
@@ -1379,7 +1418,8 @@ $("#race-entry-form").addEventListener("submit",async function(e){
   var result=await supabaseClient.from("race_entries").insert({race_id:context.raceId,entered_by:context.user,paddler_name:name,club_name:club,division:division,boat_class:boat,partner_name:(boat==="K2"||boat==="C2")&&partner?partner:null,payment_confirmed:paid}).select("race_number").single();
   if(result.error)throw result.error;
   $("#race-entry-form").hidden=true;$("#race-entry-confirmation").hidden=false;
-  $("#race-entry-number").textContent=result.data&&result.data.race_number!=null?"Entry Confirmed! Assigned Race Number: #"+result.data.race_number:"Entry saved, but the race number was not returned. Check the start list before retrying.";
+  $("#race-entry-number").textContent=result.data&&result.data.race_number!=null?"Entry Confirmed! Assigned Race Number: #"+result.data.race_number:"Entry Confirmed! Race number: Pending.";
+  $("#entry-number-help").textContent=result.data&&result.data.race_number!=null?"This is the paddler’s season number for this discipline, based on their name and club.":"A race organiser can assign a number before the race.";
   $("#entry-another").focus();loadOpenEntryRaces();
  }catch(error){console.error("Could not submit race entry",error);box.textContent="Couldn’t confirm the entry: "+getErr(error)+". Check the start list before retrying."}
  finally{entryModalBusy=false;button.disabled=false}
@@ -1391,7 +1431,7 @@ function csvCell(value){
 }
 function exportRaceEntries(race){
  var rows=entryRowsFor(race.id).slice().sort(function(a,b){return entryDivisions.indexOf(a.division)-entryDivisions.indexOf(b.division)||String(a.paddler_name).localeCompare(String(b.paddler_name))});
- var csv=[["Division","Race #","Paddler","Partner","Club","Boat"]].concat(rows.map(function(row){return [row.division,row.race_number,row.paddler_name,row.partner_name,row.club_name,row.boat_class]})).map(function(row){return row.map(csvCell).join(",")}).join("\r\n");
+ var csv=[["Division","Race #","Paddler","Partner","Club","Boat"]].concat(rows.map(function(row){return [row.division,row.race_number==null?"Pending":row.race_number,row.paddler_name,row.partner_name,row.club_name,row.boat_class]})).map(function(row){return row.map(csvCell).join(",")}).join("\r\n");
  var url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");
  link.href=url;link.download="race-start-list.csv";link.click();setTimeout(function(){URL.revokeObjectURL(url)},1000);
 }
@@ -1407,6 +1447,15 @@ $("#open-races").addEventListener("click",async function(e){
   $("#race-entry-modal").hidden=false;resetEntryForm();return;
  }
  if(!canManageEntryRace(race)){cnote("Only active committee members of the host page can manage this race.");return}
+ if(action==="assign"){
+  var row=entryRowsFor(race.id).filter(function(item){return String(item.id)===button.getAttribute("data-entry-id")})[0];
+  if(!row||row.race_number!=null||race.status!=="open"){cnote("This entry is no longer pending.");loadOpenEntryRaces();return}
+  assignNumberContext={club:CL.id,user:uid,raceId:race.id,entryId:row.id,discipline:race.discipline};assignNumberTrigger=button;
+  $("#assign-number-paddler").textContent=row.paddler_name+" — "+row.club_name;
+  $("#assign-number-form").reset();$("#assign-number-status").textContent="";
+  $("#assign-season-label").hidden=["marathon","surfski","sprint","wild-water-racing"].indexOf(race.discipline)<0||!canManageEntity(race.discipline);
+  $("#assign-number-modal").hidden=false;$("#assign-number").focus();return;
+ }
  if(action==="export"){
   button.disabled=true;
   if(!await loadOpenEntryRaces()){cnote("Couldn’t refresh the start list for export.");button.disabled=false;return}
@@ -1639,13 +1688,139 @@ $("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDi
 var clubCornerSections=[["about","About"],["membership","Membership"],["policies","Policies"],["committee","Committee"],["contact","Contact Us"]];
 var disciplineCornerSections=[["about","About"],["getting-started","Getting started"],["rules","Rules"]];
 var corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
+var seasonState=null,assignNumberContext=null,assignNumberTrigger=null,numberBusy=false;
+function seasonKey(name,club){return name.trim().toLowerCase()+"|"+club.trim().toLowerCase()}
+function seasonNumber(value){var s=String(value).trim();return /^[0-9]+$/.test(s)&&Number(s)>0&&Number(s)<=2147483647?Number(s):null}
+function seasonValid(state){return !!(state&&entryContextValid(state)&&CL.disc===state.club&&canManageEntity(state.club))}
+function csvRows(text){
+ var rows=[],row=[],field="",quoted=false,closed=false;
+ text=text.replace(/^\uFEFF/,"");
+ for(var i=0;i<text.length;i++){
+  var c=text[i];
+  if(quoted){if(c==='"'&&text[i+1]==='"'){field+='"';i++}else if(c==='"'){quoted=false;closed=true}else field+=c;continue}
+  if(c==='"'){if(field||closed)throw new Error("Invalid CSV quoting.");quoted=true;continue}
+  if(c===","||c==="\n"||c==="\r"){
+   row.push(field);field="";closed=false;
+   if(c!==","){rows.push(row);row=[];if(c==="\r"&&text[i+1]==="\n")i++}
+  }else{if(closed)throw new Error("Invalid CSV after closing quote.");field+=c}
+ }
+ if(quoted)throw new Error("Unclosed quoted CSV field.");
+ if(field||closed||row.length){row.push(field);rows.push(row)}
+ return rows.filter(function(r){return r.some(function(v){return v.trim()})});
+}
+function seasonIssues(state){
+ var counts=Object.create(null),original=Object.create(null),issues={};
+ state.original.forEach(function(row){original[String(row.race_number)]=row.paddler_key});
+ state.rows.forEach(function(row){var n=seasonNumber(row.race_number);if(n)counts[n]=(counts[n]||0)+1});
+ state.rows.forEach(function(row){
+  var n=seasonNumber(row.race_number);
+  if(!row.paddler_name.trim()||!row.club_name.trim()||!n)issues[row.paddler_key]="Enter a name, club and positive whole number.";
+  else if(counts[n]>1)issues[row.paddler_key]="Duplicate race number.";
+  else if(original[n]&&original[n]!==row.paddler_key)issues[row.paddler_key]="Number is currently assigned to another paddler; change that assignment first.";
+ });
+ return issues;
+}
+function updateSeasonValidation(){
+ if(!seasonState)return;
+ var issues=seasonIssues(seasonState);
+ $("#season-list").querySelectorAll("[data-season-row]").forEach(function(el){
+  var message=issues[seasonState.rows[Number(el.getAttribute("data-season-row"))].paddler_key]||"";
+  el.classList.toggle("conflict",!!message);el.querySelector("input").setAttribute("aria-invalid",message?"true":"false");el.title=message;
+ });
+ $("#season-save").disabled=numberBusy||!seasonState.rows.length||Object.keys(issues).length>0;
+ var messages=seasonState.rows.filter(function(row){return issues[row.paddler_key]}).map(function(row){return row.paddler_name+" ("+row.club_name+"): "+issues[row.paddler_key]});
+ $("#season-status").textContent=messages.length?"Resolve highlighted rows: "+messages.join(" "):"";
+}
+function drawSeasonNumbers(){
+ if(!seasonState)return;
+ $("#season-list").innerHTML=seasonState.rows.map(function(row,i){return '<div class="season-row" data-season-row="'+i+'"><span>'+esc(row.paddler_name)+'</span><span>'+esc(row.club_name)+'</span><input type="number" min="1" max="2147483647" step="1" value="'+escA(String(row.race_number))+'" aria-label="Race number for '+escA(row.paddler_name)+'"></div>'}).join("")||'<p class="meta">No season numbers yet. Import a CSV to add paddlers.</p>';
+ updateSeasonValidation();
+}
+async function openSeasonNumbers(){
+ if(!CL.disc||["marathon","surfski","sprint","wild-water-racing"].indexOf(CL.id)<0||!isCommitteeForCurrentContext())return;
+ var state={club:CL.id,user:uid,rows:[],original:[],ready:false};seasonState=state;
+ $("#season-modal").hidden=false;$("#season-file").value="";$("#season-file").disabled=true;$("#season-sync").checked=true;$("#season-list").innerHTML="";$("#season-save").disabled=true;$("#season-status").textContent="Loading season numbers…";
+ try{
+  var rows=await fetchEntryPages(function(){return supabaseClient.from("discipline_race_numbers").select("paddler_key,paddler_name,club_name,race_number").eq("discipline",state.club).order("paddler_key")});
+  if(seasonState!==state||!seasonValid(state))return;
+  state.original=rows;state.rows=rows.map(function(row){return Object.assign({},row)});state.ready=true;$("#season-file").disabled=false;drawSeasonNumbers();$("#season-file").focus();
+ }catch(error){console.error("Could not load season race numbers",error);if(seasonState===state)$("#season-status").textContent="Couldn’t load season numbers: "+getErr(error)}
+}
+$("#season-file").addEventListener("change",async function(){
+ var state=seasonState,file=this.files&&this.files[0];if(!file)return;
+ try{
+  if(!seasonValid(state)||!state.ready)throw new Error("Your committee access or page changed, or the season list did not load.");
+  if(file.size>2*1024*1024)throw new Error("CSV must be 2 MB or smaller.");
+  var text=await file.text();if(seasonState!==state||!seasonValid(state))throw new Error("Your committee access or page changed.");
+  var data=csvRows(text),header=(data.shift()||[]).map(function(v){return v.trim().toLowerCase()}),cols=["paddler_name","club_name","race_number"].map(function(v){return header.indexOf(v)});
+  if(cols.some(function(i){return i<0})||!data.length)throw new Error("CSV needs paddler_name, club_name and race_number headers and at least one row.");
+  var merged=new Map(state.rows.map(function(row){return [row.paddler_key,row]}));
+  data.forEach(function(row,i){
+   var name=(row[cols[0]]||"").trim(),club=(row[cols[1]]||"").trim(),number=(row[cols[2]]||"").trim();
+   if(!name||!club||!seasonNumber(number))throw new Error("CSV row "+(i+2)+" needs a name, club and positive whole number.");
+   var key=seasonKey(name,club);merged.set(key,{paddler_key:key,paddler_name:name,club_name:club,race_number:number});
+  });
+  state.rows=Array.from(merged.values());drawSeasonNumbers();
+ }catch(error){console.error("Could not import season CSV",error);if(seasonState===state)$("#season-status").textContent="Couldn’t import CSV: "+getErr(error)}
+ this.value="";
+});
+$("#season-list").addEventListener("input",function(e){
+ var el=e.target.closest("[data-season-row]");if(!el||!seasonState)return;
+ seasonState.rows[Number(el.getAttribute("data-season-row"))].race_number=e.target.value;updateSeasonValidation();
+});
+$("#season-save").addEventListener("click",async function(){
+ var state=seasonState;if(numberBusy)return;
+ if(!seasonValid(state)||!state.ready){$("#season-status").textContent="Your committee access or page changed, or the season list did not load.";return}
+ if(Object.keys(seasonIssues(state)).length){updateSeasonValidation();return}
+ var original=new Map(state.original.map(function(row){return [row.paddler_key,row]}));
+ var changes=state.rows.filter(function(row){var old=original.get(row.paddler_key);return !old||Number(old.race_number)!==Number(row.race_number)||old.paddler_name!==row.paddler_name||old.club_name!==row.club_name}).map(function(row){return {paddler_name:row.paddler_name,club_name:row.club_name,race_number:seasonNumber(row.race_number)}});
+ if(!changes.length){$("#season-status").textContent="No changes to save.";return}
+ numberBusy=true;$("#season-save").disabled=true;$("#season-status").textContent="Saving season numbers…";
+ try{
+  var result=await supabaseClient.rpc("save_season_race_numbers",{p_discipline:state.club,p_rows:changes,p_sync:$("#season-sync").checked});
+  if(result.error)throw result.error;
+  if(seasonState===state&&seasonValid(state)){state.original=state.rows.map(function(row){return Object.assign({},row)});updateSeasonValidation();$("#season-status").textContent="Saved. Pending entries synced: "+result.data+".";loadOpenEntryRaces()}
+ }catch(error){console.error("Could not save season numbers",error);if(seasonState===state)$("#season-status").textContent="Couldn’t save season numbers: "+getErr(error)+". Reload the list to check for conflicting changes."}
+ finally{numberBusy=false;if(seasonState===state)$("#season-save").disabled=Object.keys(seasonIssues(state)).length>0}
+});
+function closeSeasonNumbers(){if(numberBusy)return;$("#season-modal").hidden=true;seasonState=null;var b=$("#v-corner").querySelector("[data-season-open]");if(b)b.focus()}
+$("#season-close").addEventListener("click",closeSeasonNumbers);
+$("#season-modal").addEventListener("click",function(e){if(e.target===this)closeSeasonNumbers()});
+function numberModalKeys(e,close){
+ if(e.key==="Escape"){e.preventDefault();close();return}
+ if(e.key!=="Tab")return;
+ var controls=Array.prototype.filter.call(e.currentTarget.querySelectorAll("button:not(:disabled),input:not(:disabled)"),function(el){return !!el.getClientRects().length});
+ if(!controls.length){e.preventDefault();return}
+ if(e.shiftKey&&document.activeElement===controls[0]){e.preventDefault();controls[controls.length-1].focus()}
+ else if(!e.shiftKey&&document.activeElement===controls[controls.length-1]){e.preventDefault();controls[0].focus()}
+}
+$("#season-modal").addEventListener("keydown",function(e){numberModalKeys(e,closeSeasonNumbers)});
+function closeAssignNumber(){if(numberBusy)return;$("#assign-number-modal").hidden=true;assignNumberContext=null;if(assignNumberTrigger&&assignNumberTrigger.isConnected)assignNumberTrigger.focus();assignNumberTrigger=null}
+$("#assign-number-close").addEventListener("click",closeAssignNumber);
+$("#assign-number-modal").addEventListener("click",function(e){if(e.target===this)closeAssignNumber()});
+$("#assign-number-modal").addEventListener("keydown",function(e){numberModalKeys(e,closeAssignNumber)});
+$("#assign-number-form").addEventListener("submit",async function(e){
+ e.preventDefault();if(numberBusy)return;
+ var context=assignNumberContext,race=context&&entryRaceById(context.raceId),number=seasonNumber($("#assign-number").value),save=$("#assign-season").checked;
+ if(!entryContextValid(context)||!canManageEntryRace(race)||race.status!=="open"){$("#assign-number-status").textContent="Your access or the race changed.";return}
+ if(!number||save&&(["marathon","surfski","sprint","wild-water-racing"].indexOf(context.discipline)<0||!canManageEntity(context.discipline))){$("#assign-number-status").textContent="Enter a valid number and check your season-list permission.";return}
+ numberBusy=true;this.querySelector('[type="submit"]').disabled=true;$("#assign-number-status").textContent="Assigning number…";
+ try{
+  var result=await supabaseClient.rpc("assign_pending_race_number",{p_entry_id:context.entryId,p_number:number,p_save_season:save});
+  if(result.error)throw result.error;
+  numberBusy=false;closeAssignNumber();cnote("Race number assigned.");loadOpenEntryRaces();
+ }catch(error){console.error("Could not assign race number",error);$("#assign-number-status").textContent="Couldn’t assign number: "+getErr(error)}
+ finally{numberBusy=false;this.querySelector('[type="submit"]').disabled=false}
+});
 
 function canEditCorner(){return isCommitteeForCurrentContext()}
 
 function drawCorner(){
  var el=$("#v-corner"),sections=CL.disc?disciplineCornerSections:clubCornerSections;
  var row=corner.rows[corner.section],label=sections.find(function(s){return s[0]===corner.section})[1];
- var h='<h2>Members corner</h2><div class="chips" role="group" aria-label="Members corner sections">'+sections.map(function(s){
+ var h='<h2>Members corner</h2>';
+ if(["marathon","surfski","sprint","wild-water-racing"].indexOf(CL.id)!==-1&&CL.disc&&isCommitteeForCurrentContext())h+='<button class="btn" type="button" data-season-open>🔢 Season Race Numbers</button>';
+ h+='<div class="chips" role="group" aria-label="Members corner sections">'+sections.map(function(s){
   return '<button class="chip" type="button" data-k="'+s[0]+'" aria-pressed="'+(corner.section===s[0])+'"'+(corner.saving?' disabled':'')+'>'+s[1]+'</button>';
  }).join("")+'</div><div class="panel"><h3 style="margin-top:0">'+label+'</h3>';
  if(corner.error)h+='<p class="meta" role="status">'+esc(corner.error)+'</p>';
@@ -1708,6 +1883,7 @@ async function saveCorner(){
 $("#v-corner").addEventListener("input",function(e){if(e.target.id==="cp-t")corner.draft=e.target.value});
 $("#v-corner").addEventListener("click",function(e){
  if(corner.saving)return;
+ if(e.target.closest("[data-season-open]")){openSeasonNumbers();return}
  var k=e.target.closest("[data-k]");
  if(k){corner.section=k.getAttribute("data-k");corner.editing=false;corner.draft="";drawCorner();return}
  var b=e.target.closest("[data-a]");if(!b)return;
@@ -3105,7 +3281,10 @@ function joinOptions(){
  return '<optgroup label="Clubs">'+choices.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup><optgroup label="Disciplines">'+choices.filter(function(c){return !!c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup>';
 }
 function isCommitteeForCurrentContext(){
- return !!(authOK&&session&&session.user&&uid&&session.user.id===uid&&CL&&CL.id&&myMs.some(function(m){return m.user_id===uid&&m.club_id===CL.id&&m.role==="committee"&&m.status==="active"}));
+ return !!(CL&&CL.id&&canManageEntity(CL.id));
+}
+function canManageEntity(id){
+ return !!(authOK&&session&&session.user&&uid&&session.user.id===uid&&id&&myMs.some(function(m){return m.user_id===uid&&m.status==="active"&&(m.role==="admin"||(m.role==="committee"&&m.club_id===id))}));
 }
 function curRole(){var best=null;myMs.forEach(function(m){if(m.user_id===uid&&m.club_id===CL.id&&m.status==="active"&&rankOf(m.role)>rankOf(best))best=m.role});return best}
 function isStaff(){var r=curRole();return r==="committee"||r==="admin"}
@@ -3150,6 +3329,7 @@ async function loadAuth(){
  var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status").eq("user_id",uid);
  if(r.error)throw r.error;
  myMs=r.data||[];
+ authOK=true;renderBoardActions();
  var p=await supabaseClient.from("profiles").select("display_name").eq("id",uid).maybeSingle();
  var md=session.user.user_metadata||{};
  liveName=(p.data&&p.data.display_name)||md.display_name||"Paddler";
@@ -3333,6 +3513,7 @@ async function authStep(){
  try{await loadAuth()}catch(e){showAuth("in",getErr(e));return}
  if(!session){showAuth("in");return}
  authOK=true;requireLiveName=false;closeModal();
+ renderBoardActions();
  $("#acct-btn").hidden=false;
  if(authResolve){var f=authResolve;authResolve=null;f()}
 }

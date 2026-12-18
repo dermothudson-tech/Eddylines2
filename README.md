@@ -46,6 +46,7 @@ The race entry UI uses `races`, `race_entries`, and the existing
 `trg_assign_race_number` trigger. It does not assign numbers in the browser.
 The trigger identifies a paddler by discipline and their trimmed, lowercase
 name and club, so changing either name or club can result in a different
+number. If no season number exists, the entry is confirmed with a Pending
 number. Payment confirmation is self-reported, not payment verification.
 Open races and start lists refresh every 30 seconds while the Noticeboard or
 Calendar is visible. Closed races remain available to the host page's
@@ -57,6 +58,26 @@ Authenticated users can enter those races even without a matching subscription.
 When opening race entries, committee members can pre-fill editable race details
 from relevant upcoming calendar events. Existing Open events require a new
 discipline to be selected.
+
+On discipline pages, the discipline committee and active global administrators
+can open **Season Race Numbers** from Members corner. Import a UTF-8 CSV with
+headers `paddler_name,club_name,race_number`; quoted CSV fields are supported,
+the last row for a paddler wins, and duplicate numbers must be resolved before
+saving. Numbers already assigned to a different paddler must first be freed in
+a separate save. Existing rows can be edited in the preview. The optional sync
+updates only pending entries in open races; assigned numbers and closed races
+are unchanged. Host committees and administrators can also assign pending
+numbers from open start lists. Only the discipline committee or an active global
+administrator can save those assignments to the season list.
+
+Apply [`supabase/season_race_numbers.sql`](supabase/season_race_numbers.sql)
+in Supabase before using these controls. Its security-definer functions check
+the caller's active memberships and perform changes atomically; review the SQL
+and restrict direct table writes with RLS so they cannot bypass these checks.
+Keep authenticated reads of season numbers available to authorised users.
+The entry-enforcement trigger below locks the race during insertion and should
+also be installed so syncing and race closure are coordinated with new entries.
+Changes to a season number do not rewrite previously assigned race entries.
 
 The provided authenticated-insert policy alone permits entries after a race
 closes or its deadline passes. To enforce both rules on the server and prevent
@@ -94,7 +115,8 @@ create trigger trg_enforce_race_entry_open
 ```
 
 Keep the existing numbering trigger in place. Race status changes must remain
-restricted by RLS to active committee members of `host_club_id`. The supplied
+restricted by RLS to active committee members of `host_club_id` or active global
+administrators. The supplied
 SELECT policies make race entries and names publicly readable through the API;
 review those policies if that is not intended. Client-side checks do not
 replace RLS.
@@ -114,10 +136,9 @@ alter table public.club_settings enable row level security;
 
 Allow the app's anon role to read these rows. Header photo changes, Members
 corner edits, and committee notice creation or modification require an active
-`memberships` row whose `user_id` is the signed-in user, whose `club_id` is
-the current club or discipline, and whose `role` is exactly `committee` and
-`status` is `active`. A committee role in another entity, an inactive
-membership, or an `admin` role alone does not grant these permissions.
+`memberships` row for the signed-in user with either an `admin` role in any
+entity or a `committee` role for the current club or discipline. An inactive
+membership or a committee role in another entity does not grant access.
 
 Configure Supabase RLS to enforce the same check for writes to `club_settings`
 (`club_id`), `members_corner_sections` (`page_slug`), and committee notices
