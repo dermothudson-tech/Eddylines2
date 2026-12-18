@@ -80,10 +80,18 @@ select option{color:#12262B;font-weight:700;opacity:1}
 main{padding:16px}
 .composer,.post{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 .composer summary{cursor:pointer;font-weight:700;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
-.board-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.board-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.board-actions.has-race-entry{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .board-actions[hidden]{display:none}
-.board-actions button{min-width:0;min-height:44px;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:clamp(.65rem,3.45vw,.9rem);font-weight:700;letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
-.board-actions #open-race-entry-btn{grid-column:1/-1}
+.board-actions button{min-width:0;min-height:44px;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font-size:clamp(.5rem,3.45vw,.9rem);font-weight:700;letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
+.board-actions.has-race-entry button{padding:6px 3px;font-size:clamp(10px,3vw,13px)}
+.board-actions.has-race-entry #race-scan-btn{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.board-actions.has-race-entry #race-scan-btn span{display:inline-block;flex:none}
+@media(max-width:279px){.board-actions.has-race-entry button{font-size:clamp(7px,3.15vw,10px)}}
+@media(min-width:280px) and (max-width:319px){.board-actions.has-race-entry button{font-size:clamp(8px,3.35vw,10px)}}
+/* Fit the longest label without reducing every button's text height. */
+@media(max-width:359px){.board-actions.has-race-entry #race-scan-btn span{transform:scaleX(.62)}}
+@media(min-width:360px) and (max-width:499px){.board-actions.has-race-entry #race-scan-btn span{transform:scaleX(.8)}}
 .board-actions+.chips{margin-top:10px}
 .open-race-card{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:12px;padding:14px;margin-bottom:12px}
 .open-race-card h3{margin:0 0 6px;overflow-wrap:anywhere}
@@ -372,8 +380,8 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
   <input class="search" id="q" type="search" placeholder="Search posts, rivers, gear" aria-label="Search posts">
   <div class="board-actions" id="board-actions" hidden>
     <button type="button" id="create-post-btn" aria-controls="composer" aria-expanded="false">+ Create post</button>
-    <button type="button" id="race-scan-btn">🏆 Create race results</button>
-    <button type="button" id="open-race-entry-btn" hidden>📋 Open Race Entry</button>
+    <button type="button" id="open-race-entry-btn" hidden>📋 Race Entry</button>
+    <button type="button" id="race-scan-btn"><span>🏆 Create race results</span></button>
   </div>
   <div class="chips" id="chips" role="group" aria-label="Filter by topic"></div>
 </div></div>
@@ -632,7 +640,9 @@ function renderChips(){
 }
 function renderFeed(){
  var canSee=authOK&&hasActiveMembership(CL.id);
- $("#open-race-entry-btn").hidden=!isCommitteeForCurrentContext();
+ var canOpenRaceEntry=isCommitteeForCurrentContext();
+ $("#open-race-entry-btn").hidden=!canOpenRaceEntry;
+ $("#board-actions").classList.toggle("has-race-entry",canOpenRaceEntry);
  $("#board-actions").hidden=!canSee;$("#composer").hidden=!canSee;
  membershipNote();
  if(!canSee){closePhotoLightbox();$("#feed").innerHTML="";return}
