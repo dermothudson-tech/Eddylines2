@@ -775,7 +775,7 @@ function stat(d){var n=days(d);return n<0?["over","Overdue"]:n<=30?["soon","Due 
 function drawMembers(){
  var el=$("#v-members");if(!el)return;
  var h="<h2>Members and fees</h2>";
- if(!isAdmin){el.innerHTML=h+'<p class="empty">Membership records are visible to club officers only.</p>';return}
+ if(!isCurrentClubAdmin()){el.innerHTML=h+'<p class="empty">Membership records are visible to club officers only.</p>';return}
  var ids=Object.keys(LS.members),c={paid:0,soon:0,over:0},owed=0;
  ids.forEach(function(i){var m=LS.members[i],s=stat(m.paidUntil)[0];c[s]++;if(s==="over")owed+=FEES[m.type]||0});
  h+='<p class="meta">'+c.paid+' paid, '+c.soon+' due soon, '+c.over+' overdue. Outstanding: €'+owed+'.</p>';
@@ -2385,6 +2385,8 @@ function joinOptions(){
 // Best active role for the club being viewed. Discipline pages use your best role in any club.
 function curRole(){var best=null;myMs.forEach(function(m){if(m.status!=="active")return;if((CL.disc||m.club_id===CL.id)&&rankOf(m.role)>rankOf(best))best=m.role});return best}
 function isStaff(){var r=curRole();return r==="committee"||r==="admin"}
+function isCurrentClubAdmin(){return myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"&&m.role==="admin"})}
+function isCurrentClubStaff(){return myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"&&(m.role==="admin"||m.role==="committee")})}
 function adminClubs(){return myMs.filter(function(m){return m.status==="active"&&m.role==="admin"}).map(function(m){return m.club_id})}
 function membershipNote(){
  var n=$("#mnote");if(!n)return;
@@ -2479,23 +2481,29 @@ async function openAcct(){
   var managesDiscipline=myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"&&(m.role==="admin"||m.role==="committee")});
   ac=managesDiscipline?[CL.id]:[];
  }
- if(ac.length){
+ var currentClubAdmin=isCurrentClubAdmin(),currentClubStaff=isCurrentClubStaff(),queryClubs=ac.slice();
+ if(currentClubStaff&&queryClubs.indexOf(CL.id)<0)queryClubs.push(CL.id);
+ if(queryClubs.length){
   try{
-   var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status,created_at").in("club_id",ac).order("created_at");
+   var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status,created_at").in("club_id",queryClubs).order("created_at");
    if(r.error)throw r.error;
    var rows=r.data||[],ids=[],nm={};
    rows.forEach(function(x){if(ids.indexOf(x.user_id)<0)ids.push(x.user_id)});
    if(ids.length){var pr=await supabaseClient.from("profiles").select("id,display_name").in("id",ids);(pr.data||[]).forEach(function(p){nm[p.id]=p.display_name})}
    var who=function(x){return esc(nm[x.user_id]||"Member")+'<br><small class="meta">'+esc(cn(x.club_id)||x.club_id)+'</small>'};
    var da=function(x){return 'data-club="'+escA(x.club_id)+'" data-user="'+escA(x.user_id)+'"'};
-   var pend=rows.filter(function(x){return x.status==="pending"}),actv=rows.filter(function(x){return x.status==="active"});
-   h+='<h3 class="ph3">Join requests</h3>'+(pend.length?pend.map(function(x){
+   var pend=rows.filter(function(x){return ac.indexOf(x.club_id)>=0&&x.status==="pending"});
+   if(ac.length)h+='<h3 class="ph3">Join requests</h3>'+(pend.length?pend.map(function(x){
     return '<div class="arow"><span>'+who(x)+'</span><button class="act" type="button" data-auth="approve" data-role="member" '+da(x)+'>Approve</button><button class="act" type="button" data-auth="approve" data-role="committee" '+da(x)+'>As committee</button><button class="act" type="button" data-auth="remove" '+da(x)+'>Reject</button></div>';
    }).join(""):'<p class="meta">No requests waiting.</p>');
-   h+='<h3 class="ph3">Members</h3>'+actv.map(function(x){
-    return '<div class="arow"><span>'+who(x)+'</span><select class="pe" style="width:auto;margin:0" aria-label="Role" data-role-sel '+da(x)+'>'+["member","committee","admin"].map(function(ro){return '<option value="'+ro+'"'+(ro===x.role?" selected":"")+'>'+ro+'</option>'}).join("")+'</select>'+(x.user_id===uid?'':'<button class="act" type="button" data-auth="remove" '+da(x)+'>Remove</button>')+'</div>';
-   }).join("");
-  }catch(err){h+='<p class="amsg">Couldn’t load requests: '+esc(getErr(err))+'</p>'}
+   if(currentClubStaff){
+    var actv=rows.filter(function(x){return x.club_id===CL.id&&x.status==="active"});
+    h+='<h3 class="ph3">Members</h3>'+(actv.length?actv.map(function(x){
+     var canRemove=x.user_id!==uid&&(currentClubAdmin?["member","committee","admin"].indexOf(x.role)>=0:currentClubStaff&&x.role==="member");
+     return '<div class="arow"><span>'+who(x)+'</span>'+(currentClubAdmin?'<select class="pe" style="width:auto;margin:0" aria-label="Role" data-role-sel '+da(x)+'>'+["member","committee","admin"].map(function(ro){return '<option value="'+ro+'"'+(ro===x.role?" selected":"")+'>'+ro+'</option>'}).join("")+'</select>':'')+(canRemove?'<button class="act" type="button" data-auth="remove-member" data-role="'+escA(x.role)+'" '+da(x)+'>Remove</button>':'')+'</div>';
+    }).join(""):'<p class="meta">No active members.</p>');
+   }
+  }catch(err){h+='<p class="amsg">Couldn’t load members or requests: '+esc(getErr(err))+'</p>'}
  }
  h+='<div class="arow" style="margin-top:14px"><button class="act" type="button" data-auth="close">Close</button><button class="act" type="button" data-auth="signout">Sign out</button></div>';
  setModal(h,false);
@@ -2573,13 +2581,23 @@ $("#modal").addEventListener("click",async function(e){
    if(r7.error)throw r7.error;
    await afterChange();return;
   }
+  if(a==="remove-member"){
+   var targetUser=b.getAttribute("data-user"),targetRole=b.getAttribute("data-role"),targetClub=b.getAttribute("data-club");
+   var canRemove=isCurrentClubAdmin()&&["member","committee","admin"].indexOf(targetRole)>=0||isCurrentClubStaff()&&targetRole==="member";
+   if(!targetUser||targetUser===uid||targetClub!==CL.id||!canRemove)throw new Error("You can’t remove this member.");
+   if(!window.confirm("Remove this member from "+CL.name+"?"))return;
+   var r8=await supabaseClient.rpc("remove_member",{p_user:targetUser,p_club:targetClub});
+   if(r8.error)throw r8.error;
+   await afterChange();return;
+  }
  }catch(err){amsg(getErr(err))}
  finally{if(b.isConnected)b.disabled=false}
 });
 $("#modal").addEventListener("change",async function(e){
  var s=e.target.closest("[data-role-sel]");if(!s)return;
  try{
-  var r=await supabaseClient.rpc("approve_member",{p_club:s.getAttribute("data-club"),p_user:s.getAttribute("data-user"),p_role:s.value});
+  if(!isCurrentClubAdmin())throw new Error("Only an admin can change member roles.");
+  var r=await supabaseClient.rpc("set_member_role",{p_user:s.getAttribute("data-user"),p_club:s.getAttribute("data-club"),p_role:s.value});
   if(r.error)throw r.error;
   await afterChange();
  }catch(err){await openAcct();amsg(getErr(err))}
