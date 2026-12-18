@@ -282,6 +282,11 @@ main{padding:16px}
 .sw .knob::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .sw[aria-checked="true"] .knob{background:var(--accent)}
 .sw[aria-checked="true"] .knob::after{left:21px}
+.sw:disabled{opacity:.6;cursor:default}
+.nrow{margin-bottom:8px}
+.nbadge{display:inline-block;font-size:.85rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);background:var(--surface)}
+.nbadge.ok{color:#14532d;background:#dcfce7;border-color:#86efac}
+.nbadge.warn{color:#92400e;background:#fef3c7;border-color:#fcd34d}
 .devsw{display:none;position:fixed;top:80px;right:16px;bottom:auto;z-index:50}
 .devsw.enabled{display:block}
 #dev-btn{min-height:44px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);padding:0 16px;font-weight:700;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer}
@@ -2720,60 +2725,8 @@ function drawPrefs(){
    h+='<div class="panel"><b>'+esc(t.title)+'</b><div class="segc" role="radiogroup" aria-label="Notifications for '+escA(t.title)+'">'+[["all","All"],["mentions","Mentions only"],["off","Off"]].map(function(o){return '<button type="button" role="radio" aria-checked="'+(cur===o[0])+'" data-p="'+esc(t.id)+'" data-pv="'+o[0]+'">'+o[1]+'</button>'}).join("")+'</div></div>';
   });
  });
-h += '<p class="meta" id="push-status">Enable alerts for new club and private messages.</p>'
-   + '<button class="act" type="button" id="btn-enable-push" style="min-height:44px;margin-right:8px">Enable push notifications</button>'
-   + '<button class="act" type="button" data-c="reset" style="min-height:44px">Reset demo data</button>';
-el.innerHTML = h;
-const VAPID_PUBLIC_KEY = "BMM07unCDyp-LhAy8v87lHWkYvBK5HhfSi_xIlR8xdiUtWIpCG2gLQhnrB9z41Ij2i1MqqsHyq1-PEoAk02VhqU";
-
-document.getElementById("btn-enable-push")?.addEventListener("click", async () => {
-  const statusEl = document.getElementById("push-status");
-  try {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      statusEl.textContent = "Push notifications are not supported in this browser.";
-      return;
-    }
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      statusEl.textContent = "Permission denied. Enable notifications in your browser settings.";
-      return;
-    }
-    const reg = await navigator.serviceWorker.ready;
-    const padding = "=".repeat((4 - (VAPID_PUBLIC_KEY.length % 4)) % 4);
-    const base64 = (VAPID_PUBLIC_KEY + padding).replace(/-/g, "+").replace(/_/g, "/");
-    const rawKey = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-
-    const sub = await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: rawKey
-    });
-    const subJson = sub.toJSON();
-
-    const { data: sessionData, error: authErr } = await supabaseClient.auth.getSession();
-const user = sessionData?.session?.user;
-if (authErr || !user) {
-  statusEl.textContent = "Please sign in first to enable notifications.";
-  return;
-}
-    if (!user) {
-      statusEl.textContent = "Please sign in first to enable notifications.";
-      return;
-    }
-
-    const { error } = await supabaseClient.from("push_subscriptions").upsert({
-      user_id: user.id,
-      endpoint: subJson.endpoint,
-      p256dh: subJson.keys.p256dh,
-      auth: subJson.keys.auth
-    }, { onConflict: "endpoint" });
-
-    if (error) throw error;
-    statusEl.textContent = "Push notifications enabled on this device.";
-  } catch (err) {
-    console.error("Push setup failed:", err);
-    statusEl.textContent = "Could not enable notifications: " + err.message;
-  }
-});
+h+=notifWidget()+'<button class="act" type="button" data-c="reset" style="min-height:44px">Reset demo data</button>';
+el.innerHTML=h;
 }
 function chatClick(e){
  var r=e.target.closest("[data-t]");if(r){openThread(r.getAttribute("data-t"));return}
@@ -3415,6 +3368,89 @@ function clubBtn(){
 $("#f-photobtn").addEventListener("click",function(){$("#f-photo").click()});
 $("#f-photo").addEventListener("change",function(e){var files=Array.prototype.slice.call(e.target.files||[]);$("#f-photoname").textContent=files.length===1?files[0].name:files.length?files.length+" files selected":""});
  $("#f-photobtn").hidden=false;
+/* ---------- Push notification preferences ---------- */
+var NOTIF_KEY="eddyline_notification_prefs",VAPID_PUBLIC_KEY="BMM07unCDyp-LhAy8v87lHWkYvBK5HhfSi_xIlR8xdiUtWIpCG2gLQhnrB9z41Ij2i1MqqsHyq1-PEoAk02VhqU",notifMsg="",notifBusy=false;
+function notifSupported(){return "Notification" in window}
+function notifPermission(){return notifSupported()?Notification.permission:"denied"}
+function pushSupported(){return notifSupported()&&"serviceWorker" in navigator&&"PushManager" in window}
+function readNotifPrefs(){try{var p=JSON.parse(localStorage.getItem(NOTIF_KEY)||"null");return p&&typeof p==="object"?p:null}catch(e){return null}}
+function writeNotifPrefs(enabled){try{localStorage.setItem(NOTIF_KEY,JSON.stringify({enabled:!!enabled,updatedAt:new Date().toISOString()}))}catch(e){}}
+function notifState(){
+ if(!notifSupported())return "unsupported";
+ var perm=notifPermission(),prefs=readNotifPrefs();
+ if(perm==="denied")return "blocked";
+ return perm==="granted"&&prefs&&prefs.enabled?"on":"off";
+}
+function notifWidgetInner(){
+ var st=notifState(),on=st==="on";
+ var badge=st==="on"?'<span class="nbadge ok">✅ Notifications Enabled</span>'
+  :st==="blocked"?'<span class="nbadge warn">⚠️ Blocked by Browser</span>'
+  :st==="unsupported"?'<span class="nbadge">🔕 Not supported in this browser</span>'
+  :'<span class="nbadge">🔕 Notifications Off</span>';
+ var tip=st==="blocked"?'<p class="meta">Tap the lock/tune icon in your address bar → Permissions → Allow Notifications</p>':"";
+ var sw=(st==="blocked"||st==="unsupported")?"":'<button class="sw" type="button" role="switch" aria-checked="'+on+'" data-notif-toggle'+(notifBusy?' disabled':'')+'><span class="knob"></span><span><b>Push notifications</b><span class="meta" style="display:block">Alerts for new club and private messages on this device.</span></span></button>';
+ return '<div class="nrow">'+badge+'</div>'+tip+sw+(notifMsg?'<p class="meta" role="status">'+esc(notifMsg)+'</p>':"");
+}
+function notifWidget(){return '<h3 class="ph3">Notifications</h3><div class="panel notif-widget">'+notifWidgetInner()+'</div>'}
+function refreshNotifWidgets(){Array.prototype.forEach.call(document.querySelectorAll(".notif-widget"),function(w){w.innerHTML=notifWidgetInner()})}
+function vapidKeyBytes(){
+ var base64=(VAPID_PUBLIC_KEY+"=".repeat((4-(VAPID_PUBLIC_KEY.length%4))%4)).replace(/-/g,"+").replace(/_/g,"/");
+ return Uint8Array.from(atob(base64),function(c){return c.charCodeAt(0)});
+}
+// Make sure this device has a push subscription and that it is stored for the signed-in user
+async function syncPushSubscription(){
+ if(!pushSupported()||!session||!session.user)return;
+ var reg=await navigator.serviceWorker.ready;
+ var sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:vapidKeyBytes()});
+ var j=sub.toJSON();
+ var r=await supabaseClient.from("push_subscriptions").upsert({user_id:session.user.id,endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:"endpoint"});
+ if(r.error)throw r.error;
+}
+async function dropPushSubscription(){
+ if(!pushSupported())return;
+ var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+ if(!sub)return;
+ var endpoint=sub.endpoint;
+ await sub.unsubscribe();
+ if(session&&session.user)await supabaseClient.from("push_subscriptions").delete().eq("endpoint",endpoint);
+}
+// Restore saved preference on load / modal open and re-register the subscription without user action
+async function initNotifications(){
+ try{
+  if(!notifSupported())return;
+  var prefs=readNotifPrefs();
+  if(!prefs&&notifPermission()==="granted"&&pushSupported()){
+   // Users who enabled push before preferences were stored keep it on
+   var reg=await navigator.serviceWorker.ready;
+   if(await reg.pushManager.getSubscription()){writeNotifPrefs(true);prefs=readNotifPrefs()}
+  }
+  if(prefs&&prefs.enabled&&notifPermission()==="granted")await syncPushSubscription();
+ }catch(err){console.warn("Notification restore failed",err)}
+ refreshNotifWidgets();
+}
+async function toggleNotifications(){
+ if(notifBusy)return;
+ notifBusy=true;notifMsg="";refreshNotifWidgets();
+ try{
+  if(notifState()==="on"){
+   writeNotifPrefs(false);
+   await dropPushSubscription();
+  }else{
+   if(!pushSupported()){notifMsg="Push notifications are not supported in this browser.";return}
+   var perm=notifPermission()==="default"?await Notification.requestPermission():notifPermission();
+   if(perm!=="granted"){notifMsg=perm==="denied"?"":"Permission wasn’t granted.";return}
+   writeNotifPrefs(true);
+   if(!session||!session.user)notifMsg="Notifications are on. Sign in to receive them on this device.";
+   else await syncPushSubscription();
+  }
+ }catch(err){
+  console.error("Push setup failed:",err);
+  notifMsg="Could not update notifications: "+getErr(err);
+ }finally{notifBusy=false;refreshNotifWidgets()}
+}
+document.addEventListener("click",function(e){if(e.target.closest("[data-notif-toggle]"))toggleNotifications()});
+if(window.addEventListener)window.addEventListener("focus",function(){refreshNotifWidgets()});
+try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:"notifications"}).then(function(ps){ps.onchange=refreshNotifWidgets}).catch(function(){})}catch(e){}
 /* ---------- Accounts, membership and roles (Supabase Auth) ---------- */
 var session=null,myMs=[],authOK=false,authResolve=null,authUserId=null;
 function getErr(e){return (e&&e.message)||"Something went wrong. Please try again."}
@@ -3479,6 +3515,7 @@ async function loadAuth(){
  var p=await supabaseClient.from("profiles").select("display_name").eq("id",uid).maybeSingle();
  var md=session.user.user_metadata||{};
  liveName=(p.data&&p.data.display_name)||md.display_name||"Paddler";
+ initNotifications();
 }
 function applyAccess(){
  isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");
@@ -3550,8 +3587,10 @@ async function openAcct(){
    }
   }catch(err){h+='<p class="amsg">Couldn’t load members or requests: '+esc(getErr(err))+'</p>'}
  }
+ h+=notifWidget();
  h+='<div class="arow" style="margin-top:14px"><button class="act" type="button" data-auth="close">Close</button><button class="act" type="button" data-auth="signout">Sign out</button></div>';
  setModal(h,false);
+ initNotifications();
 }
 // Reload my memberships and role, refresh the UI, and redraw the account sheet
 async function afterChange(){await loadAuth();applyAccess();await loadPosts();await openAcct()}
