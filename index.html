@@ -486,7 +486,8 @@ function adCard(p){
  return '<article class="post ad" style="--cat:'+cssVar(p.cat)+'" data-id="'+p.id+'"><div class="adbtn" data-a="adopen">'+th+'<button class="adtx ad-open" type="button" data-a="adopen" aria-label="Open ad: '+escA(p.title)+'"><b class="ctitle">'+esc(p.title)+'</b>'+'<span class="adrow">'+tagChips(p)+(p.price?'<span class="price">'+esc(p.price)+'</span>':'')+'</span><span class="meta">'+esc(p.user)+', '+esc(p.when||"")+'</span></button></div><div class="evfoot adfoot"><span class="like-group"><button class="lnk strong" type="button" data-a="like" aria-pressed="'+isLiked+'"'+likeDisabled("ad",p.id)+'>'+(isLiked?"♥ Liked":"♡ Like")+'</button>'+likeCountControl("ad",p.id,likeCount,"lnk strong")+'</span><span aria-hidden="true">·</span><button class="lnk" type="button" data-a="adopen">Tap for details</button>'+(ownAd(p)?'':'<span aria-hidden="true">·</span><button class="lnk strong" type="button" data-a="discuss">💬 '+(adTypes(p).indexOf("Sell")>-1?'Message Seller':'Message Poster')+'</button>')+'</div></article>';
 }
 function escA(s){return esc(s).replace(/"/g,"&quot;")}
-function canEditPost(p){return !p.mock&&(isAdmin||(live&&p.by&&p.by===uid)||(!live&&p.by===DEVU.id))}
+function canManageCommitteePost(p){return isCommitteeForCurrentContext()&&postScope(p)===CL.id}
+function canEditPost(p){return !p.mock&&(p.cat==="announce"?canManageCommitteePost(p):(isAdmin||(live&&p.by&&p.by===uid)||(!live&&p.by===DEVU.id)))}
 function postPhotos(p){
  var photos=Array.isArray(p.photos)?p.photos.filter(function(photo){return typeof photo==="string"&&photo}):[];
  if(!photos.length&&typeof p.photo==="string"&&p.photo)photos.push(p.photo);
@@ -686,6 +687,7 @@ $("#feed").addEventListener("click",function(e){
   var b=e.target.closest("[data-a]");if(!b)return;
   var art=b.closest(".post"), id=art.getAttribute("data-id");
   var p=feedPosts().filter(function(x){return String(x.id)===id})[0], a=b.getAttribute("data-a");
+  if(p&&p.cat==="announce"&&(a==="pedit"||a==="psave"||a==="pdel")&&!canManageCommitteePost(p)){note("Only active committee members of this page can change committee posts.");return}
   if(a==="like"){toggleLike(isAd(p)?"ad":"post",id);return}
   if(a==="postcomments"){openAd[id]=true;markDiscussionRead(tidFor(p));renderFeed();return}
   if(a==="rsvp")rsvped[id]=!rsvped[id];
@@ -719,6 +721,7 @@ $("#feed").addEventListener("click",function(e){
   if(a==="pcancel"){editPost=null;renderFeed();return}
   if(a==="psave"){var t2=art.querySelector(".pe-t").value.trim(),b2=art.querySelector(".pe-b").value.trim();if(!t2||!b2)return;var f2=art.querySelector(".pe-f"),fls=f2?Array.prototype.slice.call(f2.files||[]):[],pr=art.querySelector(".pe-p"),pv=pr?pr.value.trim():null,tkb=art.querySelectorAll(".tk"),tv=tkb.length?Array.prototype.filter.call(tkb,function(x){return x.checked}).map(function(x){return x.value}):null;if(tv&&!tv.length){note("Tick at least one: Buy or Sell.");return}
   var done=function(d,attachments){
+    if(p.cat==="announce"&&!canManageCommitteePost(p)){note("Only active committee members of this page can change committee posts.");return}
     if(attachments&&(attachments.photos.length||attachments.files.length))Object.assign(d,mergePostAttachments(p,attachments));
     if(p.race_divisions&&d.body!==p.body)d.race_divisions=null;
     if(pv!==null)d.price=pv;if(tv)d.types=tv;
@@ -741,6 +744,7 @@ $("#f-post").addEventListener("click",function(){
   var title=$("#f-title").value.trim(), body=$("#f-body").value.trim();
   if(!title||!body){(title?$("#f-body"):$("#f-title")).focus();return}
   var c=$("#f-cat").value, facts=[], v=function(i){var el=$(i);return el?el.value.trim():""};
+  if(c==="announce"&&!isCommitteeForCurrentContext()){note("Only active committee members of this page can publish committee posts.");return}
   if(c==="route"){if(v("#x1"))facts.push(v("#x1"));facts.push(v("#x2"));if(v("#x3"))facts.push(v("#x3")+" km")}
   if(c==="meet"){if(v("#x1"))facts.push(v("#x1"));if(v("#x2"))facts.push(v("#x2"))}
   if(c==="gear"){if(v("#x1"))facts.push(v("#x1"));facts.push(v("#x2"))}
@@ -818,16 +822,19 @@ async function publishLive(facts){
     var postTitle=String(titleInput.value||"").trim();
     var postBody=String(bodyInput.value||"").trim();
     var postCategory=String(categoryInput.value||"").trim();
+    var postClubId=CL.id,postUserId=uid;
     var priceInput=postCategory==="buysell"?document.getElementById("x1"):null;
     var postPrice=priceInput?String(priceInput.value||"").trim():"";
     var postTypes=Array.prototype.map.call(document.querySelectorAll("#f-extra .tk:checked"),function(input){return String(input.value||"")});
     if(!postTitle||!postBody){note("Add a title and post text before publishing.");return}
     if(!postCategory)throw new Error("No post category is selected.");
+    if(postCategory==="announce"&&!isCommitteeForCurrentContext()){note("Only active committee members of this page can publish committee posts.");return}
     if(postCategory==="buysell"&&!postTypes.length){note("Tick at least one: Buy or Sell.");return}
     var fileInput=document.getElementById("f-photo");
     var selectedFiles=fileInput?Array.prototype.slice.call(fileInput.files||[]):[];
     if(selectedFiles.length&&!AS)throw new Error("File uploads are unavailable.");
     var attachments=selectedFiles.length?await uploadPostAttachments(selectedFiles):{photos:[],files:[]};
+    if(postCategory==="announce"&&(CL.id!==postClubId||uid!==postUserId||!isCommitteeForCurrentContext())){note("Your committee access or page changed. The post was not published.");return}
     var postObject={
       id:"post-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),
       ts:Date.now(),
@@ -1287,7 +1294,7 @@ var clubCornerSections=[["about","About"],["membership","Membership"],["policies
 var disciplineCornerSections=[["about","About"],["getting-started","Getting started"],["rules","Rules"]];
 var corner={section:"about",rows:{},loading:false,error:"",editing:false,draft:"",saving:false};
 
-function canEditCorner(){return authOK&&isAdmin}
+function canEditCorner(){return isCommitteeForCurrentContext()}
 
 function drawCorner(){
  var el=$("#v-corner"),sections=CL.disc?disciplineCornerSections:clubCornerSections;
@@ -1331,7 +1338,8 @@ async function loadCorner(){
 
 async function saveCorner(){
  var state=corner,pageId=CL.id,section=state.section,row=state.rows[section];
- if(!canEditCorner()||!state.editing||!row||state.saving)return;
+ if(!canEditCorner()){state.error="Only active committee members of this page can edit Members corner.";drawCorner();return}
+ if(!state.editing||!row||state.saving)return;
  state.draft=$("#cp-t").value.trim();state.saving=true;state.error="";drawCorner();
  try{
   var result=await supabaseClient.from("members_corner_sections").update({body:state.draft})
@@ -1358,7 +1366,8 @@ $("#v-corner").addEventListener("click",function(e){
  if(k){corner.section=k.getAttribute("data-k");corner.editing=false;corner.draft="";drawCorner();return}
  var b=e.target.closest("[data-a]");if(!b)return;
  var a=b.getAttribute("data-a"),row=corner.rows[corner.section];
- if(!canEditCorner()||!row)return;
+ if(!canEditCorner()){corner.error="Only active committee members of this page can edit Members corner.";drawCorner();return}
+ if(!row)return;
  if(a==="cpedit"){corner.editing=true;corner.draft=row.body;drawCorner();$("#cp-t").focus()}
  if(a==="cpcancel"){corner.editing=false;corner.draft="";corner.error="";drawCorner()}
  if(a==="cpsave")saveCorner();
@@ -1417,7 +1426,7 @@ function commentsPanel(tid,p){
  if(!canSeeDiscussion(tid,p))return "";
  var messages=discussionMessages(tid,p);
  return '<div class="comments">'+(messages.length?messages.map(function(m){
-  var key=publicCommentKey(tid,m),editing=editingPublicCommentKey===key,legacy=m.legacyPostId!==undefined,commentId=m.id==null?"":String(m.id),canManage=isOwnPublicComment(m)&&(legacy||m.id!=null);
+  var key=publicCommentKey(tid,m),legacy=m.legacyPostId!==undefined,commentId=m.id==null?"":String(m.id),canManage=isOwnPublicComment(m)&&(legacy||m.id!=null)&&(!legacy||!p||p.cat!=="announce"||canManageCommitteePost(p)),editing=canManage&&editingPublicCommentKey===key;
   var target=' data-comment-thread="'+escA(tid)+'"'+(legacy?' data-comment-legacy-post="'+escA(m.legacyPostId)+'" data-comment-legacy-index="'+m.legacyCommentIndex+'"':' data-comment-id="'+escA(commentId)+'"');
   var author=isOwnPublicComment(m)?"You":displayAuthorName(m.who);
   return '<div class="comment"><b>'+esc(author)+'</b>'+(editing?'<div class="comment-edit"><textarea data-comment-input aria-label="Edit comment" maxlength="300">'+esc(m.text)+'</textarea><span class="cedit-actions"><button class="msg-action" type="button" data-comment-action="save"'+target+'>Save</button><button class="msg-action" type="button" data-comment-action="cancel">Cancel</button></span></div>':' '+esc(m.text)+'<span class="comment-meta">'+(m.ts?'<span>'+chatTime(m.ts)+'</span>':'')+(m.edited_at||m.edited?'<span class="cedited">(edited)</span>':'')+(canManage?'<span class="msg-actions"><button class="msg-action" type="button" data-comment-action="edit"'+target+'>Edit</button><button class="msg-action" type="button" data-comment-action="delete"'+target+'>Delete</button></span>':'')+'</span>')+'</div>';
@@ -2135,7 +2144,7 @@ function isCurrentMessageAuthor(name){
  var suffix=String(name||"").match(/#([a-z0-9]{4})$/i);
  return suffix?suffix[1].toLowerCase()===visitorSuffix():name===liveName;
 }
-function buildCatSelect(){var sel=$("#f-cat"),cur=sel.value;sel.innerHTML=CATS.filter(function(c){return c.id!=="announce"||isAdmin}).map(function(c){return '<option value="'+c.id+'">'+esc(c.short||c.name)+'</option>'}).join("");if(cur&&Array.prototype.some.call(sel.options,function(o){return o.value===cur}))sel.value=cur;renderExtra()}
+function buildCatSelect(){var sel=$("#f-cat"),cur=sel.value;sel.innerHTML=CATS.filter(function(c){return c.id!=="announce"||isCommitteeForCurrentContext()}).map(function(c){return '<option value="'+c.id+'">'+esc(c.short||c.name)+'</option>'}).join("");if(cur&&Array.prototype.some.call(sel.options,function(o){return o.value===cur}))sel.value=cur;renderExtra()}
 function applyRole(){
  
  isAdmin=isStaff()&&(!DEV_MODE||DEVU.role==="admin");buildCatSelect();
@@ -2516,6 +2525,7 @@ async function saveLegacyPublicComment(target,newText,isDelete){
  var comment=target.comment,comments=target.post&&target.post.legacyComments;
  if(!Array.isArray(comments))throw new Error("Couldn’t find this legacy comment.");
  var row=S.posts.filter(function(item){return String(item.id)===String(comment.legacyPostId)})[0],source=row&&row.data;
+ if(((target.post&&target.post.cat==="announce")||(source&&(source.cat||source.category)==="announce"))&&!canManageCommitteePost(source||target.post))throw new Error("Only active committee members of this page can change committee posts.");
  var oldComments=source&&Array.isArray(source.comments)?source.comments:comments.slice(),index=comment.legacyCommentId?oldComments.findIndex(function(item){return String(item.id)===String(comment.legacyCommentId)}):comment.legacyCommentIndex;
  if(index<0||index>=oldComments.length)throw new Error("This comment has changed. Refresh and try again.");
  var updatedComments=oldComments.slice();
@@ -2639,22 +2649,24 @@ document.addEventListener("visibilitychange",function(){
 });
 
 var headerPhotoSaving=false;
-function canChangeHeaderPhoto(){return !!(authOK&&session&&isAdmin&&AS)}
+function canChangeHeaderPhoto(){return !!(isCommitteeForCurrentContext()&&AS)}
 $("#club-btn").addEventListener("click",function(){
  if(canChangeHeaderPhoto()&&!headerPhotoSaving)$("#club-file").click();
+ else if(!canChangeHeaderPhoto())cnote("Only active committee members of this page can change its photo.");
 });
 $("#club-file").addEventListener("change",async function(e){
  var input=e.target,file=input.files[0];
  input.value="";
  if(!file||headerPhotoSaving)return;
+ if(!canChangeHeaderPhoto()){cnote("Only active committee members of this page can change its photo.");return}
+ var clubId=CL.id,userId=uid,stage="processing the image";
  var authResult;
  try{authResult=await supabaseClient.auth.getUser()}catch(error){console.error("Header photo authentication check failed",error);cnote("Please sign in again.");return}
  if(authResult.error){console.error("Header photo authentication check failed",authResult.error);cnote("Please sign in again.");return}
- if(!authResult.data||!authResult.data.user){cnote("Please sign in again.");return}
- if(!canChangeHeaderPhoto())return;
+ if(!authResult.data||!authResult.data.user||authResult.data.user.id!==userId){cnote("Please sign in again.");return}
+ if(CL.id!==clubId||uid!==userId||!canChangeHeaderPhoto()){cnote("Your committee access or page changed. The photo was not saved.");return}
  if(!file.type.startsWith("image/")){cnote("Choose an image file for the header photo.");return}
 
- var clubId=CL.id,stage="processing the image";
  var showStatus=function(message){if(CL.id===clubId)cnote(message)};
  headerPhotoSaving=true;
  clubBtn();
@@ -2662,21 +2674,23 @@ $("#club-file").addEventListener("change",async function(e){
  try{
   var image=await resize(file);
   if(!image)throw new Error("Could not resize the image.");
+  if(CL.id!==clubId||uid!==userId||!canChangeHeaderPhoto())throw new Error("Your committee access or page changed. The photo was not saved.");
   stage="uploading the image";
   var imagePath=clubId+"/header-"+Date.now()+".jpg";
   var uploadResult=await supabaseClient.storage.from("photos").upload(imagePath,image,{contentType:image.type||"image/jpeg",upsert:false});
   if(uploadResult.error)throw uploadResult.error;
   var uploaded={id:uploadResult.data.path,url:supabaseClient.storage.from("photos").getPublicUrl(uploadResult.data.path).data.publicUrl};
+  if(CL.id!==clubId||uid!==userId||!canChangeHeaderPhoto()){
+   await removeUnusedHeaderPhoto(uploaded.id);
+   throw new Error("Your committee access or page changed. The photo was not saved.");
+  }
   stage="saving the photo to this page";
   var result=await supabaseClient.from("club_settings")
    .upsert({club_id:clubId,photo_url:uploaded.url},{onConflict:"club_id"});
   if(result.error){
    // A rejected write leaves the old photo in place. Keep the upload if the outcome is uncertain.
    if(result.status>=400&&result.status<500){
-    try{
-     var cleanup=await supabaseClient.storage.from("photos").remove([uploaded.id]);
-     if(cleanup.error)console.error("Could not remove unused header photo",cleanup.error);
-    }catch(error){console.error("Could not remove unused header photo",error)}
+    await removeUnusedHeaderPhoto(uploaded.id);
    }
    throw result.error;
   }
@@ -2688,12 +2702,19 @@ $("#club-file").addEventListener("change",async function(e){
  }catch(error){
   var message=error&&error.message?error.message:"Unknown error";
   console.error("Header photo failed while "+stage+" for "+clubId+": "+message,error);
-  showStatus(stage==="uploading the image"?message:"Couldn’t finish "+stage+": "+message);
+  if(CL.id!==clubId)cnote("Photo was not saved: "+message);
+  else showStatus(stage==="uploading the image"?message:"Couldn’t finish "+stage+": "+message);
  }finally{
   headerPhotoSaving=false;
   clubBtn();
  }
 });
+async function removeUnusedHeaderPhoto(path){
+ try{
+  var cleanup=await supabaseClient.storage.from("photos").remove([path]);
+  if(cleanup.error)console.error("Could not remove unused header photo",cleanup.error);
+ }catch(error){console.error("Could not remove unused header photo",error)}
+}
 function showClub(url){
  var im=$("#club-img"),hero=$("#hero"),u=url||CL.photoURL||"";
  hero.classList.toggle("hp",!!(CL.disc&&u));
@@ -2735,8 +2756,10 @@ function joinOptions(){
  if(!choices.length)return "";
  return '<optgroup label="Clubs">'+choices.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup><optgroup label="Disciplines">'+choices.filter(function(c){return !!c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup>';
 }
-// Best active role for the club being viewed. Discipline pages use your best role in any club.
-function curRole(){var best=null;myMs.forEach(function(m){if(m.status!=="active")return;if((CL.disc||m.club_id===CL.id)&&rankOf(m.role)>rankOf(best))best=m.role});return best}
+function isCommitteeForCurrentContext(){
+ return !!(authOK&&session&&session.user&&uid&&session.user.id===uid&&CL&&CL.id&&myMs.some(function(m){return m.user_id===uid&&m.club_id===CL.id&&m.role==="committee"&&m.status==="active"}));
+}
+function curRole(){var best=null;myMs.forEach(function(m){if(m.user_id===uid&&m.club_id===CL.id&&m.status==="active"&&rankOf(m.role)>rankOf(best))best=m.role});return best}
 function isStaff(){var r=curRole();return r==="committee"||r==="admin"}
 function isCurrentClubAdmin(){return myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"&&m.role==="admin"})}
 function isCurrentClubStaff(){return myMs.some(function(m){return m.club_id===CL.id&&m.status==="active"&&(m.role==="admin"||m.role==="committee")})}
@@ -2776,7 +2799,7 @@ async function loadAuth(){
  session=nextSession;
  if(!session){myMs=[];authOK=false;return}
  uid=session.user.id;
- var r=await supabaseClient.from("memberships").select("club_id,role,status").eq("user_id",uid);
+ var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status").eq("user_id",uid);
  if(r.error)throw r.error;
  myMs=r.data||[];
  var p=await supabaseClient.from("profiles").select("display_name").eq("id",uid).maybeSingle();
