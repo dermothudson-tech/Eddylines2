@@ -60,7 +60,7 @@ from relevant upcoming calendar events. Existing Open events require a new
 discipline to be selected.
 
 On the Marathon page, the discipline committee and active global administrators
-can open **Season Race Numbers** from the Divisional Rankings tab in Members
+can open **Season Race Numbers** from the Rankings tab in Members
 corner. Import a UTF-8 CSV with
 headers `paddler_name,club_name,race_number`; quoted CSV fields are supported,
 the last row for a paddler wins, and duplicate numbers must be resolved before

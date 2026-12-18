@@ -123,10 +123,13 @@ main{padding:16px}
 .ranking-table{width:100%;border-collapse:collapse;font-size:.88rem}
 .ranking-table th,.ranking-table td{padding:8px 5px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .ranking-table th{font-weight:700}
-.corner-sections,.ranking-views{flex-wrap:wrap;overflow:visible}
-.corner-sections{margin-bottom:12px}
-.corner-sections .chip,.ranking-views .chip{max-width:100%;overflow-wrap:anywhere}
-.ranking-season-button{margin-bottom:12px}
+.individual-ranking-table th:not(:nth-child(2)),.individual-ranking-table td:nth-child(3){white-space:nowrap}
+.corner-sections{flex-wrap:wrap;overflow:visible;margin-bottom:12px}
+.corner-sections .chip{max-width:100%;overflow-wrap:anywhere}
+.ranking-views{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+.ranking-views.has-season{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ranking-views button{min-width:0;padding:8px 2px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:clamp(9px,3.3vw,12px);white-space:nowrap;cursor:pointer}
+.ranking-views button[aria-pressed="true"]{background:#166534;border-color:#166534;color:#fff}
 .race-row-extra label{display:block;font-size:.85rem;color:var(--muted)}
 .race-division{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 .race-post-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.85rem}
@@ -1877,7 +1880,7 @@ function canEditCorner(){return isCommitteeForCurrentContext()}
 
 function drawCorner(){
  var el=$("#v-corner"),sections=CL.disc?disciplineCornerSections:clubCornerSections;
- if(CL.id==="marathon")sections=disciplineCornerSections.concat([["rankings","🏅 Divisional Rankings"]]);
+ if(CL.id==="marathon")sections=disciplineCornerSections.concat([["rankings","🏅 Rankings"]]);
  if(!sections.some(function(section){return section[0]===corner.section}))corner.section="about";
  var row=corner.rows[corner.section],label=sections.find(function(s){return s[0]===corner.section})[1];
  var h='<h2>Members corner</h2>';
@@ -1885,15 +1888,14 @@ function drawCorner(){
   return '<button class="chip" type="button" data-k="'+s[0]+'" aria-pressed="'+(corner.section===s[0])+'"'+(corner.saving?' disabled':'')+'>'+s[1]+'</button>';
  }).join("")+'</div><div class="panel"><h3 style="margin-top:0">'+label+'</h3>';
  if(corner.section==="rankings"){
-  var currentYear=new Date().getFullYear();
-  if(isCommitteeForCurrentContext())h+='<button class="btn ranking-season-button" type="button" data-season-open>🔢 Season Race Numbers</button>';
-  h+='<div class="chips ranking-views" role="group" aria-label="Divisional rankings views"><button class="chip" type="button" data-rank-view="individual" aria-pressed="'+(marathonRankings.view==="individual")+'">Individual Divisional Standings</button><button class="chip" type="button" data-rank-view="club" aria-pressed="'+(marathonRankings.view==="club")+'">🏆 Ribadesella Club Trophy Standings</button></div>';
+  var currentYear=new Date().getFullYear(),canManageSeason=isCommitteeForCurrentContext();
+  h+='<div class="ranking-views'+(canManageSeason?' has-season':'')+'" role="group" aria-label="Rankings views"><button type="button" data-rank-view="individual" aria-pressed="'+(marathonRankings.view==="individual")+'">Div Standings</button><button type="button" data-rank-view="club" aria-pressed="'+(marathonRankings.view==="club")+'">Ribadesella 🏆</button>'+(canManageSeason?'<button type="button" data-season-open aria-haspopup="dialog" aria-label="Season Race Numbers">Race Nbrs</button>':'')+'</div>';
   if(marathonRankings.loading)h+='<p class="meta" role="status">Loading '+currentYear+' standings…</p>';
   else if(marathonRankings.error)h+='<p class="meta" role="alert">'+esc(marathonRankings.error)+'</p><button class="act" type="button" data-ranking-retry>Retry</button>';
   else if(marathonRankings.view==="individual"){
    h+='<label for="ranking-division">Division</label><select class="pe" id="ranking-division">'+marathonDivisions.map(function(division){return '<option value="'+escA(division)+'"'+(marathonRankings.division===division?' selected':'')+'>'+esc(division)+'</option>'}).join("")+'</select>';
    var individual=individualMarathonStandings(marathonRankings.rows,marathonRankings.division);
-   h+=individual.length?'<div class="ranking-table-wrap"><table class="ranking-table"><thead><tr><th scope="col">Rank</th><th scope="col">Paddler</th><th scope="col">Club</th><th scope="col">Races Counted (max 5)</th><th scope="col">Total Pts</th></tr></thead><tbody>'+individual.map(function(row,index){return '<tr><td>'+(index+1)+'</td><td>'+esc(row.name)+'</td><td>'+esc(row.club)+'</td><td>'+row.count+'</td><td>'+row.points+'</td></tr>'}).join("")+'</tbody></table></div>':'<p class="meta">No '+esc(marathonRankings.division)+' results for '+currentYear+'.</p>';
+   h+=individual.length?'<div class="ranking-table-wrap"><table class="ranking-table individual-ranking-table"><thead><tr><th scope="col">#</th><th scope="col">Paddler</th><th scope="col">Club</th><th scope="col">Races (max 5)</th><th scope="col">Pts</th></tr></thead><tbody>'+individual.map(function(row,index){return '<tr><td>'+(index+1)+'</td><td>'+esc(row.name)+'</td><td>'+esc(row.club)+'</td><td>'+row.count+'</td><td>'+row.points+'</td></tr>'}).join("")+'</tbody></table></div>':'<p class="meta">No '+esc(marathonRankings.division)+' results for '+currentYear+'.</p>';
   }else{
    var clubs=marathonClubStandings(marathonRankings.rows);
    h+=clubs.length?'<div class="ranking-table-wrap"><table class="ranking-table"><thead><tr><th scope="col">Rank</th><th scope="col">Club</th><th scope="col">Total Entries</th><th scope="col">Trophy Pts</th></tr></thead><tbody>'+clubs.map(function(row,index){return '<tr><td>'+(index+1)+'</td><td>'+esc(row.club)+'</td><td>'+row.entries+'</td><td>'+row.points+'</td></tr>'}).join("")+'</tbody></table></div>':'<p class="meta">No ranking race results for '+currentYear+'.</p>';
