@@ -50,7 +50,9 @@ number. If no season number exists, the entry is confirmed with a Pending
 number. Payment confirmation is self-reported, not payment verification.
 Open races and start lists refresh every 30 seconds while the Noticeboard or
 Calendar is visible. Closed races remain available to the host page's
-committee for export and reopening.
+committee for export and reopening. On the Noticeboard, race entries appear
+among posts in creation order and can be found with the Race Entry filter or
+by searching their title or discipline.
 On club and discipline pages, open races follow the upcoming-event scope;
 host committees can also manage their own races. Calendar’s All events mode
 shows open races across all clubs and disciplines, subject to its type filter.

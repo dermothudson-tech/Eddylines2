@@ -683,7 +683,7 @@ var ART={
 
 function renderChips(){
   var sn=$("#soon");if(sn)sn.hidden=(filter!=="all");
-  var all=[{id:"all",name:"All"}].concat(CATS);
+  var all=[{id:"all",name:"All"}].concat(CATS.slice(0,2),[{id:"race-entry",name:"Race Entry"}],CATS.slice(2));
   $("#chips").innerHTML=all.map(function(c){
     return '<button class="chip" type="button" data-f="'+c.id+'" aria-pressed="'+(filter===c.id)+'">'+c.name+'</button>';
   }).join("");
@@ -701,16 +701,25 @@ function renderFeed(){
  var canSee=authOK&&hasActiveMembership(CL.id);
  renderBoardActions();
  membershipNote();
- if(!canSee){closePhotoLightbox();$("#feed").innerHTML="";return}
-  var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
+ entryFeedSnapshot=entryFeedSignature();
+ if(!canSee&&!canViewEntryRaces()){closePhotoLightbox();$("#feed").innerHTML="";return}
   var q=query.toLowerCase();
-  var list=feedPosts().sort(function(a,b){return (b.ts||0)-(a.ts||0)}).filter(function(p){
+  var list=(canSee?feedPosts():[]).filter(function(p){
+    if(filter==="race-entry")return false;
     if(!isVisible(p))return false;if(CL.disc&&p.isEvent&&p.disc!==CL.disc&&p.disc!=="open")return false;
     if(filter!=="all"&&p.cat!==filter&&!(filter==="buysell"&&(p.cat==="sale"||p.cat==="wanted")))return false;
     return !q||(p.title+" "+p.body+" "+p.user).toLowerCase().indexOf(q)>-1||(validRaceDivisions(p.race_divisions)&&raceSearchText(p.race_divisions).indexOf(q)>-1);
+  }).map(function(p){return {post:p,ts:p.ts||0}});
+  if(filter==="all"||filter==="race-entry")entryRaces.filter(entryRaceVisible).forEach(function(race){
+   if(q&&(race.title+" "+race.discipline+" "+entryRaceLabel(race.discipline)).toLowerCase().indexOf(q)<0)return;
+   list.push({race:race,ts:Date.parse(race.created_at)||0});
   });
-  if(!list.length){$("#feed").innerHTML='<div class="empty">No posts match yet. Be the first to share one.</div>';return}
-  $("#feed").innerHTML=list.map(function(p){
+  list.sort(function(a,b){return b.ts-a.ts});
+  var error=entryListError?'<p class="meta" role="status">'+esc(entryListError)+'</p>':"";
+  if(!list.length){$("#feed").innerHTML=error+'<div class="empty">No posts match yet. Be the first to share one.</div>';return}
+  $("#feed").innerHTML=error+list.map(function(item){
+    if(item.race)return entryRaceCard(item.race);
+    var p=item.post;
     var hasRaceTables=validRaceDivisions(p.race_divisions)&&p.race_divisions.length>0;
     if(isAd(p)&&!openAd[p.id]&&!hasRaceTables)return adCard(p);
     var c=cat(p.cat), likeType=isAd(p)?"ad":"post", isLiked=hasLike(likeType,p.id), likeCount=countLikes(likeType,p.id), detailsOpen=!!openAd[p.id], discussionId=tidFor(p);
@@ -1294,7 +1303,7 @@ $("#race-publish").addEventListener("click",async function(){
  }
 });
 var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={members:{},notices:{}};
-var entryRaces=[],entryRows=[],entryListError="",entryListVersion=0,entryListOpen=Object.create(null),entryModalContext=null,entryModalBusy=false,entryModalTrigger=null;
+var entryRaces=[],entryRows=[],entryListError="",entryListVersion=0,entryListOpen=Object.create(null),entryFeedSnapshot="",entryModalContext=null,entryModalBusy=false,entryModalTrigger=null;
 var entryCalendarEvents=[],entryCalendarSignature="";
 var entryDivisions=["Div 1","Div 2","Div 3","Div 4","Div 5","Div 6","Junior","Open"];
 var entryBoats=["K1","K2","C1","C2","GP","Surfski"];
@@ -1323,16 +1332,29 @@ function entryRaceLabel(type){return type==="club-event"?"Club event":eventTypeL
 function entryRaceById(id){return entryRaces.filter(function(race){return String(race.id)===String(id)})[0]}
 function entryRowsFor(id){return entryRows.filter(function(row){return String(row.race_id)===String(id)})}
 function canManageEntryRace(race){return !!(race&&CL.id===race.host_club_id&&isCommitteeForCurrentContext())}
+function entryFeedSignature(){
+ var races=entryRaces.filter(entryRaceVisible);
+ return JSON.stringify({view:view,error:entryListError,races:races,rows:entryRows,open:entryListOpen,manage:races.map(canManageEntryRace),available:races.map(entryRaceOpen)});
+}
 function drawOpenRaces(){
  var container=$("#open-races");
- container.hidden=!(view==="board"||view==="cal")||!canViewEntryRaces();
- if(container.hidden){container.innerHTML="";return}
+ container.hidden=view!=="cal"||!canViewEntryRaces();
+ if(container.hidden){
+  container.innerHTML="";
+  if(view==="board"&&entryFeedSnapshot!==entryFeedSignature())renderFeed();
+  return;
+ }
  var h=entryListError?'<p class="meta" role="status">'+esc(entryListError)+'</p>':"";
  var lastStatus="";
  entryRaces.filter(entryRaceVisible).forEach(function(race){
-  var rows=entryRowsFor(race.id),open=!!entryListOpen[race.id],available=entryRaceOpen(race);
   if(race.status!==lastStatus){h+='<h2>'+(race.status==="open"?'Open race entries':'Closed race entries')+'</h2>';lastStatus=race.status}
-  h+='<article class="open-race-card"><h3>'+esc(race.title)+'</h3><div class="meta">'+esc(fdate(race.race_date))+' · '+esc(entryRaceLabel(race.discipline))+(race.entry_fee_label?' · '+esc(race.entry_fee_label):'')+'</div>';
+  h+=entryRaceCard(race);
+ });
+ if(container.innerHTML!==h)container.innerHTML=h;
+}
+function entryRaceCard(race){
+  var rows=entryRowsFor(race.id),open=!!entryListOpen[race.id],available=entryRaceOpen(race);
+  var h='<article class="open-race-card"><h3>'+esc(race.title)+'</h3><div class="meta">'+esc(fdate(race.race_date))+' · '+esc(entryRaceLabel(race.discipline))+(race.entry_fee_label?' · '+esc(race.entry_fee_label):'')+'</div>';
   if(race.entry_deadline)h+='<div class="meta">Entry deadline: '+esc(new Date(race.entry_deadline).toLocaleString("en-IE"))+'</div>';
   if(!available)h+='<p class="meta">'+(race.status==="closed"?'Entries are closed.':'The entry deadline has passed.')+'</p>';
   h+='<div class="actions">'+(race.status==="open"?'<button class="btn" type="button" data-entry-action="enter" data-race-id="'+escA(race.id)+'"'+(available?'':' disabled')+'>🚣 Enter Race</button>':'')+'<button class="act" type="button" data-entry-action="list" data-race-id="'+escA(race.id)+'" aria-expanded="'+open+'">'+(open?'Hide Start List':'View Start List')+' ('+rows.length+' entries)</button>';
@@ -1347,9 +1369,7 @@ function drawOpenRaces(){
     h+='<h3>'+esc(division)+'</h3><table class="start-list"><colgroup><col style="width:12%"><col style="width:23%"><col style="width:23%"><col style="width:24%"><col style="width:18%"></colgroup><thead><tr><th scope="col">Race #</th><th scope="col">Paddler</th><th scope="col">Partner</th><th scope="col">Club</th><th scope="col">Boat</th></tr></thead><tbody>'+group.map(function(row){var number=row.race_number==null?(race.status==="open"&&canManageEntryRace(race)?'<button class="lnk" type="button" data-entry-action="assign" data-race-id="'+escA(race.id)+'" data-entry-id="'+escA(row.id)+'">Pending</button>':'Pending'):esc(String(row.race_number));return '<tr><td>'+number+'</td><td>'+esc(row.paddler_name||"")+'</td><td>'+esc(row.partner_name||"")+'</td><td>'+esc(row.club_name||"")+'</td><td>'+esc(row.boat_class||"")+'</td></tr>'}).join("")+'</tbody></table>';
    });
   }
-  h+='</article>';
- });
- if(container.innerHTML!==h)container.innerHTML=h;
+  return h+'</article>';
 }
 async function fetchEntryPages(build){
  var all=[],offset=0,size=500;
@@ -1366,7 +1386,7 @@ async function loadOpenEntryRaces(){
  var version=++entryListVersion,club=CL.id,user=uid;
  if(!canViewEntryRaces()){entryRaces=[];entryRows=[];entryListError="";drawOpenRaces();return}
  try{
-  var columns="id,title,race_date,discipline,host_club_id,entry_deadline,payment_url,entry_fee_label,status";
+  var columns="id,title,race_date,discipline,host_club_id,entry_deadline,payment_url,entry_fee_label,status,created_at";
   var races=await fetchEntryPages(function(){return supabaseClient.from("races").select(columns).eq("status","open").order("id")});
   if(version!==entryListVersion||CL.id!==club||uid!==user)return false;
   races=races.filter(entryRaceVisible);
@@ -1496,7 +1516,7 @@ function exportRaceEntries(race){
  var url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"})),link=document.createElement("a");
  link.href=url;link.download="race-start-list.csv";link.click();setTimeout(function(){URL.revokeObjectURL(url)},1000);
 }
-$("#open-races").addEventListener("click",async function(e){
+["#open-races","#feed"].forEach(function(selector){$(selector).addEventListener("click",async function(e){
  var button=e.target.closest("[data-entry-action]");if(!button)return;
  var race=entryRaceById(button.getAttribute("data-race-id")),action=button.getAttribute("data-entry-action");
  if(!race||!entryRaceVisible(race)){cnote("This race is no longer available.");loadOpenEntryRaces();return}
@@ -1538,7 +1558,7 @@ $("#open-races").addEventListener("click",async function(e){
    loadOpenEntryRaces();
   }catch(error){console.error("Could not change race entry status",error);cnote("Couldn’t change race entry status: "+getErr(error));button.disabled=false}
  }
-});
+})});
 ["#race-create-modal","#race-entry-modal"].forEach(function(selector){
  var modal=$(selector);
  modal.addEventListener("click",function(e){if(e.target===modal||e.target.closest("[data-race-entry-close]"))closeEntryModal(modal)});
@@ -3000,6 +3020,7 @@ async function loadPosts(){
    var postData=Object.assign({},data,{
     id:String(data.id||row.id||("post-"+index)),
     cat:category,
+    ts:Date.parse(row.created_at)||data.ts||0,
     title:typeof data.title==="string"?data.title:"",
     body:typeof data.body==="string"?data.body:"",
     photo:typeof data.photo==="string"?data.photo:(typeof data.photoUrl==="string"?data.photoUrl:""),
