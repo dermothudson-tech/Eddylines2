@@ -50,6 +50,9 @@ number. Payment confirmation is self-reported, not payment verification.
 Open races and start lists refresh every 30 seconds while the Noticeboard or
 Calendar is visible. Closed races remain available to the host page's
 committee for export and reopening.
+When opening race entries, committee members can pre-fill editable race details
+from relevant upcoming calendar events. Existing Open events require a new
+discipline to be selected.
 
 The provided authenticated-insert policy alone permits entries after a race
 closes or its deadline passes. To enforce both rules on the server and prevent

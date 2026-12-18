@@ -402,6 +402,9 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
   <div class="mbox results-modal" role="dialog" aria-modal="true" aria-labelledby="race-create-title">
     <h3 id="race-create-title">Open Race Entry</h3>
     <form id="race-create-form" class="entry-form">
+      <label for="entry-calendar-event">Pre-fill from Race Calendar (Optional)</label>
+      <select class="pe" id="entry-calendar-event" aria-describedby="entry-calendar-hint"><option value="">Enter a race manually</option></select>
+      <p class="meta" id="entry-calendar-hint" role="status"></p>
       <label for="entry-race-title">Race title</label><input class="pe" id="entry-race-title" maxlength="120" required>
       <label for="entry-race-date">Race date</label><input class="pe" id="entry-race-date" type="date" required>
       <label for="entry-race-discipline">Discipline</label>
@@ -1184,6 +1187,7 @@ $("#race-publish").addEventListener("click",async function(){
 });
 var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={members:{},notices:{}};
 var entryRaces=[],entryRows=[],entryListError="",entryListVersion=0,entryListOpen=Object.create(null),entryModalContext=null,entryModalBusy=false,entryModalTrigger=null;
+var entryCalendarEvents=[],entryCalendarSignature="";
 var entryDivisions=["Div 1","Div 2","Div 3","Div 4","Div 5","Div 6","Junior","Open"];
 var entryBoats=["K1","K2","C1","C2","GP","Surfski"];
 var entryRaceTypes=["marathon","surfski","sprint","wild-water-racing","club-event"];
@@ -1282,11 +1286,40 @@ function resetEntryForm(){
  $("#entry-partner-field").hidden=true;$("#race-entry-error").textContent="";$("#race-entry-confirmation").hidden=true;$("#race-entry-form").hidden=false;
  $("#entry-paddler").focus();
 }
+function entryCalendarDate(value){
+ var match=typeof value==="string"&&value.match(/^(\d{4}-\d{2}-\d{2})(?:T.*)?$/);
+ if(!match||!Number.isFinite(Date.parse(value)))return "";
+ var date=new Date(match[1]+"T00:00:00Z");
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===match[1]?match[1]:"";
+}
+function refreshEntryCalendarEvents(){
+ if($("#race-create-modal").hidden)return;
+ var select=$("#entry-calendar-event"),hint=$("#entry-calendar-hint"),selected=select.value,currentDate=new Date().toISOString().slice(0,10);
+ var events=entryModalValid(entryModalContext)&&isCommitteeForCurrentContext()?allUpcomingEvents().filter(function(event){var date=entryCalendarDate(event.n.date);return typeof event.n.title==="string"&&event.n.title.trim()&&date&&date>=currentDate}):[];
+ var signature=JSON.stringify(events.map(function(event){return [event.id,event.n.title,event.n.date,event.n.disc]}));
+ if(signature===entryCalendarSignature)return;
+ entryCalendarSignature=signature;entryCalendarEvents=events;
+ select.replaceChildren(new Option("Enter a race manually",""));
+ events.forEach(function(event){select.add(new Option(event.n.title+" — "+fdate(entryCalendarDate(event.n.date)),event.id))});
+ if(selected&&events.some(function(event){return event.id===selected}))select.value=selected;
+ else if(selected){hint.textContent="The selected calendar event is no longer available. Your edits have been kept."}
+}
 $("#open-race-entry-btn").addEventListener("click",function(){
  if(!isCommitteeForCurrentContext()){note("Only active committee members of this page can open race entries.");return}
  entryModalContext={club:CL.id,user:uid};entryModalTrigger=this;$("#race-create-form").reset();$("#race-create-error").textContent="";
  $("#entry-race-discipline").value=entryRaceTypes.indexOf(CL.disc)!==-1?CL.disc:"";
- $("#race-create-modal").hidden=false;$("#entry-race-title").focus();
+ $("#entry-calendar-hint").textContent="";entryCalendarSignature="";$("#race-create-modal").hidden=false;
+ ensureAll();refreshEntryCalendarEvents();$("#entry-calendar-event").focus();
+});
+$("#entry-calendar-event").addEventListener("change",function(){
+ if(!entryModalValid(entryModalContext)||!isCommitteeForCurrentContext()){$("#race-create-error").textContent="Your committee access or page changed. Open the race form again.";return}
+ if(!this.value){$("#entry-calendar-hint").textContent="";return}
+ var selected=this.value,event=entryCalendarEvents.filter(function(item){return item.id===selected})[0];
+ if(!event){$("#entry-calendar-hint").textContent="This calendar event is no longer available.";return}
+ var type=event.n.disc==="club"?"club-event":event.n.disc;
+ $("#entry-race-title").value=event.n.title;$("#entry-race-date").value=entryCalendarDate(event.n.date);
+ $("#entry-race-discipline").value=entryRaceTypes.indexOf(type)!==-1?type:"";
+ $("#entry-calendar-hint").textContent=entryRaceTypes.indexOf(type)!==-1?"":"Choose a discipline for this event.";
 });
 $("#race-create-form").addEventListener("submit",async function(e){
  e.preventDefault();if(entryModalBusy)return;
@@ -1494,7 +1527,7 @@ $("#soon").addEventListener("click",function(e){
  if(b.hasAttribute("data-evedit")){editId=b.getAttribute("data-evedit");var n=LS.notices[editId];if(n&&n.date){CAL.y=+n.date.slice(0,4);CAL.m=+n.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView();return}
  var id=b.getAttribute("data-ev"),wasOpen=openEv===id;openEv=wasOpen?null:id;if(!wasOpen){var detailEvent=visEv().filter(function(x){return x.id===id})[0];if(detailEvent)markDiscussionRead(evTid(detailEvent))}drawSoon();
 });
-function upcomingEvents(){
+function allUpcomingEvents(){
  if(!authOK||!hasActiveMembership(CL.id))return [];
  var activeIds={};
  (Array.isArray(myMs)?myMs:[]).forEach(function(m){if(m.status==="active")activeIds[m.club_id]=true});
@@ -1507,12 +1540,14 @@ function upcomingEvents(){
   return !!(CLUBS.some(function(c){return c.id===e.n.disc&&c.disc&&activeIds[c.id]}));
  }).sort(function(a,b){return (a.n.date+(a.n.time||"")).localeCompare(b.n.date+(b.n.time||""))});
  var seen={};
- return candidates.filter(function(e){var id=String(e.id);if(seen[id])return false;seen[id]=true;return true}).slice(0,3);
+ return candidates.filter(function(e){var id=String(e.id);if(seen[id])return false;seen[id]=true;return true});
 }
+function upcomingEvents(){return allUpcomingEvents().slice(0,3)}
 function drawSoon(){
  var el=$("#soon");if(!el)return;var h="";
  upcomingEvents().forEach(function(e){h+=evCard(e)});
  el.innerHTML=h?'<div class="rowline" style="border:0;padding:0 0 6px;align-items:center"><h3 style="margin:0">Upcoming events</h3><button class="lnk strong" type="button" data-viewall="1">View all</button></div>'+h:"";
+ refreshEntryCalendarEvents();
 }
 function drawCal(){
  var el=$("#v-cal");if(!el)return;
@@ -1554,7 +1589,7 @@ $("#v-cal").addEventListener("click",function(e){
 });
 function ensureAll(){
  if(!dbOn||allOn)return;allOn=true;
- CLUBS.forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(view==="cal")drawCal();drawSoon();drawChatBadges()},function(error){console.error("Calendar event listener failed for "+c.id,error)})});
+ CLUBS.forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(view==="cal")drawCal();drawSoon();drawChatBadges()},function(error){console.error("Calendar event listener failed for "+c.id,error);if(!$("#race-create-modal").hidden)$("#entry-calendar-hint").textContent="Some calendar events couldn’t be loaded. You can enter a race manually."})});
 }
 function allEvents(){
  var out=[],seen={};
