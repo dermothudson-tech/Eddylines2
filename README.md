@@ -40,6 +40,58 @@ enforce these same rules for cross-scoped results and require an active club
 membership when inserting them; client-side checks do not protect database
 rows.
 
+### Race entries
+
+The race entry UI uses `races`, `race_entries`, and the existing
+`trg_assign_race_number` trigger. It does not assign numbers in the browser.
+The trigger identifies a paddler by discipline and their trimmed, lowercase
+name and club, so changing either name or club can result in a different
+number. Payment confirmation is self-reported, not payment verification.
+Open races and start lists refresh every 30 seconds while the Noticeboard or
+Calendar is visible. Closed races remain available to the host page's
+committee for export and reopening.
+
+The provided authenticated-insert policy alone permits entries after a race
+closes or its deadline passes. To enforce both rules on the server and prevent
+users from inserting entries under another account, run this SQL in Supabase:
+
+```sql
+create or replace function public.enforce_race_entry_open()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, pg_temp
+as $$
+declare
+  race_status text;
+  deadline timestamptz;
+begin
+  if auth.uid() is null or new.entered_by is distinct from auth.uid() then
+    raise exception 'The entry must belong to the signed-in user';
+  end if;
+  select status, entry_deadline into race_status, deadline
+    from public.races where id = new.race_id for share;
+  if not found or race_status is distinct from 'open'
+     or (deadline is not null and deadline <= clock_timestamp()) then
+    raise exception 'Race entries are closed or the deadline has passed';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.enforce_race_entry_open() from public;
+drop trigger if exists trg_enforce_race_entry_open on public.race_entries;
+create trigger trg_enforce_race_entry_open
+  before insert on public.race_entries
+  for each row execute function public.enforce_race_entry_open();
+```
+
+Keep the existing numbering trigger in place. Race status changes must remain
+restricted by RLS to active committee members of `host_club_id`. The supplied
+SELECT policies make race entries and names publicly readable through the API;
+review those policies if that is not intended. Client-side checks do not
+replace RLS.
+
 Club and discipline header photos are uploaded to the `photos` bucket. Their
 public URLs are stored in `public.club_settings`, keyed by `club_id`, and loaded
 when a club or discipline is selected. Create the table with:
