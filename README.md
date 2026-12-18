@@ -27,7 +27,9 @@ the selected images are sent to that function. Members review and edit the
 transcription before it is saved as a Race Results post in `posts`. Grouped
 results are stored as structured `race_divisions` alongside searchable plain
 text and rendered as escaped tables. Editing the post text later replaces the
-tables with plain text. The original photos are not attached to the post.
+tables with plain text. Tables with more than five results or multiple
+divisions show a preview by default; searching result names or clubs expands
+matching tables. The original photos are not attached to the post.
 Publishing results requires an active club membership and a selected event
 type. New photo-generated results use the usual `club` and `disc` fields plus
 `race_cross_scope: true`: they appear to active members of that club and,
