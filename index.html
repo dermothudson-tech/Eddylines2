@@ -26,7 +26,7 @@
   padding-bottom:env(safe-area-inset-bottom,0px);
   --bg:#EEF4F2; --surface:#FFFFFF; --ink:#12262B; --muted:#546A70; --line:#D3E0DD;
   --deep:#0A0A0A; --on-deep:#EAF6F3; --accent:#FFC72C; --on-accent:#2A2000; --stripe:#FFC72C; --warn:#FFC72C; --focus:#1B7F8C; --c-surf:var(--c-train);
-  --c-announce:var(--c-club); --c-buysell:var(--c-tip); --c-sale:var(--c-tip); --c-wanted:var(--c-gear); --c-random:var(--c-story); --c-club:#9A6B00; --c-tip:#2F7F6F; --c-story:#7A5BA6; --c-route:#1B7F8C; --c-gear:#C2571A; --c-race:#B8334A; --c-train:#3F6FB5; --c-meet:#8A7A00;
+  --c-announce:var(--c-club); --c-buysell:var(--c-tip); --c-sale:var(--c-tip); --c-wanted:var(--c-gear); --c-random:var(--c-story); --c-results:var(--c-race); --c-club:#9A6B00; --c-tip:#2F7F6F; --c-story:#7A5BA6; --c-route:#1B7F8C; --c-gear:#C2571A; --c-race:#B8334A; --c-train:#3F6FB5; --c-meet:#8A7A00;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -80,6 +80,17 @@ select option{color:#12262B;font-weight:700;opacity:1}
 main{padding:16px}
 .composer,.post{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 .composer summary{cursor:pointer;font-weight:700;font-family:"Bricolage Grotesque",sans-serif;font-size:1.05rem}
+.board-compose{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.board-compose[hidden]{display:none}
+.board-compose .composer{flex:1 1 250px}
+.board-compose>.act{margin-bottom:14px}
+.results-body{white-space:pre-wrap;overflow-wrap:anywhere}
+.results-modal{max-width:760px}
+.results-table-wrap{overflow-x:auto;margin:12px 0}
+.results-table{border-collapse:collapse;min-width:650px;width:100%}
+.results-table th,.results-table td{text-align:left;padding:4px}
+.results-table input{width:100%;min-width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.results-table th:first-child input,.results-table td:first-child input{min-width:65px}
 .composer .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .composer input,.composer select,.composer textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-top:8px}
 .composer .row>*{flex:1 1 140px}
@@ -330,6 +341,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 </div></div>
 
 <main><div class="wrap"><section id="v-board">
+  <div class="board-compose" id="board-compose">
   <details class="composer" id="composer">
     <summary>Create a post</summary>
     <div class="row">
@@ -342,6 +354,10 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     <div class="row" style="align-items:center"><input id="f-photo" type="file" multiple hidden aria-label="Choose photos or files"><button class="act" type="button" id="f-photobtn" hidden>Add photos or files</button><span class="meta" id="f-photoname"></span></div>
     <button class="btn" id="f-post" type="button">Publish post</button>
   </details>
+  <button class="act" type="button" id="race-scan-btn">🏆 Create Race Results from Photo</button>
+  <input id="race-scan-file" type="file" accept="image/*" hidden aria-label="Choose a photo of race results">
+  </div>
+  <div id="race-scan-status" class="meta" role="status" aria-live="polite"></div>
   <div id="soon"></div>
   <div id="note" class="meta" role="status"></div>
   <div id="feed"></div>
@@ -349,6 +365,25 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 
 <div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
+<div id="race-modal" class="modal" hidden>
+  <div class="mbox results-modal" role="dialog" aria-modal="true" aria-labelledby="race-modal-title">
+    <h3 id="race-modal-title">Review &amp; Edit Race Results</h3>
+    <label for="race-title">Race title</label>
+    <input class="pe" id="race-title" maxlength="90">
+    <div class="results-table-wrap">
+      <table class="results-table">
+        <thead><tr><th scope="col">Pos</th><th scope="col">Name</th><th scope="col">Class</th><th scope="col">Time</th><th scope="col">Notes</th><th scope="col">Remove</th></tr></thead>
+        <tbody id="race-rows"></tbody>
+      </table>
+    </div>
+    <button class="act" type="button" id="race-add">Add row</button>
+    <div id="race-error" class="meta" role="status" aria-live="polite"></div>
+    <div class="actions">
+      <button class="btn" type="button" id="race-publish">Publish Results to Noticeboard</button>
+      <button class="act" type="button" id="race-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
 <script>
 (function(){
 var devParam=new URLSearchParams(location.search).get("dev");
@@ -459,7 +494,7 @@ function renderChips(){
 }
 function renderFeed(){
  var canSee=authOK&&hasActiveMembership(CL.id);
- $("#composer").hidden=!canSee;
+ $("#board-compose").hidden=!canSee;
  membershipNote();
  if(!canSee){$("#feed").innerHTML="";return}
   var n=function(c){return posts.filter(function(p){return p.cat===c}).length};
@@ -479,7 +514,7 @@ function renderFeed(){
     else if(p.photo)h+='<div class="scene"><img class="ph" src="'+esc(p.photo)+'" alt="Photo shared by '+esc(p.user)+'"></div>';else if(p.art)h+=ART[p.art];else if(p.cat==="route"||p.cat==="meet")h+='<div class="band" aria-hidden="true"><svg viewBox="0 0 400 64" preserveAspectRatio="none"><path d="M0 44 C60 8 110 62 180 34 S300 6 400 38" fill="none" stroke="var(--cat)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"'+(p.cat==="meet"?' stroke-dasharray="2 10"':'')+'/></svg></div>';
     if(splitPhotos)h+='</div><div class="post-split-body">';
     h+='<div class="meta"><span class="avatar" aria-hidden="true" style="background:hsl('+hue(p.user)+' 45% 36%)">'+esc(p.user.charAt(0).toUpperCase())+'</span><span>'+esc(p.user)+'</span><span class="tag">'+esc(c.short||c.name)+'</span><span class="when">'+(p.when||(["3h","6h","1d","2d","3d","5d","1w"][p.id%7]+" ago"))+'</span></div>';
-    h+=editing?editForm(p):'<h2 class="ctitle">'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+'<p class="postbody'+(detailsOpen?'':' clamp2')+'">'+esc(p.body)+'</p>';h+=postFiles(p).map(function(file){return nfHtml(file,"View attached file")}).join("");h+=linkCard(p.body);if(detailsOpen&&!isAd(p))h+=previewBox(discussionId,p);
+    h+=editing?editForm(p):'<h2 class="ctitle">'+esc(p.title)+'</h2>'+tagChips(p)+(p.price?'<div class="price">'+esc(p.price)+'</div>':'')+'<p class="postbody'+(p.cat==="results"?' results-body':'')+(detailsOpen?'':' clamp2')+'">'+esc(p.body)+'</p>';h+=postFiles(p).map(function(file){return nfHtml(file,"View attached file")}).join("");h+=linkCard(p.body);if(detailsOpen&&!isAd(p))h+=previewBox(discussionId,p);
     if(splitPhotos)h+='</div></div>';
     if(p.facts&&p.facts.length)h+='<div class="facts">'+p.facts.map(function(f){return '<span class="fact">'+esc(f)+'</span>'}).join("")+'</div>';
     h+='<div class="actions">';
@@ -739,6 +774,114 @@ async function publishLive(facts){
     $("#composer").open=false;filter="all";query="";$("#q").value="";renderChips();renderFeed();note("");window.scrollTo({top:0});
   }catch(error){console.error(error);note("Couldn’t post. Check your Supabase table and storage policies, then try again.")}
 }
+var raceContext=null,raceScanning=false,racePublishing=false;
+var raceFields=["position","name","class","time","notes"];
+function raceContextValid(context){
+ return !!context&&authOK&&session&&uid===context.user&&CL.id===context.club&&hasActiveMembership(context.club);
+}
+function raceImageBase64(file){
+ return new Promise(function(resolve,reject){
+  var image=new Image(),url=URL.createObjectURL(file);
+  image.onload=function(){
+   try{
+    var width=image.naturalWidth,height=image.naturalHeight;
+    if(!width||!height)throw new Error("The image has no dimensions.");
+    var scale=Math.min(1,1400/width),canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+    var ctx=canvas.getContext("2d");if(!ctx)throw new Error("Image processing is unavailable.");
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    var jpeg=canvas.toDataURL("image/jpeg",0.85),prefix="data:image/jpeg;base64,";
+    if(jpeg.indexOf(prefix)!==0)throw new Error("Could not encode the image as JPEG.");
+    resolve(jpeg.slice(prefix.length));
+   }catch(error){reject(error)}
+   finally{URL.revokeObjectURL(url)}
+  };
+  image.onerror=function(){URL.revokeObjectURL(url);reject(new Error("Could not open this image."))};
+  image.src=url;
+ });
+}
+function addRaceRow(result){
+ var row=document.createElement("tr");
+ raceFields.forEach(function(field){
+  var cell=document.createElement("td"),input=document.createElement("input"),value=result[field];
+  if(field==="position"&&(value===undefined||value===null))value=result.pos;
+  input.type="text";input.dataset.raceField=field;input.setAttribute("aria-label",field==="position"?"Position":field.charAt(0).toUpperCase()+field.slice(1));
+  input.value=value===undefined||value===null?"":String(value);
+  cell.appendChild(input);row.appendChild(cell);
+ });
+ var cell=document.createElement("td"),button=document.createElement("button");
+ button.type="button";button.className="act";button.textContent="Delete";button.setAttribute("aria-label","Delete result row");button.dataset.raceDelete="";
+ cell.appendChild(button);row.appendChild(cell);$("#race-rows").appendChild(row);
+}
+function closeRaceModal(){
+ if(racePublishing)return;
+ $("#race-modal").hidden=true;raceContext=null;$("#race-scan-btn").focus();
+}
+$("#race-scan-btn").addEventListener("click",function(){
+ if(!authOK||!session||!hasActiveMembership(CL.id)){note("Sign in and join or subscribe to post results.");return}
+ if(!supabaseClient||appStatus!=="ready"){note("Supabase is unavailable. Check your Supabase setup.");return}
+ $("#race-scan-file").click();
+});
+$("#race-scan-file").addEventListener("change",async function(e){
+ var file=e.target.files&&e.target.files[0];e.target.value="";
+ if(!file||raceScanning)return;
+ if(!authOK||!session||!hasActiveMembership(CL.id)){note("Sign in and join or subscribe to post results.");return}
+ if(!file.type.startsWith("image/")){note("Choose an image of the race results.");return}
+ var context={club:CL.id,disc:CL.disc||"",user:uid},status=$("#race-scan-status");
+ raceScanning=true;$("#race-scan-btn").disabled=true;status.textContent="Transcribing handwritten results...";
+ try{
+  var imageBase64=await raceImageBase64(file);
+  if(!raceContextValid(context))throw new Error("Your account or club changed. Please scan the photo again.");
+  var response=await supabaseClient.functions.invoke("scan-race-results",{body:{imageBase64:imageBase64,mimeType:"image/jpeg"}});
+  if(response.error)throw response.error;
+  if(!raceContextValid(context))throw new Error("Your account or club changed. Please scan the photo again.");
+  var data=response.data;
+  if(!data||typeof data!=="object"||!Array.isArray(data.results)||data.results.some(function(row){return !row||typeof row!=="object"||Array.isArray(row)||raceFields.concat(["pos"]).some(function(field){return row[field]!=null&&typeof row[field]!=="string"&&typeof row[field]!=="number"})})||(data.race_title!=null&&typeof data.race_title!=="string"))throw new Error("The scan returned results in an unexpected format.");
+  raceContext=context;$("#race-title").value=data.race_title||"";$("#race-rows").innerHTML="";
+  data.results.forEach(addRaceRow);if(!data.results.length)addRaceRow({});
+  $("#race-error").textContent="";$("#race-modal").hidden=false;$("#race-title").focus();status.textContent="";
+ }catch(error){console.error("Race results scan failed",error);status.textContent="Couldn’t transcribe results: "+getErr(error)}
+ finally{raceScanning=false;$("#race-scan-btn").disabled=false}
+});
+$("#race-add").addEventListener("click",function(){addRaceRow({});$("#race-rows").lastElementChild.querySelector("input").focus()});
+$("#race-rows").addEventListener("click",function(e){var button=e.target.closest("[data-race-delete]");if(button)button.closest("tr").remove()});
+$("#race-cancel").addEventListener("click",closeRaceModal);
+$("#race-modal").addEventListener("click",function(e){if(e.target===this)closeRaceModal()});
+$("#race-modal").addEventListener("keydown",function(e){
+ if(e.key==="Escape"){e.preventDefault();closeRaceModal();return}
+ if(e.key==="Tab"){
+  var controls=this.querySelectorAll("input:not(:disabled),button:not(:disabled)");
+  if(!controls.length){e.preventDefault();return}
+  if(e.shiftKey&&document.activeElement===controls[0]){e.preventDefault();controls[controls.length-1].focus()}
+  else if(!e.shiftKey&&document.activeElement===controls[controls.length-1]){e.preventDefault();controls[0].focus()}
+ }
+});
+$("#race-publish").addEventListener("click",async function(){
+ if(racePublishing)return;
+ var errorBox=$("#race-error"),title=$("#race-title").value.trim(),context=raceContext;
+ if(!raceContextValid(context)){errorBox.textContent="Your account or club changed. Return to the original club and sign in to publish.";return}
+ if(!title||title.length>90){errorBox.textContent="Enter a race title of up to 90 characters.";$("#race-title").focus();return}
+ var rows=Array.prototype.map.call($("#race-rows").querySelectorAll("tr"),function(row){
+  return raceFields.map(function(field){return row.querySelector('[data-race-field="'+field+'"]').value.trim().replace(/\s+/g," ")});
+ }).filter(function(row){return row.some(function(value){return !!value})});
+ if(!rows.length){errorBox.textContent="Add at least one result before publishing.";return}
+ var body=rows.map(function(row){
+  return row.map(function(value,index){return value?["Pos: ","Name: ","Class: ","Time: ","Notes: "][index]+value:""}).filter(Boolean).join(" | ");
+ }).join("\n");
+ var post={id:"post-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),ts:Date.now(),cat:"results",category:"results",title:title,body:body,facts:[],user:context.user,name:String(currentDisplayName()||"").trim()||"Paddler",club:context.club,shared:false,disc:context.disc};
+ racePublishing=true;Array.prototype.forEach.call($("#race-modal").querySelectorAll("input,button"),function(control){control.disabled=true});errorBox.textContent="Publishing results...";
+ try{
+  var response=await supabaseClient.from("posts").insert({data:post});
+  if(response.error)throw response.error;
+ }catch(error){console.error("Race results publish failed",error);errorBox.textContent="Couldn’t publish results: "+getErr(error);return}
+ finally{racePublishing=false;Array.prototype.forEach.call($("#race-modal").querySelectorAll("input,button"),function(control){control.disabled=false})}
+ closeRaceModal();
+ if(raceContextValid(context)){
+  ++postsLoadVersion;
+  if(!S.posts.some(function(item){return item.id===post.id}))S.posts.push({id:post.id,data:post});
+  rebuild();filter="all";query="";$("#q").value="";renderChips();renderFeed();note("");window.scrollTo({top:0});
+ }
+});
 var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={members:{},notices:{}};
 var FEES={Adult:120,Student:70,Junior:50,Family:200};
 var NC={};

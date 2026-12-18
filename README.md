@@ -13,6 +13,17 @@ bucket; access must be restricted by these policies rather than by hiding the
 key. The bucket must allow public reads for the public URLs used to display
 uploaded images.
 
+### Race results from photos
+
+Deploy an authenticated `scan-race-results` Supabase Edge Function. It receives
+`{ imageBase64, mimeType: "image/jpeg" }` and should return
+`{ race_title, results: [{ position, name, class, time, notes }] }`. Fields
+may be empty, and `pos` is also accepted instead of `position`. Configure
+function authorization and any transcription service it uses on the server;
+the selected image is sent to that function. Members review and edit the
+transcription before it is saved as a Race Results post in `posts`. The
+original photo is not attached to the post.
+
 Club and discipline header photos are uploaded to the `photos` bucket. Their
 public URLs are stored in `public.club_settings`, keyed by `club_id`, and loaded
 when a club or discipline is selected. Create the table with:
