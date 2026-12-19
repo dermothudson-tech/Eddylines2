@@ -1,4 +1,4 @@
-const CACHE = "eddyline-shell-v21";
+const CACHE = "eddyline-shell-v22";
 const SHELL = [
   "./",
   "./index.html",
@@ -66,7 +66,7 @@ self.addEventListener("fetch", (event) => {
   );
 });
 self.addEventListener("push", (event) => {
-  let data = { title: "Eddylines", body: "You have a new message.", url: "./" };
+  let data = { title: "Eddylines", body: "You have a new message." };
   if (event.data) {
     try {
       data = { ...data, ...event.data.json() };
@@ -88,13 +88,13 @@ self.addEventListener("push", (event) => {
       icon: "./kayak-icon-v2.png",
       badge: "./kayak-badge5.png",
       tag: chat.threadId ? "chat:" + chat.threadId : undefined,
-      data: { url: data.url || "./", ...chat }
+      data: { url: data.url || self.registration.scope, ...chat }
     })
   );
 });
 
 function chatDeepLink(data) {
-  const params = new URLSearchParams({ tab: "chat" });
+  const params = new URLSearchParams({ view: "chat" });
   if (data.clubId) params.set("club", data.clubId);
   if (data.threadId) params.set("thread", data.threadId);
   if (data.senderId) params.set("sender", data.senderId);
@@ -108,7 +108,7 @@ self.addEventListener("notificationclick", (event) => {
   const isChat = !!data.threadId;
   const targetUrl = isChat
     ? chatDeepLink(data)
-    : new URL(data.url || "./", self.registration.scope).href;
+    : (event.notification.data && event.notification.data.url) ? new URL(event.notification.data.url, self.registration.scope).href : self.registration.scope;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windowClients) => {

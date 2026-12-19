@@ -3472,15 +3472,17 @@ async function dropPushSubscription(){
  await sub.unsubscribe();
  if(session&&session.user)await supabaseClient.from("push_subscriptions").delete().eq("endpoint",endpoint);
 }
-// Restore saved preference on load / modal open and re-register the subscription without user action
+// Restore saved preference on load / modal open and re-register the subscription without user action.
+// An existing browser subscription is always re-linked to the signed-in user, so switching accounts never needs a manual toggle.
 async function initNotifications(){
  try{
   if(!notifSupported())return;
   var prefs=readNotifPrefs();
-  if(!prefs&&notifPermission()==="granted"&&pushSupported()){
-   // Users who enabled push before preferences were stored keep it on
+  if(pushSupported()&&notifPermission()==="granted"){
    var reg=await navigator.serviceWorker.ready;
-   if(await reg.pushManager.getSubscription()){writeNotifPrefs(true);prefs=readNotifPrefs()}
+   if(await reg.pushManager.getSubscription()){
+    if(!prefs||!prefs.enabled){writeNotifPrefs(true);prefs=readNotifPrefs()}
+   }
   }
   if(prefs&&prefs.enabled&&notifPermission()==="granted")await syncPushSubscription();
  }catch(err){console.warn("Notification restore failed",err)}
@@ -3518,12 +3520,14 @@ function chatTarget(src){
 }
 function chatTargetFromUrl(){
  var q=new URLSearchParams(location.search);
- return q.get("tab")==="chat"?chatTarget({club:q.get("club"),thread:q.get("thread"),sender:q.get("sender"),msg:q.get("msg")}):null;
+ var chat=q.get("view")==="chat"||q.get("tab")==="chat"||!!q.get("thread");
+ return chat?chatTarget({club:q.get("club"),thread:q.get("thread"),sender:q.get("sender"),msg:q.get("msg")}):null;
 }
+function clubFromUrl(){return new URLSearchParams(location.search).get("club")||""}
 function cleanChatUrl(){
  try{
   var q=new URLSearchParams(location.search);
-  ["tab","club","thread","sender","msg"].forEach(function(k){q.delete(k)});
+  ["view","tab","club","thread","sender","msg"].forEach(function(k){q.delete(k)});
   var rest=q.toString();
   history.replaceState(null,"",location.pathname+(rest?"?"+rest:"")+location.hash);
  }catch(e){}
@@ -4040,12 +4044,13 @@ authBoot().then(async function(){
  await loadClubsFromDb();
  init();applyRole();
  var h=location.hash.slice(1),v="";try{v=localStorage.getItem("eddyline-club")||""}catch(e){}
- var link=chatTargetFromUrl(),start=link&&canOpenClub(link.clubId)?link.clubId:(h||v||CLUBS[0].id);
- if(start!==h&&link&&link.clubId===start){try{history.replaceState(null,"","#"+start)}catch(e){}}
+ var link=chatTargetFromUrl(),urlClub=clubFromUrl(),clubOnly=!link&&canOpenClub(urlClub)?urlClub:"";
+ var start=link&&canOpenClub(link.clubId)?link.clubId:(clubOnly||h||v||CLUBS[0].id);
+ if(start!==h&&(clubOnly||link&&link.clubId===start)){try{history.replaceState(null,"","#"+start)}catch(e){}}
  setClub(start);
  chatNavReady=true;
  var target=link||pendingChatTarget;pendingChatTarget=null;
- if(link)cleanChatUrl();
+ if(link||clubOnly)cleanChatUrl();
  if(target)navigateToChatMessage(target);
 });
 if('serviceWorker' in navigator && location.protocol === 'https:') {
