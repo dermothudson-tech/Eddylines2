@@ -398,7 +398,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
   <svg class="waves" viewBox="0 0 400 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 C50 0 100 44 150 22 S250 0 300 22 S370 40 400 20 V44 H0Z" fill="var(--bg)"/></svg>
 </div></header>
 
-<nav class="wrap tabs" id="tabs" aria-label="Club sections"><button class="chip" type="button" data-v="board" aria-pressed="true">Noticeboard</button><button class="chip" id="tab-chat" type="button" data-v="chat" aria-pressed="false">Chat 💬<span class="ub" id="chat-ub" hidden></span></button><button class="chip" type="button" data-v="cal" aria-pressed="false">Calendar</button><button class="chip" type="button" data-v="corner" aria-pressed="false">Members corner</button></nav>
+<nav class="wrap tabs" id="tabs" aria-label="Club sections"><button class="chip" type="button" data-v="board" aria-pressed="true">Noticeboard</button><button class="chip" id="tab-chat" type="button" data-v="chat" aria-pressed="false">Chat 💬<span class="ub" id="chat-ub" hidden></span></button><button class="chip" type="button" data-v="cal" aria-pressed="false">Calendar</button><button class="chip" type="button" data-v="corner" aria-pressed="false">Members corner</button><button class="chip" type="button" data-v="faq" aria-pressed="false">FAQ</button></nav>
 <div class="wrap meta" id="cnote" role="status"></div>
 <div class="wrap meta" id="mnote" role="status"></div>
 <div class="wrap bh" id="board-h"><h2>Noticeboard</h2></div>
@@ -428,7 +428,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
   <div id="soon"></div>
   <div id="note" class="meta" role="status"></div>
   <div id="feed"></div>
-</section><section id="v-cal" hidden></section><section id="v-corner" hidden></section><section id="v-chat" hidden></section><section id="v-thread" hidden></section><section id="v-chatprefs" hidden></section><section id="v-disc" hidden></section><section id="v-members" hidden></section></div></main>
+</section><section id="v-cal" hidden></section><section id="v-corner" hidden></section><section id="v-faq" hidden></section><section id="v-chat" hidden></section><section id="v-thread" hidden></section><section id="v-chatprefs" hidden></section><section id="v-disc" hidden></section><section id="v-members" hidden></section></div></main>
 
 <div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
@@ -1944,6 +1944,51 @@ function drawCorner(){
   if(canEditCorner())h+='<button class="act" type="button" data-a="cpedit" style="margin-top:8px">'+(row.body?'Edit':'Add content')+'</button>';
  }else if(!corner.error)h+='<p class="meta">Nothing here yet.</p>';
  el.innerHTML=h+'</div>';
+}function drawFaq(){
+  var h='<h2>FAQ</h2>';
+
+  h+='<div class="panel"><h3 style="margin-top:0">Getting Started &amp; Account Setup</h3>'
+    +'<details open><summary><strong>How do I sign up and verify my email?</strong></summary>'
+    +'<p class="meta">Create an account using your email address and password. Check your inbox (and spam folder) for a verification link and click it to activate your account before logging in.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>What if my canoe club isn\'t listed yet?</strong></summary>'
+    +'<p class="meta">Select <strong>Other</strong> as your club during registration. You can still browse the calendar, follow race disciplines, and receive updates while your club sets up an official page.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>How do I register a new club on Eddyline?</strong></summary>'
+    +'<p class="meta">Club administrators can submit a request to create a new club space. Platform administrators review and approve new clubs to verify official representation before club noticeboards and race entries go live.</p></details>'
+    +'</div>';
+
+  h+='<div class="panel"><h3 style="margin-top:0">Disciplines &amp; Notifications</h3>'
+    +'<details><summary><strong>How do I subscribe to specific disciplines?</strong></summary>'
+    +'<p class="meta">Go to <strong>Account</strong> or <strong>Members corner</strong> to select the disciplines you follow—such as <strong>Marathon</strong>, <strong>Surfski</strong>, <strong>Sprint</strong>, or <strong>Wild Water Racing</strong>. Your calendar and alerts will prioritize your chosen disciplines.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>How do I turn push notifications on or off?</strong></summary>'
+    +'<p class="meta">Open your <strong>Account</strong> settings to toggle alerts for new noticeboard posts, race entry deadlines, published results, and chat messages. If you use Eddyline on a mobile browser, make sure site notifications are also enabled in your phone\'s browser or system settings.</p></details>'
+    +'</div>';
+
+  h+='<div class="panel"><h3 style="margin-top:0">Entering Races &amp; Season Numbers</h3>'
+    +'<details><summary><strong>How do I enter an open race?</strong></summary>'
+    +'<p class="meta">Open the <strong>Noticeboard</strong> tab, find the race under <strong>Open race entries</strong>, and tap <strong>Enter Race</strong>. Choose your division, boat class (such as K1, K2, or Surfski), and add a partner name if racing a doubles boat.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>How do I enter a junior or family member?</strong></summary>'
+    +'<p class="meta">Tap <strong>Enter Race</strong>, edit the <strong>Paddler name</strong> field to the junior or family member\'s name, and submit. After submitting, tap <strong>Enter Another Paddler (Family/Junior)</strong> to quickly add additional entries.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>How do external race payments work?</strong></summary>'
+    +'<p class="meta">If a race uses an external payment link, tap <strong>Open external payment</strong> to complete the fee, return to the entry form, tick <strong>I have completed external payment</strong>, and tap <strong>Submit entry</strong>.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>How do I get my season race number?</strong></summary>'
+    +'<p class="meta">Your permanent season number for a discipline is assigned automatically based on your name and club once a race organizer syncs pending entries.</p></details>'
+    +'</div>';
+
+  h+='<div class="panel"><h3 style="margin-top:0">Uploading &amp; Publishing Race Results</h3>'
+    +'<details><summary><strong>How do organizers upload race results?</strong></summary>'
+    +'<p class="meta">Tap <strong>Create race results</strong> on the <strong>Noticeboard</strong>. Pre-fill the event from the Marathon calendar or enter the race title, date, and discipline manually.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>Can I scan finish sheets instead of typing results?</strong></summary>'
+    +'<p class="meta">Yes. Tap <strong>Take Photo</strong> or <strong>Choose from Gallery</strong> to upload clear photos of finish sheets, then tap <strong>Generate Race Results</strong> to auto-fill positions. You can review, edit, or add rows manually before tapping <strong>Publish Results to Noticeboard</strong>.</p></details>'
+    +'</div>';
+
+  h+='<div class="panel"><h3 style="margin-top:0">Club Chat &amp; Calendar</h3>'
+    +'<details><summary><strong>How do I start a group chat?</strong></summary>'
+    +'<p class="meta">Go to the <strong>Chat</strong> tab and start a new group conversation. Type a member\'s name into the search bar to filter your club roster and select participants.</p></details>'
+    +'<details style="margin-top:8px"><summary><strong>What is the Calendar tab used for?</strong></summary>'
+    +'<p class="meta">Use the <strong>Calendar</strong> tab to view upcoming race dates and club events by month or discipline. To register for an open race or view start lists, go to the <strong>Noticeboard</strong> tab.</p></details>'
+    +'</div>';
+
+    var el=document.getElementById('v-faq');if(el)el.innerHTML=h;
 }
 
 function individualMarathonStandings(rows,division){
@@ -2940,7 +2985,7 @@ $("#v-disc").addEventListener("click",function(e){
  if(a==="nedit"){editId=id;var en=LS.notices[id];if(en&&en.date){CAL.y=+en.date.slice(0,4);CAL.m=+en.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView()}
  if(a==="ndel"){del("notices",id);if(!dbOn)feedRefresh()}
 });
-function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","disc","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");drawOpenRaces();if(v==="board"||v==="cal")loadOpenEntryRaces();if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner()}
+function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","faq","disc","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");drawOpenRaces();if(v==="board"||v==="cal")loadOpenEntryRaces();if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner();if(v==="faq")drawFaq()}
 $("#tabs").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b)setView(b.getAttribute("data-v"))});
 $("#v-members").addEventListener("click",function(e){
  var b=e.target.closest("[data-a]");if(!b)return;
