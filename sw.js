@@ -1,4 +1,4 @@
-const CACHE = "eddyline-shell-v22";
+const CACHE = "eddyline-shell-v23";
 const SHELL = [
   "./",
   "./index.html",
@@ -65,8 +65,9 @@ self.addEventListener("fetch", (event) => {
     })
   );
 });
+
 self.addEventListener("push", (event) => {
-  let data = { title: "Eddylines", body: "You have a new message." };
+  let data = { title: "Eddyline", body: "You have a new message." };
   if (event.data) {
     try {
       data = { ...data, ...event.data.json() };
@@ -81,6 +82,8 @@ self.addEventListener("push", (event) => {
     senderId: context.senderId || "",
     messageId: context.messageId || ""
   };
+  const rawUrl = context.url || data.url || "./";
+  const safeUrl = rawUrl.startsWith("/") ? "." + rawUrl : rawUrl;
 
   event.waitUntil(
     self.registration.showNotification(data.title, {
@@ -88,7 +91,7 @@ self.addEventListener("push", (event) => {
       icon: "./kayak-icon-v2.png",
       badge: "./kayak-badge5.png",
       tag: chat.threadId ? "chat:" + chat.threadId : undefined,
-      data: { url: data.url || self.registration.scope, ...chat }
+      data: { url: safeUrl, ...chat }
     })
   );
 });
@@ -106,9 +109,11 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const isChat = !!data.threadId;
+  const rawUrl = (data && data.url) ? data.url : "./";
+  const safeUrl = rawUrl.startsWith("/") ? "." + rawUrl : rawUrl;
   const targetUrl = isChat
     ? chatDeepLink(data)
-    : (event.notification.data && event.notification.data.url) ? new URL(event.notification.data.url, self.registration.scope).href : self.registration.scope;
+    : new URL(safeUrl, self.registration.scope).href;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (windowClients) => {
