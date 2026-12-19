@@ -413,6 +413,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 </div></div>
 
 <main><div class="wrap"><div id="open-races" hidden></div><section id="v-board">
+  <button class="act" id="event-create-btn" type="button" hidden>+ Add calendar event</button>
   <details class="composer" id="composer">
     <summary>Create a post</summary>
     <div class="row">
@@ -432,6 +433,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 
 <div class="devsw"><button id="dev-btn" type="button" aria-haspopup="menu" aria-expanded="false">Dev: Mara Quinn</button><div id="dev-menu" role="menu" hidden></div></div>
 <div id="modal" class="modal" hidden></div>
+<div id="event-modal" class="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-label="Calendar event editor"></div></div>
 <div id="season-modal" class="modal" hidden>
   <div class="mbox results-modal entry-form" role="dialog" aria-modal="true" aria-labelledby="season-title">
     <h3 id="season-title">Season Race Numbers</h3>
@@ -525,7 +527,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     <h3 id="race-modal-title">Review &amp; Edit Race Results</h3>
     <div id="race-calendar-prefill" hidden><label for="race-calendar-event">Pre-fill from Marathon calendar (optional)</label><select class="pe" id="race-calendar-event"><option value="">Enter or scan a race manually</option></select></div>
     <label for="race-title">Race title</label>
-    <input class="pe" id="race-title" maxlength="90">
+    <input class="pe" id="race-title" maxlength="90" required>
     <label for="race-type">Discipline / Event Type</label>
     <select class="pe" id="race-type" required aria-describedby="race-type-hint">
       <option value="">Select a discipline or event type</option>
@@ -538,8 +540,8 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     <div id="race-type-hint" class="meta"></div>
     <div id="race-marathon-fields" hidden>
       <label class="entry-check"><input id="race-ranking" type="checkbox"> 🏅 Ranking Race</label>
-      <label for="race-date">Race Date</label><input class="pe" id="race-date" type="date">
     </div>
+    <label for="race-date">Race Date</label><input class="pe" id="race-date" type="date" required>
     <div id="race-club-field" hidden><label for="race-club">Club</label><select class="pe" id="race-club" aria-describedby="race-club-info"></select></div>
     <div id="race-club-info" class="meta"></div>
     <div id="race-divisions"></div>
@@ -548,7 +550,7 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
     </datalist>
     <div id="race-error" class="meta" role="status" aria-live="polite"></div>
     <div class="actions">
-      <button class="btn" type="button" id="race-publish" disabled>Publish Results to Noticeboard</button>
+      <button class="btn" type="button" id="race-publish">Publish Results to Noticeboard</button>
       <button class="act" type="button" id="race-cancel">Cancel</button>
     </div>
   </div>
@@ -703,6 +705,7 @@ function renderBoardActions(){
  $("#board-actions").classList.toggle("has-race-entry",canOpenRaceEntry);
  $("#board-actions").classList.toggle("race-entry-only",canOpenRaceEntry&&!canSee);
  $("#create-post-btn").hidden=!canSee;$("#race-scan-btn").hidden=!canSee;
+ $("#event-create-btn").hidden=!isAdmin;
  $("#board-actions").hidden=!canSee&&!canOpenRaceEntry;$("#composer").hidden=!canSee;
 }
 function renderFeed(){
@@ -1065,10 +1068,9 @@ function updateRacePublishAvailability(){
  var validType=raceTypes.indexOf(type)!==-1,club=clubs.filter(function(item){return item.id===clubId})[0];
  $("#race-marathon-fields").hidden=type!=="marathon";
  $("#race-calendar-prefill").hidden=type!=="marathon"||$("#race-calendar-event").options.length<=1;
- $("#race-date").required=type==="marathon"&&$("#race-ranking").checked;
  $("#race-type-hint").textContent=validType?"":"Select a discipline or Club event to publish.";
  $("#race-club-info").textContent=!clubs.length?"You must be an active club member to publish race results.":!club?"Select an active club to publish race results.":"Posting to "+club.name+".";
- $("#race-publish").disabled=racePublishing||!validType||!club;
+ $("#race-publish").disabled=racePublishing;
 }
 function setupRacePublication(context){
  var type=$("#race-type"),select=$("#race-club"),clubs=activeRaceClubs();
@@ -1266,11 +1268,12 @@ $("#race-publish").addEventListener("click",async function(){
  if(!raceContextValid(context)){errorBox.textContent="Your account or club changed. Return to the original club and sign in to publish.";return}
  var selectedType=$("#race-type").value,clubId=$("#race-club").value;
  if(raceTypes.indexOf(selectedType)===-1){errorBox.textContent="Select a discipline or Club event before publishing.";$("#race-type").focus();return}
- var isRanking=selectedType==="marathon"&&$("#race-ranking").checked,raceDate=selectedType==="marathon"?$("#race-date").value:"";
+ var isRanking=selectedType==="marathon"&&$("#race-ranking").checked,raceDate=$("#race-date").value;
  var parsedRaceDate=new Date(raceDate+"T00:00:00Z");
- if(isRanking&&(!/^\d{4}-\d{2}-\d{2}$/.test(raceDate)||!Number.isFinite(parsedRaceDate.getTime())||parsedRaceDate.toISOString().slice(0,10)!==raceDate)){errorBox.textContent="Enter a valid race date for the ranking race.";$("#race-date").focus();return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(raceDate)||!Number.isFinite(parsedRaceDate.getTime())||parsedRaceDate.toISOString().slice(0,10)!==raceDate){errorBox.textContent="Enter a valid race date.";$("#race-date").focus();return}
  if(!activeRaceClubs().some(function(club){return club.id===clubId})){errorBox.textContent="Select an active club membership before publishing.";return}
  if(!title||title.length>90){errorBox.textContent="Enter a race title of up to 90 characters.";$("#race-title").focus();return}
+ try{
  var divisions=Array.prototype.map.call($("#race-divisions").querySelectorAll("[data-race-division]"),function(division){
   var rows=Array.prototype.map.call(division.querySelectorAll("[data-race-row]"),function(row){
    var result={};raceFields.forEach(function(field){result[field]=row.querySelector('[data-race-field="'+field+'"]').value.trim().replace(/\s+/g," ")});return result;
@@ -1294,20 +1297,22 @@ $("#race-publish").addEventListener("click",async function(){
  });
  var post={id:"post-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9),ts:Date.now(),cat:"results",category:"results",title:title,body:body,race_divisions:divisions,race_cross_scope:true,facts:[],user:context.user,name:String(currentDisplayName()||"").trim()||"Paddler",club:clubId,shared:false,disc:selectedType,is_ranking:isRanking,race_date:raceDate||null};
  racePublishing=true;Array.prototype.forEach.call($("#race-modal").querySelectorAll("input,select,button"),function(control){control.disabled=true});errorBox.textContent="Publishing results...";
- try{
-  if(rankingRows.length){
-   var rankingResponse=await supabaseClient.from("marathon_ranking_results").insert(rankingRows);
-   if(rankingResponse.error)throw rankingResponse.error;
-  }
   var response=await supabaseClient.from("posts").insert({data:post});
   if(response.error)throw response.error;
+  var rankingWarning="";
+  if(rankingRows.length){
+   try{
+    var rankingResponse=await supabaseClient.from("marathon_ranking_results").insert(rankingRows);
+    if(rankingResponse.error)throw rankingResponse.error;
+   }catch(error){console.error("Race rankings save failed",error);rankingWarning="Results were published, but rankings could not be saved: "+getErr(error)}
+  }
  }catch(error){console.error("Race results publish failed",error);errorBox.textContent="Couldn’t publish results: "+getErr(error);return}
  finally{racePublishing=false;Array.prototype.forEach.call($("#race-modal").querySelectorAll("input,select,button"),function(control){control.disabled=false});updateRacePublishAvailability()}
  closeRaceModal();
  if(raceContextValid(context)){
   ++postsLoadVersion;
   if(!S.posts.some(function(item){return item.id===post.id}))S.posts.push({id:post.id,data:post});
-  rebuild();filter="all";query="";$("#q").value="";renderChips();renderFeed();note(isVisible(post)?"":"Results published to the selected club and event type.");window.scrollTo({top:0});
+  rebuild();filter="all";query="";$("#q").value="";renderChips();renderFeed();note(rankingWarning||(isVisible(post)?"Results published to the noticeboard.":"Results published to the selected club and event type."));window.scrollTo({top:0});
  }
 });
 var isAdmin=false,dbOn=false,sel=null,pd=null,view="board",LS={members:{},notices:{}};
@@ -1316,14 +1321,12 @@ var entryCalendarEvents=[],entryCalendarSignature="";
 var entryDivisions=["Div 1","Div 2","Div 3","Div 4","Div 5","Div 6","Junior","Open"];
 var entryBoats=["K1","K2","C1","C2","GP","Surfski"];
 var entryRaceTypes=["marathon","surfski","sprint","wild-water-racing","club-event"];
-function combinedRaceCalendar(){return view==="cal"&&calMode==="all"}
-function canViewEntryRaces(){return !!(authOK&&session&&(combinedRaceCalendar()||hasActiveMembership(CL.id)||isCommitteeForCurrentContext()))}
+function canViewEntryRaces(){return !!(authOK&&session&&(hasActiveMembership(CL.id)||isCommitteeForCurrentContext()))}
 function entryRaceVisible(race){
  if(!race||!canViewEntryRaces())return false;
  if(race.status==="closed")return canManageEntryRace(race);
  if(race.status!=="open")return false;
  var type=race.discipline==="club-event"?"club":race.discipline;
- if(combinedRaceCalendar())return fDisc==="all"||fDisc===type;
  if(canManageEntryRace(race))return true;
  if(type!=="club"&&!hasActiveMembership(race.discipline)&&!hasActiveMembership(race.host_club_id))return false;
  if(CL.disc)return race.discipline===CL.disc||canManageEntryRace(race);
@@ -1346,19 +1349,8 @@ function entryFeedSignature(){
 }
 function drawOpenRaces(){
  var container=$("#open-races");
- container.hidden=view!=="cal"||!canViewEntryRaces();
- if(container.hidden){
-  container.innerHTML="";
-  if(view==="board"&&entryFeedSnapshot!==entryFeedSignature())renderFeed();
-  return;
- }
- var h=entryListError?'<p class="meta" role="status">'+esc(entryListError)+'</p>':"";
- var lastStatus="";
- entryRaces.filter(entryRaceVisible).forEach(function(race){
-  if(race.status!==lastStatus){h+='<h2>'+(race.status==="open"?'Open race entries':'Closed race entries')+'</h2>';lastStatus=race.status}
-  h+=entryRaceCard(race);
- });
- if(container.innerHTML!==h)container.innerHTML=h;
+ container.hidden=true;container.innerHTML="";
+ if(view==="board"&&entryFeedSnapshot!==entryFeedSignature())renderFeed();
 }
 function entryRaceCard(race){
   var rows=entryRowsFor(race.id),open=!!entryListOpen[race.id],available=entryRaceOpen(race);
@@ -1579,7 +1571,7 @@ function exportRaceEntries(race){
   else if(!e.shiftKey&&document.activeElement===controls[controls.length-1]){e.preventDefault();controls[0].focus()}
  });
 });
-setInterval(function(){if(!document.hidden&&authOK&&session&&(view==="board"||view==="cal"))loadOpenEntryRaces()},30000);
+setInterval(function(){if(!document.hidden&&authOK&&session&&view==="board")loadOpenEntryRaces()},30000);
 var FEES={Adult:120,Student:70,Junior:50,Family:200};
 var NC={};
 function getDisciplines(){return CLUBS.filter(function(c){return !!c.disc})}
@@ -1651,7 +1643,7 @@ function when2(d){return d===0?"today":d===1?"tomorrow":"in "+d+" days"}
 function drawNext(){
  var b=$("#next");if(!b)return;
  var e=visEv().filter(function(x){return days(x.n.date)>=0})[0];
- if(!e){b.hidden=false;b.innerHTML='<b>No upcoming events</b><br><span>'+(isAdmin?'Add one in the Calendar and it will show here.':'Check back soon.')+'</span>';return}
+ if(!e){b.hidden=false;b.innerHTML='<b>No upcoming events</b><br><span>'+(isAdmin?'Add one from the Noticeboard and it will show here.':'Check back soon.')+'</span>';return}
  var n=e.n,d=days(n.date);b.hidden=false;
  b.innerHTML='<b>Next event: '+esc(n.title)+'</b><br><span>'+(d===0?"Today":d===1?"Tomorrow":"In "+d+" days")+', '+fdate(n.date)+(n.time?', '+esc(n.time):'')+(n.place?', '+esc(n.place):'')+'</span>';
 }
@@ -1681,7 +1673,7 @@ $("#soon").addEventListener("click",function(e){
  if(e.target.closest("[data-viewall]")){calMode="all";ensureAll();setView("cal");drawCal();return}
  var b=e.target.closest("[data-ev],[data-evedit],[data-discuss]");if(!b)return;
  if(b.hasAttribute("data-discuss")){var did=b.getAttribute("data-discuss"),dv=visEv().filter(function(x){return x.id===did})[0];if(dv&&canSeeEventDiscussion(dv))openThreadFor(evTid(dv),dv.n.title,"event",eventScope(dv));return}
- if(b.hasAttribute("data-evedit")){editId=b.getAttribute("data-evedit");var n=LS.notices[editId];if(n&&n.date){CAL.y=+n.date.slice(0,4);CAL.m=+n.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView();return}
+ if(b.hasAttribute("data-evedit")){openEventEditor(b.getAttribute("data-evedit"));return}
  var id=b.getAttribute("data-ev"),wasOpen=openEv===id;openEv=wasOpen?null:id;if(!wasOpen){var detailEvent=visEv().filter(function(x){return x.id===id})[0];if(detailEvent)markDiscussionRead(evTid(detailEvent))}drawSoon();
 });
 function upcomingEventVisibleInContext(e){
@@ -1724,28 +1716,42 @@ function drawCal(){
  h+='</div>';
  var ml=calSel?ev.filter(function(e){return e.n.date===calSel}):[];
  if(calSel)h+='<h3>'+esc(fdateL(calSel))+'</h3>';
- h+=ml.length?ml.map(function(e){var n=e.n;return '<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+eventTypeColor(n.disc)+'">'+eventTypeLabel(n.disc)+'</span>'+(n.is_ranking?' <span class="st">Ranking Race</span>':'')+'<div class="meta">'+(n.time?esc(n.time)+(n.place?', ':''):'')+esc(n.place||"")+'</div>'+dlink(e.id,n,e.club||"")+'</span><span class="meta">'+fdate(n.date)+(isAdmin?' <button class="act" data-a="cedit" data-id="'+e.id+'" type="button">Edit</button> <button class="act" data-a="cdel" data-id="'+e.id+'" type="button">Remove</button>':'')+'</span></div>'}).join(""):(calSel?'<p class="meta">No events on this date.</p>':'<p class="meta">Tap a date to see its events.</p>');
+ h+=ml.length?ml.map(function(e){var n=e.n;return '<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+eventTypeColor(n.disc)+'">'+eventTypeLabel(n.disc)+'</span>'+(n.is_ranking?' <span class="st">Ranking Race</span>':'')+'<div class="meta">'+(n.time?esc(n.time)+(n.place?', ':''):'')+esc(n.place||"")+'</div>'+dlink(e.id,n,e.club||"")+'</span><span class="meta">'+fdate(n.date)+'</span></div>'}).join(""):(calSel?'<p class="meta">No events on this date.</p>':'<p class="meta">Tap a date to see its events.</p>');
+ el.innerHTML=h;
+}
+function openEventEditor(id){
+ if(!isAdmin)return;
+ editId=id||null;
+ var el=$("#event-modal .mbox"),h="";
  if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Add to the calendar</h3><select id="c-d" aria-label="Type">'+(CL.disc?getDisciplines().filter(function(d){return d.id===CL.disc&&raceTypes.indexOf(d.id)!==-1}):[{id:"club",name:"Club event"}].concat(getDisciplines().filter(function(d){return raceTypes.indexOf(d.id)!==-1}))).map(function(d){return '<option value="'+escA(d.id)+'">'+esc(d.name)+'</option>'}).join("")+'</select><label class="entry-check" id="c-ranking-wrap"'+(CL.disc==="marathon"?"":" hidden")+'><input id="c-ranking" type="checkbox"'+(CL.disc==="marathon"?" checked":"")+'> 🏅 Ranking Race (counts toward Divisional Rankings &amp; Ribadesella Trophy)</label><input id="c-t" placeholder="Event name" aria-label="Event name" maxlength="90"><input id="c-dt" type="date" aria-label="Event date"><input id="c-tm" type="time" aria-label="Start time"><input id="c-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="c-b" placeholder="Details" aria-label="Details" maxlength="300" style="width:100%"><label class="meta" for="c-f" style="display:block;margin-top:8px">Attach the event notice (image or PDF, optional)</label><input id="c-f" type="file" accept="image/*,application/pdf"><button class="btn" data-a="cadd" type="button">Add event</button><p class="meta">Events appear on the global calendar. Club events are scoped to this club, discipline events to their discipline, and existing Open events remain shared.</p></div>';
  el.innerHTML=h;
- if(editId&&LS.notices[editId]&&isAdmin){var en=LS.notices[editId],typeSelect=$("#c-d");if(!Array.prototype.some.call(typeSelect.options,function(option){return option.value===en.disc})){var legacyOption=document.createElement("option");legacyOption.value=en.disc;legacyOption.textContent=eventTypeLabel(en.disc)+" (existing)";typeSelect.appendChild(legacyOption)}typeSelect.value=en.disc;$("#c-ranking-wrap").hidden=en.disc!=="marathon";$("#c-ranking").checked=en.is_ranking===true;$("#c-t").value=en.title;$("#c-dt").value=en.date||"";$("#c-tm").value=en.time||"";if(en.nf)$("#c-f").insertAdjacentHTML("afterend",'<div class="meta">A notice is attached. Choose a file to replace it.</div>');$("#c-p").value=en.place||"";$("#c-b").value=en.body||"";var sb=$("[data-a=cadd]");sb.textContent="Save changes";sb.insertAdjacentHTML("afterend",' <button class="act" data-a="ccancel" type="button">Cancel</button>');$("#v-cal .panel h3").textContent="Edit event"}
+ el.insertAdjacentHTML("beforeend",'<p class="meta" id="event-error" role="status" aria-live="polite"></p>');
+ var sb=$("[data-a=cadd]");sb.insertAdjacentHTML("afterend",' <button class="act" data-a="ccancel" type="button">Cancel</button>'+(editId?' <button class="act" data-a="cdel" type="button">Remove event</button>':''));
+ if(editId&&LS.notices[editId]){var en=LS.notices[editId],typeSelect=$("#c-d");if(!Array.prototype.some.call(typeSelect.options,function(option){return option.value===en.disc})){var legacyOption=document.createElement("option");legacyOption.value=en.disc;legacyOption.textContent=eventTypeLabel(en.disc)+" (existing)";typeSelect.appendChild(legacyOption)}typeSelect.value=en.disc;$("#c-ranking-wrap").hidden=en.disc!=="marathon";$("#c-ranking").checked=en.is_ranking===true;$("#c-t").value=en.title;$("#c-dt").value=en.date||"";$("#c-tm").value=en.time||"";if(en.nf)$("#c-f").insertAdjacentHTML("afterend",'<div class="meta">A notice is attached. Choose a file to replace it.</div>');$("#c-p").value=en.place||"";$("#c-b").value=en.body||"";sb.textContent="Save changes";el.querySelector("h3").textContent="Edit event"}
+ $("#event-modal").hidden=false;$("#c-t").focus();
 }
+$("#event-create-btn").addEventListener("click",function(){openEventEditor(null)});
 $("#v-cal").addEventListener("click",function(e){
  var dl=e.target.closest("[data-event-post]");if(dl){openCalendarPost(dl.getAttribute("data-event-post"),dl.getAttribute("data-event-thread"));return}
- var mb=e.target.closest("[data-m]");if(mb){calMode=mb.getAttribute("data-m");if(calMode==="all")ensureAll();drawCal();drawOpenRaces();loadOpenEntryRaces();return}
- var dd=e.target.closest("[data-d]");if(dd){var d0=dd.getAttribute("data-d"),keep={};["c-d","c-t","c-tm","c-p","c-b"].forEach(function(i){var x=$("#"+i);if(x)keep[i]=x.value});var keepRanking=$("#c-ranking")&&$("#c-ranking").checked;calSel=(calSel===d0)?null:d0;drawCal();Object.keys(keep).forEach(function(i){var x=$("#"+i);if(x&&!editId)x.value=keep[i]});if($("#c-ranking")&&!editId)$("#c-ranking").checked=keepRanking;if($("#c-ranking-wrap")&&!editId)$("#c-ranking-wrap").hidden=$("#c-d").value!=="marathon";return}
+ var mb=e.target.closest("[data-m]");if(mb){calMode=mb.getAttribute("data-m");if(calMode==="all")ensureAll();drawCal();return}
+ var dd=e.target.closest("[data-d]");if(dd){var d0=dd.getAttribute("data-d");calSel=(calSel===d0)?null:d0;drawCal();return}
  var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
  if(a==="prev"){calSel=null;CAL.m--;if(CAL.m<0){CAL.m=11;CAL.y--}drawCal()}
  if(a==="next"){calSel=null;CAL.m++;if(CAL.m>11){CAL.m=0;CAL.y++}drawCal()}
- if(a==="cadd"){var t=$("#c-t").value.trim(),dt=$("#c-dt").value;if(!t||!dt)return;var nid=editId||"k"+Date.now().toString(36),old=(editId&&LS.notices[editId])||null,nts=(old&&old.ts)||Date.now(),f=$("#c-f").files[0],eventType=$("#c-d").value;if(raceTypes.indexOf(eventType)===-1&&!(old&&eventType&&old.disc===eventType)){cnote("Select a valid event type.");return}var o={disc:eventType,title:t,date:dt,time:$("#c-tm").value,place:$("#c-p").value.trim(),body:$("#c-b").value.trim(),ts:nts};if(eventType==="marathon"&&$("#c-ranking").checked)o.is_ranking=true;if(eventType==="club")o.club_id=CL.id;editId=null;
-  var fin=function(nf){if(nf)o.nf=nf;else if(old&&old.nf)o.nf=old.nf;calSel=dt;CAL.y=+dt.slice(0,4);CAL.m=+dt.slice(5,7)-1;put("notices",nid,o);if(!dbOn)feedRefresh()};
+});
+$("#event-modal").addEventListener("click",function(e){
+ if(e.target===this){this.hidden=true;editId=null;return}
+ var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
+ if(a==="cadd"){var t=$("#c-t").value.trim(),dt=$("#c-dt").value;if(!t||!dt){$("#event-error").textContent="Enter an event name and date.";return}var nid=editId||"k"+Date.now().toString(36),old=(editId&&LS.notices[editId])||null,nts=(old&&old.ts)||Date.now(),f=$("#c-f").files[0],eventType=$("#c-d").value;if(raceTypes.indexOf(eventType)===-1&&!(old&&eventType&&old.disc===eventType)){$("#event-error").textContent="Select a valid event type.";return}var o={disc:eventType,title:t,date:dt,time:$("#c-tm").value,place:$("#c-p").value.trim(),body:$("#c-b").value.trim(),ts:nts};if(eventType==="marathon"&&$("#c-ranking").checked)o.is_ranking=true;if(eventType==="club")o.club_id=CL.id;
+  var fin=function(nf){if(nf)o.nf=nf;else if(old&&old.nf)o.nf=old.nf;calSel=dt;CAL.y=+dt.slice(0,4);CAL.m=+dt.slice(5,7)-1;put("notices",nid,o);editId=null;$("#event-modal").hidden=true;if(!dbOn)feedRefresh()};
   if(!f){fin(null);return}
   var img=f.type.indexOf("image/")===0;
   if(!dbOn||!AS){fin({url:URL.createObjectURL(f),type:img?"image":"pdf",name:f.name});return}
-  cnote("Uploading…");(img?resize(f):Promise.resolve(f)).then(function(b){return AS.upload(b,f.name)}).then(function(r){cnote("");fin({id:r.id,url:r.url,type:img?"image":"pdf",name:f.name})}).catch(function(error){console.error("Supabase notice upload failed",error);cnote("Couldn’t upload the notice, so the event was not saved.")})}
- if(a==="cedit"){editId=b.getAttribute("data-id");drawCal();var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView()}
- if(a==="ccancel"){editId=null;drawCal()}
- if(a==="cdel"){del("notices",b.getAttribute("data-id"));if(!dbOn)feedRefresh()}
+  $("#event-error").textContent="Uploading…";(img?resize(f):Promise.resolve(f)).then(function(b){return AS.upload(b,f.name)}).then(function(r){fin({id:r.id,url:r.url,type:img?"image":"pdf",name:f.name})}).catch(function(error){console.error("Supabase notice upload failed",error);$("#event-error").textContent="Couldn’t upload the notice, so the event was not saved."})}
+ if(a==="ccancel"){editId=null;this.hidden=true}
+ if(a==="cdel"&&editId&&window.confirm("Remove this event?")){del("notices",editId);editId=null;this.hidden=true;if(!dbOn)feedRefresh()}
 });
+$("#event-modal").addEventListener("keydown",function(e){if(e.key==="Escape"){e.preventDefault();editId=null;this.hidden=true}});
 function ensureAll(){
  if(!dbOn||allOn)return;allOn=true;
  CLUBS.forEach(function(c){DB.collection(c.prefix+"notices").onSnapshot(function(s){ALL[c.id]=docs(s);if(view==="cal")drawCal();drawSoon();drawChatBadges();if(!$("#race-modal").hidden)refreshRaceCalendarPrefill()},function(error){console.error("Calendar event listener failed for "+c.id,error);if(!$("#race-create-modal").hidden)$("#entry-calendar-hint").textContent="Some calendar events couldn’t be loaded. You can enter a race manually."})});
@@ -1773,7 +1779,8 @@ function drawAll(el,seg){
   h+='<div class="rowline"><span><b>'+esc(n.title)+'</b> <span class="st" style="color:'+eventTypeColor(n.disc)+'">'+eventTypeLabel(n.disc)+'</span>'+(n.is_ranking?' <span class="st">Ranking Race</span>':'')+'<div class="meta">'+(x.club?esc(cn(x.club))+', ':'')+(n.time?esc(n.time)+', ':'')+esc(n.place||"")+'</div>'+dlink(x.id,n,x.club)+'</span><span class="meta">'+fdate(n.date)+'</span></div>'});
  el.innerHTML=h;
 }
-$("#v-cal").addEventListener("change",function(e){if(e.target.id==="c-d"){var wrap=$("#c-ranking-wrap");if(wrap){wrap.hidden=e.target.value!=="marathon";if(!wrap.hidden&&!editId)$("#c-ranking").checked=true}return}if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal();drawOpenRaces();if(combinedRaceCalendar())loadOpenEntryRaces()}});
+$("#event-modal").addEventListener("change",function(e){if(e.target.id==="c-d"){var wrap=$("#c-ranking-wrap");wrap.hidden=e.target.value!=="marathon";if(!wrap.hidden&&!editId)$("#c-ranking").checked=true}});
+$("#v-cal").addEventListener("change",function(e){if(e.target.id==="f-disc"){fDisc=e.target.value;drawCal()}});
 var clubCornerSections=[["about","About"],["membership","Membership"],["policies","Policies"],["committee","Committee"],["contact","Contact Us"]];
 var disciplineCornerSections=[["about","About"],["getting-started","Getting started"],["rules","Rules"]];
 var marathonDivisions=["Div 1 Open","Div 1 Women","Div 2","Div 3","Div 4","Div 5 Open","Div 5 Women","Div 7 Men","Div 7 Women","Div 7 Boys U15","Div 7 Girls U15","K2 Long Course","K2 Short Course","GP Men","GP Women","Canoe"];
@@ -2836,16 +2843,23 @@ function openNameModal(required){
  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="live-name-title"><h3 id="live-name-title" style="margin:0 0 8px">Your display name</h3><input class="pe" id="live-name-input" aria-label="Your display name" placeholder="Name shown on comments" maxlength="30" value="'+escA(liveName)+'"><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" type="button" data-name-save>Save name</button>'+(required?'':'<button class="act" type="button" data-name-cancel>Cancel</button>')+'</div></div>';
  m.hidden=false;var input=$("#live-name-input");if(input)input.focus();
 }
+function drawChatMemberChoices(){
+ var list=$("#chat-member-list"),empty=$("#chat-no-match");if(!list||!empty)return;
+ var matching=chatMembers.filter(function(u){return (u.name+" "+u.email).toLowerCase().indexOf(chatSearch.toLowerCase())!==-1});
+ var visible=chatSearch?matching:matching.slice(0,15);
+ list.innerHTML=visible.map(function(u){var selected=selectedChatMembers.indexOf(u.id)!==-1;return '<button class="crow" type="button" data-nc="'+escA(u.id)+'" aria-pressed="'+selected+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+esc(u.email||"Active member")+'</span></span><span aria-hidden="true">'+(selected?"✓":"+")+'</span></button>'}).join("");
+ empty.hidden=matching.length>0;
+ empty.textContent=chatMembers.length?"No members match this search.":"No other active members in this club.";
+ var hint=$("#chat-member-hint");if(hint)hint.hidden=!!chatSearch||matching.length<=15;
+}
 async function openModal(){
  var request=++chatMemberLoading,m=$("#modal");
  chatMembers=[];selectedChatMembers=[];chatSearch="";chatSubject="";chatStarting=false;
  function draw(message){
   if(request!==chatMemberLoading)return;
-  var visible=chatMembers.filter(function(u){return (u.name+" "+u.email).toLowerCase().indexOf(chatSearch.toLowerCase())!==-1});
-  var emptyMessage=chatMembers.length?"No members match this search.":(message?"":"No other active members in this club.");
-  var noMatchHidden=visible.length>0||(!chatMembers.length&&!!message);
   var isGroup=selectedChatMembers.length>1,startDisabled=!selectedChatMembers.length||(isGroup&&!chatSubject.trim());
-  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin:0 0 10px">New chat</h3>'+(message?'<p class="meta" role="status">'+esc(message)+'</p>':"")+'<input class="pe" id="chat-member-search" type="search" placeholder="Search by name or email" aria-label="Search members" value="'+escA(chatSearch)+'"'+(!chatMembers.length&&!!message?' disabled':'')+'>'+(visible.map(function(u){var selected=selectedChatMembers.indexOf(u.id)!==-1;return '<button class="crow" type="button" data-nc="'+escA(u.id)+'" data-search="'+escA((u.name+" "+u.email).toLowerCase())+'" aria-pressed="'+selected+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+esc(u.email||"Active member")+'</span></span><span aria-hidden="true">'+(selected?"✓":"+")+'</span></button>'}).join(""))+'<div id="chat-subject-wrap"'+(isGroup?'':' hidden')+'><label class="meta" for="chat-subject">Group chat subject (required)</label><input class="pe" id="chat-subject" type="text" maxlength="80" aria-label="Group chat subject" aria-required="'+isGroup+'"'+(isGroup?' required':'')+' value="'+escA(chatSubject)+'"></div><p class="meta" id="chat-no-match"'+(noMatchHidden?' hidden':'')+'>'+esc(emptyMessage)+'</p><p class="meta" id="chat-start-error" role="alert" hidden></p><div class="arow"><button class="btn" type="button" data-nc-start'+(startDisabled?' disabled':'')+'>Start chat'+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")+'</button><button class="act" type="button" data-nc-close>Cancel</button></div></div>';
+  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mt"><h3 id="mt" style="margin:0 0 10px">New chat</h3>'+(message?'<p class="meta" role="status">'+esc(message)+'</p>':"")+'<input class="pe" id="chat-member-search" type="search" placeholder="Search by name or email" aria-label="Search members" value="'+escA(chatSearch)+'"'+(!chatMembers.length&&!!message?' disabled':'')+'><p class="meta" id="chat-member-hint" hidden>Showing the first 15 members. Search to find others.</p><div id="chat-member-list"></div><div id="chat-subject-wrap"'+(isGroup?'':' hidden')+'><label class="meta" for="chat-subject">Group chat subject (required)</label><input class="pe" id="chat-subject" type="text" maxlength="80" aria-label="Group chat subject" aria-required="'+isGroup+'"'+(isGroup?' required':'')+' value="'+escA(chatSubject)+'"></div><p class="meta" id="chat-no-match" hidden></p><p class="meta" id="chat-start-error" role="alert" hidden></p><div class="arow"><button class="btn" type="button" data-nc-start'+(startDisabled?' disabled':'')+'>Start chat'+(selectedChatMembers.length?" ("+selectedChatMembers.length+")":"")+'</button><button class="act" type="button" data-nc-close>Cancel</button></div></div>';
+  drawChatMemberChoices();if(message&&!chatMembers.length)$("#chat-no-match").hidden=true;
   m.hidden=false;
  }
  draw("Loading active members…");
@@ -2880,12 +2894,7 @@ $("#modal").addEventListener("input",function(e){
   return;
  }
  if(e.target.id!=="chat-member-search")return;
- var query=e.target.value.toLowerCase(),visible=0;
- Array.prototype.forEach.call(this.querySelectorAll("[data-search]"),function(button){
-  var matches=button.getAttribute("data-search").indexOf(query)!==-1;
-  button.hidden=!matches;if(matches)visible++;
- });
- var empty=this.querySelector("#chat-no-match");if(empty)empty.hidden=visible>0;
+ chatSearch=e.target.value;drawChatMemberChoices();
 });
 $("#modal").addEventListener("click",function(e){
  if(e.target===this){if(!requireLiveName&&!chatStarting)closeModal();return}
@@ -2982,10 +2991,10 @@ $("#v-disc").addEventListener("click",function(e){
  var b=e.target.closest("[data-a]");if(!b)return;
  var a=b.getAttribute("data-a"),id=b.getAttribute("data-id");
  if(a==="npost"){var t=$("#n-t").value.trim();if(!t)return;put("notices","k"+Date.now().toString(36),{disc:$("#n-d").value,title:t,date:$("#n-dt").value,time:$("#n-tm").value,place:$("#n-p").value.trim(),body:$("#n-b").value.trim(),ts:Date.now()});if(!dbOn)feedRefresh()}
- if(a==="nedit"){editId=id;var en=LS.notices[id];if(en&&en.date){CAL.y=+en.date.slice(0,4);CAL.m=+en.date.slice(5,7)-1}drawCal();setView("cal");var fp=$("#v-cal .panel");if(fp)fp.scrollIntoView()}
+ if(a==="nedit"){openEventEditor(id)}
  if(a==="ndel"){del("notices",id);if(!dbOn)feedRefresh()}
 });
-function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","faq","disc","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");drawOpenRaces();if(v==="board"||v==="cal")loadOpenEntryRaces();if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner();if(v==="faq")drawFaq()}
+function setView(v,keep){view=v;document.body.setAttribute("data-view",v);["board","cal","corner","faq","disc","members","chat","thread","chatprefs"].forEach(function(k){$("#v-"+k).hidden=(k!==v)});$("#bar").hidden=(v!=="board");$("#board-h").hidden=(v!=="board");Array.prototype.forEach.call($("#tabs").children,function(b){var d=b.getAttribute("data-v");b.setAttribute("aria-pressed",d===v||(d==="chat"&&(v==="thread"||v==="chatprefs")))});cnote("");drawOpenRaces();if(v==="board")loadOpenEntryRaces();if(v==="chat")drawInbox();if(!keep)window.scrollTo({top:0});if(v==="corner")loadCorner();if(v==="faq")drawFaq()}
 $("#tabs").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(b)setView(b.getAttribute("data-v"))});
 $("#v-members").addEventListener("click",function(e){
  var b=e.target.closest("[data-a]");if(!b)return;
@@ -3314,7 +3323,7 @@ document.addEventListener("visibilitychange",function(){
  if(document.visibilityState!=="visible")return;
  subscribeToChatMessages();
  if(!session||!authOK||!uid)return;
- if(view==="board"||view==="cal")loadOpenEntryRaces();
+ if(view==="board")loadOpenEntryRaces();
  var activeThread=curT&&CH.threads[curT];
  var activeThreadId=activeThread&&(activeThread.kind==="dm"||activeThread.kind==="group-dm")?(activeThread.threadId||activeThread.id):null;
  loadDmMessages(activeThreadId);
@@ -3585,8 +3594,14 @@ function notifyIncomingDm(row){
 }
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){if(e.data&&e.data.type==="OPEN_CHAT")navigateToChatMessage(e.data)});
 /* ---------- Accounts, membership and roles (Supabase Auth) ---------- */
-var session=null,myMs=[],authOK=false,authResolve=null,authUserId=null;
+var session=null,myMs=[],authOK=false,authResolve=null,authUserId=null,suppressAuthReload=false;
 function getErr(e){return (e&&e.message)||"Something went wrong. Please try again."}
+function homeClubOptions(selected){
+ var clubs=CLUBS.filter(function(c){return !c.disc&&c.id!=="other"});
+ var options='<option value="">Select a club</option>'+clubs.map(function(c){return '<option value="'+escA(c.id)+'"'+(selected===c.id?' selected':'')+'>'+esc(c.name)+'</option>'}).join("");
+ if(selected&&selected!=="other"&&!clubs.some(function(c){return c.id===selected}))options+='<option value="'+escA(selected)+'" selected>'+esc(selected)+' (previous selection)</option>';
+ return options+'<option value="other"'+(selected==="other"?' selected':'')+'>Other</option>';
+}
 function rankOf(r){return r==="admin"?3:r==="committee"?2:r==="member"?1:0}
 function joinOptions(){
  var joined={};
@@ -3639,7 +3654,7 @@ async function loadAuth(){
  }
  authUserId=nextUserId;
  session=nextSession;
- if(!session){myMs=[];authOK=false;return}
+ if(!session||!session.user||!session.user.email_confirmed_at){myMs=[];authOK=false;return}
  uid=session.user.id;
  var r=await supabaseClient.from("memberships").select("user_id,club_id,role,status").eq("user_id",uid);
  if(r.error)throw r.error;
@@ -3670,12 +3685,24 @@ function showAuth(mode,msg){
  var up=mode==="up";
  setModal('<h3 style="margin:0 0 8px">'+(up?"Create your account":"Sign in to Eddyline")+'</h3>'
   +(up?'<input class="pe" id="au-name" placeholder="Your name" autocomplete="name" maxlength="30">':'')
+  +(up?'<label for="au-club">Your club</label><select class="pe" id="au-club">'+homeClubOptions("")+'</select><p class="meta">This does not request membership. You can subscribe to disciplines after verifying your email.</p>':'')
   +'<input class="pe" id="au-email" type="email" placeholder="Email" autocomplete="email">'
   +'<input class="pe" id="au-pass" type="password" placeholder="Password (8+ characters)" autocomplete="'+(up?"new-password":"current-password")+'">'
   +'<div class="arow"><button class="btn" type="button" data-auth="'+(up?"signup":"signin")+'">'+(up?"Create account":"Sign in")+'</button>'
   +'<button class="act" type="button" data-auth="'+(up?"to-in":"to-up")+'">'+(up?"I have an account":"Create an account")+'</button></div>'
   +(up?'':'<button class="lnk" type="button" data-auth="reset">Forgot password?</button>'),true);
  amsg(msg);
+ if(up){
+  var clubSelect=$("#au-club");
+  loadClubsFromDb().then(function(loaded){
+   if(!loaded||!clubSelect.isConnected)return;
+   var selected=clubSelect.value;clubSelect.innerHTML=homeClubOptions(selected);
+  });
+ }
+}
+function showVerification(email,message){
+ setModal('<h3 style="margin:0 0 8px">Verify your email</h3><p class="meta">Check your inbox and spam folder for the verification link. Confirm your email before signing in.</p><input class="pe" id="verify-email" type="email" aria-label="Email" placeholder="Email" value="'+escA(email||"")+'"><div class="arow"><button class="btn" type="button" data-auth="resend">Resend verification email</button><button class="act" type="button" data-auth="to-in">Back to sign in</button></div>',true);
+ amsg(message);
 }
 function openRecovery(){
  setModal('<h3 style="margin:0 0 8px">Choose a new password</h3><input class="pe" id="au-pass" type="password" placeholder="New password (8+ characters)" autocomplete="new-password"><button class="btn" type="button" data-auth="newpass">Save password</button>',true);
@@ -3691,8 +3718,9 @@ function showJoin(){
 }
 
 async function openAcct(){
- if(!session)return;
+ if(!session||!authOK)return;
  var h='<h3 style="margin:0">Account</h3><p class="meta" style="margin:4px 0 10px">'+esc(liveName)+' · '+esc(session.user.email||"")+'</p>';
+ h+='<label for="profile-club">Your club</label><div class="arow"><select class="pe" id="profile-club" style="flex:1 1 180px;margin:0">'+homeClubOptions((session.user.user_metadata||{}).home_club||"")+'</select><button class="act" type="button" data-auth="save-club">Save club</button></div><p class="meta">Your club selection does not change your memberships or discipline subscriptions.</p>';
  h+=myMs.filter(function(m){return m.club_id===CL.id}).map(function(m){var c=CLUBS.filter(function(x){return x.id===m.club_id})[0],leaveLabel=c&&c.disc?"Unsubscribe":"Leave";return '<div class="arow"><span><b>'+esc(cn(m.club_id)||m.club_id)+'</b></span><span class="pill">'+esc(m.status==="pending"?"Waiting for approval":m.role)+'</span><button class="act" type="button" data-auth="leave" data-membership="'+escA(m.club_id)+'">'+leaveLabel+'</button></div>'}).join("");
  var opts=joinOptions();
  if(opts)h+='<h3 class="ph3">Join another club or discipline</h3><div class="arow"><select class="pe" id="jn-club" aria-label="Club or discipline" style="flex:1 1 180px;margin:0">'+opts+'</select><button class="act" type="button" data-auth="join">Request</button></div>';
@@ -3739,17 +3767,39 @@ $("#modal").addEventListener("click",async function(e){
   if(a==="refresh"){await authStep();return}
   if(a==="signin"){
    var r1=await supabaseClient.auth.signInWithPassword({email:val("au-email"),password:el("au-pass").value});
-   if(r1.error)throw r1.error;
+   if(r1.error){if(/email.*not confirmed/i.test(getErr(r1.error))){showVerification(val("au-email"));return}throw r1.error}
    await authStep();return;
   }
   if(a==="signup"){
-   var nm=val("au-name"),pw=el("au-pass").value;
+   var nm=val("au-name"),pw=el("au-pass").value,email=val("au-email"),homeClub=val("au-club");
    if(!nm){amsg("Add your name so other members know who you are.");return}
+   if(!email){amsg("Enter your email address.");return}
+   if(!homeClub){amsg("Select your club or Other.");return}
    if(pw.length<8){amsg("Use a password with at least 8 characters.");return}
-   var r2=await supabaseClient.auth.signUp({email:val("au-email"),password:pw,options:{data:{display_name:nm.slice(0,30)},emailRedirectTo:location.origin+location.pathname}});
+   var r2=await supabaseClient.auth.signUp({email:email,password:pw,options:{data:{display_name:nm.slice(0,30),home_club:homeClub},emailRedirectTo:location.origin+location.pathname}});
    if(r2.error)throw r2.error;
-   if(!r2.data.session){amsg("Check your email to confirm your account, then sign in.");return}
-   await authStep();return;
+   if(r2.data.session){
+    suppressAuthReload=true;
+    try{var signoutResult=await supabaseClient.auth.signOut();if(signoutResult.error)throw signoutResult.error}finally{suppressAuthReload=false}
+    session=null;authOK=false;myMs=[];uid=null;authUserId=null;
+    showAuth("in","Email verification is not configured on the service. Please contact an administrator.");return;
+   }
+   showVerification(email,"Check your inbox for the verification link.");return;
+  }
+  if(a==="resend"){
+   var verifyEmail=val("verify-email");if(!verifyEmail){amsg("Enter your email address.");return}
+   var resend=await supabaseClient.auth.resend({type:"signup",email:verifyEmail,options:{emailRedirectTo:location.origin+location.pathname}});
+   if(resend.error)throw resend.error;
+   amsg("Verification email sent. Check your inbox and spam folder.");return;
+  }
+  if(a==="save-club"){
+   if(!authOK||!session)throw new Error("Sign in to update your club.");
+   var clubChoice=val("profile-club");
+   if(!clubChoice){amsg("Select your club or Other.");return}
+   var updated=await supabaseClient.auth.updateUser({data:{home_club:clubChoice}});
+   if(updated.error)throw updated.error;
+   if(updated.data&&updated.data.user)session.user=updated.data.user;
+   amsg("Club selection saved.");return;
   }
   if(a==="reset"){
    var em=val("au-email");if(!em){amsg("Enter your email first.");return}
@@ -3825,6 +3875,7 @@ $("#acct-btn").addEventListener("click",function(){openAcct()});
 async function authStep(){
  try{await loadAuth()}catch(e){showAuth("in",getErr(e));return}
  if(!session){showAuth("in");return}
+ if(!authOK){showVerification(session.user&&session.user.email);return}
  authOK=true;requireLiveName=false;closeModal();
  renderBoardActions();
  $("#acct-btn").hidden=false;
@@ -3838,6 +3889,7 @@ function authBoot(){
    var nextUserId=nextSession&&nextSession.user?nextSession.user.id:null;
    if(ev==="INITIAL_SESSION"){authUserId=nextUserId;return}
    var previousUserId=authUserId||(authOK?uid:null);
+   if(suppressAuthReload)return;
    if(ev==="SIGNED_OUT"||(nextUserId&&previousUserId&&nextUserId!==previousUserId)){
     clearChatForAuthChange();
     authUserId=nextUserId;

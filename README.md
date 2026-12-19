@@ -13,6 +13,21 @@ bucket; access must be restricted by these policies rather than by hiding the
 key. The bucket must allow public reads for the public URLs used to display
 uploaded images.
 
+### Email verification and club selection
+
+Enable **Confirm email** in Supabase Auth before accepting registrations and
+allow the site's origin and path in the Auth redirect URL allow list. Configure
+email delivery and the confirmation template to use the redirect URL. The app
+blocks sessions without `email_confirmed_at` and offers a resend button, but
+client-side checks do not replace Supabase Auth configuration or RLS. If email
+confirmation is disabled, Supabase may automatically confirm users and grant
+API access; the app cannot enforce email ownership in that configuration.
+
+The sign-up and account club selection is stored in Auth user metadata as
+`home_club`. Choosing **Other** does not create a club or a membership; users
+can subscribe to disciplines separately. Club memberships still require the
+usual request and approval.
+
 ### Race results from photos
 
 Deploy an authenticated `rapid-task` Supabase Edge Function. It receives
@@ -31,7 +46,9 @@ tables with plain text. Tables with more than five results or multiple
 divisions show a preview by default; searching result names or clubs expands
 matching tables. The original photos are not attached to the post.
 Publishing results requires an active club membership and a selected event
-type. New photo-generated results use the usual `club` and `disc` fields plus
+type and race date. The result post is saved before ranking rows; if ranking
+insertion fails, the post remains published and an error is shown so the
+rankings can be corrected separately. New photo-generated results use the usual `club` and `disc` fields plus
 `race_cross_scope: true`: they appear to active members of that club and,
 for discipline results, active subscribers of that discipline. Club-event
 results appear only to members of the selected club. Existing post and event
@@ -48,15 +65,15 @@ The trigger identifies a paddler by discipline and their trimmed, lowercase
 name and club, so changing either name or club can result in a different
 number. If no season number exists, the entry is confirmed with a Pending
 number. Payment confirmation is self-reported, not payment verification.
-Open races and start lists refresh every 30 seconds while the Noticeboard or
-Calendar is visible. Closed races remain available to the host page's
+Open races and start lists refresh every 30 seconds while the Noticeboard is
+visible. Closed races remain available to the host page's
 committee for export and reopening. On the Noticeboard, race entries appear
 among posts in creation order and can be found with the Race Entry filter or
 by searching their title or discipline.
 On club and discipline pages, open races follow the upcoming-event scope;
-host committees can also manage their own races. Calendar’s All events mode
-shows open races across all clubs and disciplines, subject to its type filter.
-Authenticated users can enter those races even without a matching subscription.
+host committees can also manage their own races. The Calendar is read-only;
+committee members can add calendar events from the Noticeboard and edit them
+from their event details.
 When opening race entries, committee members can pre-fill editable race details
 from relevant upcoming calendar events. Existing Open events require a new
 discipline to be selected.
