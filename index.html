@@ -3576,6 +3576,7 @@ function inChatQuietHours(){
  return from<=to?cur>=from&&cur<to:cur>=from||cur<to;
 }
 function showChatNotification(info){
+  return;
  if(notifState()!=="on"||!info||!info.threadId)return;
  var data={clubId:info.clubId||"",threadId:String(info.threadId),senderId:info.senderId||"",messageId:info.messageId==null?"":String(info.messageId)};
  var options={body:info.body||"",icon:"./kayak-icon-v2.png",badge:"./kayak-badge5.png",tag:"chat:"+data.threadId,data:data};
