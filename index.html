@@ -2864,13 +2864,14 @@ function openNameModal(required){
  m.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="live-name-title"><h3 id="live-name-title" style="margin:0 0 8px">Your display name</h3><input class="pe" id="live-name-input" aria-label="Your display name" placeholder="Name shown on comments" maxlength="30" value="'+escA(liveName)+'"><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" type="button" data-name-save>Save name</button>'+(required?'':'<button class="act" type="button" data-name-cancel>Cancel</button>')+'</div></div>';
  m.hidden=false;var input=$("#live-name-input");if(input)input.focus();
 }
+function isDisciplinePage(){return !!(CL.disc||(CL._db&&CL._db.is_discipline))}
 function drawChatMemberChoices(){
  var list=$("#chat-member-list"),empty=$("#chat-no-match");if(!list||!empty)return;
  var matching=chatMembers.filter(function(u){return (u.name+" "+u.email).toLowerCase().indexOf(chatSearch.toLowerCase())!==-1});
  var visible=chatSearch?matching:matching.slice(0,15);
  list.innerHTML=visible.map(function(u){var selected=selectedChatMembers.indexOf(u.id)!==-1;return '<button class="crow" type="button" data-nc="'+escA(u.id)+'" aria-pressed="'+selected+'"><span class="ctx"><b>'+esc(u.name)+'</b><span class="cpv">'+esc(u.email||"Active member")+'</span></span><span aria-hidden="true">'+(selected?"✓":"+")+'</span></button>'}).join("");
  empty.hidden=matching.length>0;
- empty.textContent=chatMembers.length?"No members match this search.":"No other active members in this club.";
+ empty.textContent=chatMembers.length?"No members match this search.":(isDisciplinePage()?"No other subscribed members in this discipline.":"No other active members in this club.");
  var hint=$("#chat-member-hint");if(hint)hint.hidden=!!chatSearch||matching.length<=15;
 }
 async function openModal(){
@@ -2885,7 +2886,7 @@ async function openModal(){
  }
  draw("Loading active members…");
  if(!session||!authOK||!uid){draw("Sign in to start a private chat.");return}
- if(!myMs.some(function(member){return member.club_id===CL.id&&member.status==="active"})){draw("You must be an active member of this club to start a chat.");return}
+ if(!myMs.some(function(member){return member.club_id===CL.id&&member.status==="active"})){draw(isDisciplinePage()?"You must be subscribed to this discipline to start a chat.":"You must be an active member of this club to start a chat.");return}
  try{
   var clubId=CL.id,result=await supabaseClient.rpc("get_active_chat_members",{p_club:CL.id});
   if(result.error)throw result.error;
