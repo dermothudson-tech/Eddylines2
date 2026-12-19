@@ -2645,6 +2645,45 @@ async function getCurrentDmUser(){
  if(!authOK||!uid||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
  return user;
 }
+// Id of an existing thread whose participants are exactly `wanted` (sorted user ids); 1-on-1 lookups skip group threads
+async function findDmThreadIdByParticipants(wanted,user,requestEpoch){
+ var direct=wanted.length===2;
+ var matched=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("user_id",wanted);
+ if(matched.error)throw matched.error;
+ if(requestEpoch!==chatAuthEpoch||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
+ var candidateIds=[],byThread={};
+ (matched.data||[]).forEach(function(row){(byThread[String(row.thread_id)]=byThread[String(row.thread_id)]||[]).push(row.user_id)});
+ Object.keys(byThread).forEach(function(id){
+  if(wanted.every(function(memberId){return byThread[id].indexOf(memberId)!==-1}))candidateIds.push(id);
+ });
+ if(!candidateIds.length)return null;
+ var parts=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("thread_id",candidateIds);
+ if(parts.error)throw parts.error;
+ if(requestEpoch!==chatAuthEpoch||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
+ var allByThread={};
+ (parts.data||[]).forEach(function(row){(allByThread[String(row.thread_id)]=allByThread[String(row.thread_id)]||[]).push(row.user_id)});
+ var exact=candidateIds.filter(function(id){
+  var participants=(allByThread[id]||[]).slice().sort();
+  return participants.length===wanted.length&&participants.every(function(memberId,index){return memberId===wanted[index]});
+ });
+ if(exact.length&&direct){
+  var kinds=await supabaseClient.from("dm_threads").select("id,is_group,created_at").in("id",exact).order("created_at",{ascending:true});
+  if(kinds.error)throw kinds.error;
+  if(requestEpoch!==chatAuthEpoch||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
+  var one=(kinds.data||[]).filter(function(row){return !row.is_group})[0];
+  return one?String(one.id):null;
+ }
+ return exact[0]||null;
+}
+// Reuse the existing 1-on-1 thread with targetUserId (local state first, then Supabase); null when there isn't one yet
+async function findExistingDirectDmThreadId(targetUserId,user){
+ if(!targetUserId||!user||!user.id||targetUserId===user.id)return null;
+ var local=Object.keys(CH.threads).map(function(k){return CH.threads[k]}).filter(function(t){
+  return t&&t.kind!=="group-dm"&&t.participantIds&&t.participantIds.length===2&&t.participantIds.indexOf(user.id)!==-1&&t.participantIds.indexOf(targetUserId)!==-1;
+ })[0];
+ if(local)return local.threadId||local.id;
+ return findDmThreadIdByParticipants([user.id,targetUserId].sort(),user,chatAuthEpoch);
+}
 async function findOrCreateDmThread(otherIds,subject){
  var requestEpoch=chatAuthEpoch;
  var user=await getCurrentDmUser();
@@ -2654,26 +2693,8 @@ async function findOrCreateDmThread(otherIds,subject){
  var groupSubject=typeof subject==="string"?subject.trim():"";
  if(isGroup&&!groupSubject)throw new Error("A subject is required for group chats.");
  if(groupSubject.length>80)throw new Error("Group chat subjects must be 80 characters or fewer.");
- var matched=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("user_id",wanted);
- if(matched.error)throw matched.error;
- if(requestEpoch!==chatAuthEpoch||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
- var candidateIds=[],byThread={};
- (matched.data||[]).forEach(function(row){(byThread[String(row.thread_id)]=byThread[String(row.thread_id)]||[]).push(row.user_id)});
- Object.keys(byThread).forEach(function(id){
-  if(wanted.every(function(memberId){return byThread[id].indexOf(memberId)!==-1}))candidateIds.push(id);
- });
- if(candidateIds.length){
-  var parts=await supabaseClient.from("dm_participants").select("thread_id,user_id").in("thread_id",candidateIds);
-  if(parts.error)throw parts.error;
-  if(requestEpoch!==chatAuthEpoch||user.id!==uid)throw new Error("Your sign-in changed. Please try again.");
-  var allByThread={};
-  (parts.data||[]).forEach(function(row){(allByThread[String(row.thread_id)]=allByThread[String(row.thread_id)]||[]).push(row.user_id)});
-  var found=candidateIds.filter(function(id){
-   var participants=(allByThread[id]||[]).slice().sort();
-   return participants.length===wanted.length&&participants.every(function(memberId,index){return memberId===wanted[index]});
-  })[0];
-  if(found)return loadDmThreadMetadata(found,user.id);
- }
+ var found=await findDmThreadIdByParticipants(wanted,user,requestEpoch);
+ if(found)return loadDmThreadMetadata(found,user.id);
  var threadId=await createNewDmThread(otherIds,user,groupSubject);
  return loadDmThreadMetadata(threadId,user.id);
 }
@@ -2915,7 +2936,8 @@ $("#modal").addEventListener("click",function(e){
     if(userError)throw userError;
     if(!user||!user.id)throw new Error("Couldn’t get the signed-in user.");
     var selectedOtherIds=selected.filter(function(id){return id&&id!==user.id});
-    var threadId=await createNewDmThread(selectedOtherIds,user,subject);
+    var threadId=selectedOtherIds.length===1?await findExistingDirectDmThreadId(selectedOtherIds[0],user):null;
+    if(!threadId)threadId=await createNewDmThread(selectedOtherIds,user,subject);
     if(request!==chatMemberLoading)return;
     chatStarting=false;closeModal();await openCreatedDmThread(threadId);
    }catch(error){
