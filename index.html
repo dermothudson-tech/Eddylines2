@@ -3307,7 +3307,7 @@ function refreshClubDropdowns(){
 buildDD();
 var joinSelect=$("#jn-club");
 if(!joinSelect)return;
-var previous=joinSelect.value,options=joinOptions();
+var previous=joinSelect.value,options=joinOptions(joinSelect.hasAttribute("data-clubs-only"));
 joinSelect.innerHTML=options;
 if(previous&&Array.prototype.some.call(joinSelect.options,function(option){return option.value===previous}))joinSelect.value=previous;
 var joinButton=$("#modal [data-auth=join]");
@@ -3603,12 +3603,12 @@ function homeClubOptions(selected){
  return options+'<option value="other"'+(selected==="other"?' selected':'')+'>Other</option>';
 }
 function rankOf(r){return r==="admin"?3:r==="committee"?2:r==="member"?1:0}
-function joinOptions(){
+function joinOptions(clubsOnly){
  var joined={};
  myMs.forEach(function(m){if(m.status==="active"||m.status==="pending")joined[m.club_id]=true});
- var choices=CLUBS.filter(function(c){return !joined[c.id]});
+ var choices=CLUBS.filter(function(c){return !joined[c.id]&&(!clubsOnly||!c.disc)});
  if(!choices.length)return "";
- return '<optgroup label="Clubs">'+choices.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup><optgroup label="Disciplines">'+choices.filter(function(c){return !!c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup>';
+ return '<optgroup label="Clubs">'+choices.filter(function(c){return !c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup>'+(clubsOnly?"":'<optgroup label="Disciplines">'+choices.filter(function(c){return !!c.disc}).map(function(c){return '<option value="'+escA(c.id)+'">'+esc(c.name)+'</option>'}).join("")+'</optgroup>');
 }
 function isCommitteeForCurrentContext(){
  return !!(CL&&CL.id&&canManageEntity(CL.id));
@@ -3627,17 +3627,21 @@ function membershipNote(){
  if(CL.disc)n.innerHTML='You’re not subscribed to '+esc(CL.name)+' yet. Subscribe to see its noticeboard. <button class="act" type="button" data-membership-subscribe>Subscribe</button>';
  else n.textContent="You’re not a member of "+CL.name+" yet, so you can’t see its posts. Open Account to request to join.";
 }
+async function subscribeDiscipline(clubId){
+ if(!authOK||!uid||!CLUBS.some(function(club){return club.id===clubId&&club.disc}))throw new Error("Choose a valid discipline and sign in to subscribe.");
+ var existing=myMs.some(function(member){return member.club_id===clubId});
+ var result=existing
+  ? await supabaseClient.from("memberships").update({status:"active"}).eq("user_id",uid).eq("club_id",clubId)
+  : await supabaseClient.from("memberships").insert({user_id:uid,club_id:clubId,role:"member",status:"active"});
+ if(result.error)throw result.error;
+ await loadAuth();
+ if(!hasActiveMembership(clubId))throw new Error("The subscription could not be activated.");
+}
 $("#mnote").addEventListener("click",async function(e){
  var button=e.target.closest("[data-membership-subscribe]");if(!button||!CL.disc||!authOK||!uid)return;
  var clubId=CL.id;button.disabled=true;
  try{
-  var existing=myMs.some(function(member){return member.club_id===clubId});
-  var result=existing
-   ? await supabaseClient.from("memberships").update({status:"active"}).eq("user_id",uid).eq("club_id",clubId)
-   : await supabaseClient.from("memberships").insert({user_id:uid,club_id:clubId,role:"member",status:"active"});
-  if(result.error)throw result.error;
-  await loadAuth();
-  if(!hasActiveMembership(clubId))throw new Error("The subscription could not be activated.");
+  await subscribeDiscipline(clubId);
   applyAccess();await loadPosts();
  }catch(error){console.error("Discipline subscription failed",error);cnote("Couldn’t subscribe: "+getErr(error))}
  finally{if(button.isConnected)button.disabled=false}
@@ -3721,9 +3725,11 @@ async function openAcct(){
  if(!session||!authOK)return;
  var h='<h3 style="margin:0">Account</h3><p class="meta" style="margin:4px 0 10px">'+esc(liveName)+' · '+esc(session.user.email||"")+'</p>';
  h+='<label for="profile-club">Your club</label><div class="arow"><select class="pe" id="profile-club" style="flex:1 1 180px;margin:0">'+homeClubOptions((session.user.user_metadata||{}).home_club||"")+'</select><button class="act" type="button" data-auth="save-club">Save club</button></div><p class="meta">Your club selection does not change your memberships or discipline subscriptions.</p>';
- h+=myMs.filter(function(m){return m.club_id===CL.id}).map(function(m){var c=CLUBS.filter(function(x){return x.id===m.club_id})[0],leaveLabel=c&&c.disc?"Unsubscribe":"Leave";return '<div class="arow"><span><b>'+esc(cn(m.club_id)||m.club_id)+'</b></span><span class="pill">'+esc(m.status==="pending"?"Waiting for approval":m.role)+'</span><button class="act" type="button" data-auth="leave" data-membership="'+escA(m.club_id)+'">'+leaveLabel+'</button></div>'}).join("");
- var opts=joinOptions();
- if(opts)h+='<h3 class="ph3">Join another club or discipline</h3><div class="arow"><select class="pe" id="jn-club" aria-label="Club or discipline" style="flex:1 1 180px;margin:0">'+opts+'</select><button class="act" type="button" data-auth="join">Request</button></div>';
+ h+='<h3 class="ph3">My Clubs &amp; Disciplines</h3>'+(myMs.length?myMs.map(function(m){var name=cn(m.club_id)||m.club_id,status=m.status==="active"?(m.role||"member"):(m.status||"unknown");return '<div class="arow"><span><b>'+esc(name)+'</b></span><span class="pill">'+esc(status)+'</span><button class="act" type="button" data-auth="leave" data-membership="'+escA(m.club_id)+'" aria-label="Unsubscribe from '+escA(name)+'">Unsubscribe</button></div>'}).join(""):'<p class="meta">No club memberships or discipline subscriptions yet.</p>');
+ var disciplines=getDisciplines();
+ if(disciplines.length)h+='<h3 class="ph3">Discipline subscriptions</h3>'+disciplines.map(function(d){var joined=myMs.some(function(m){return m.club_id===d.id});return '<div class="arow"><span><b>'+esc(d.name)+'</b></span><button class="act" type="button" data-auth="'+(joined?'leave':'subscribe')+'" data-membership="'+escA(d.id)+'" aria-label="'+(joined?'Unsubscribe from ':'Subscribe to ')+escA(d.name)+'">'+(joined?'Unsubscribe':'Subscribe')+'</button></div>'}).join("");
+ var opts=joinOptions(true);
+ if(opts)h+='<h3 class="ph3">Join another club</h3><div class="arow"><select class="pe" id="jn-club" data-clubs-only aria-label="Club" style="flex:1 1 180px;margin:0">'+opts+'</select><button class="act" type="button" data-auth="join">Request</button></div>';
  var canManage=canManageEntity(CL.id),ac=canManage?[CL.id]:[];
  var currentClubAdmin=isCurrentClubAdmin()||adminClubs().length>0,currentClubStaff=canManage,queryClubs=ac.slice();
  if(queryClubs.length){
@@ -3756,9 +3762,13 @@ async function openAcct(){
 // Reload my memberships and role, refresh the UI, and redraw the account sheet
 async function afterChange(){await loadAuth();applyAccess();await loadPosts();await openAcct()}
 
+var accountMembershipBusy=false;
 $("#modal").addEventListener("click",async function(e){
  var b=e.target.closest("[data-auth]");if(!b)return;
  var a=b.getAttribute("data-auth"),el=function(id){return document.getElementById(id)},val=function(id){var x=el(id);return x?x.value.trim():""};
+ var membershipAction=a==="join"||a==="leave"||a==="subscribe";
+ if(membershipAction&&accountMembershipBusy){amsg("Please wait for the current membership change to finish.");return}
+ if(membershipAction)accountMembershipBusy=true;
  b.disabled=true;
  try{
   if(a==="to-up"||a==="to-in"){showAuth(a==="to-up"?"up":"in");return}
@@ -3819,14 +3829,27 @@ $("#modal").addEventListener("click",async function(e){
    var targetClub=CLUBS.filter(function(club){return club.id===js.value})[0];
    if(!targetClub)throw new Error("Please choose a valid club or discipline.");
    var targetIsDiscipline=!!(targetClub.disc||targetClub._db&&targetClub._db.is_discipline);
-   var r5=await supabaseClient.from("memberships").insert({user_id:uid,club_id:js.value,role:"member",status:targetIsDiscipline?"active":"pending"});
+   if(js.hasAttribute("data-clubs-only")&&targetIsDiscipline)throw new Error("Please choose a physical club.");
+   var targetStatus=targetIsDiscipline?"active":"pending";
+   var r5=myMs.some(function(member){return member.club_id===targetClub.id})
+    ? await supabaseClient.from("memberships").update({status:targetStatus}).eq("user_id",uid).eq("club_id",targetClub.id)
+    : await supabaseClient.from("memberships").insert({user_id:uid,club_id:targetClub.id,role:"member",status:targetStatus});
    if(r5.error)throw r5.error;
    if(authOK)await afterChange();else await authStep();
+   if(!myMs.some(function(member){return member.club_id===targetClub.id&&member.status===targetStatus}))throw new Error("The membership request could not be saved.");
+   return;
+  }
+  if(a==="subscribe"){
+   var disciplineId=b.getAttribute("data-membership");
+   if(myMs.some(function(member){return member.club_id===disciplineId}))throw new Error("This discipline is already in your memberships.");
+   await subscribeDiscipline(disciplineId);
+   applyAccess();await loadPosts();await openAcct();
    return;
   }
   if(a==="leave"){
    var membershipId=b.getAttribute("data-membership"),membership=CLUBS.filter(function(club){return club.id===membershipId})[0];
-   if(!membershipId||!membership||!window.confirm("Are you sure you want to "+(membership.disc?"unsubscribe from ":"leave ")+membership.name+"?"))return;
+   if(!membershipId||!myMs.some(function(member){return member.club_id===membershipId}))throw new Error("This membership is no longer available.");
+   if(!window.confirm("Are you sure you want to "+(membership&&membership.disc?"unsubscribe from ":"leave ")+(membership?membership.name:membershipId)+"?"))return;
    var rLeave=await supabaseClient.from("memberships").delete().eq("user_id",uid).eq("club_id",membershipId);
    if(rLeave.error)throw rLeave.error;
    await loadAuth();
@@ -3858,7 +3881,7 @@ $("#modal").addEventListener("click",async function(e){
    await afterChange();return;
   }
  }catch(err){amsg(getErr(err))}
- finally{if(b.isConnected)b.disabled=false}
+ finally{if(membershipAction)accountMembershipBusy=false;if(b.isConnected)b.disabled=false}
 });
 $("#modal").addEventListener("change",async function(e){
  var s=e.target.closest("[data-role-sel]");if(!s)return;

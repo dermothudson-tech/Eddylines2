@@ -26,7 +26,8 @@ API access; the app cannot enforce email ownership in that configuration.
 The sign-up and account club selection is stored in Auth user metadata as
 `home_club`. Choosing **Other** does not create a club or a membership; users
 can subscribe to disciplines separately. Club memberships still require the
-usual request and approval.
+usual request and approval. Account lists memberships across all pages and
+provides discipline subscription controls and a separate club-request menu.
 
 ### Race results from photos
 
