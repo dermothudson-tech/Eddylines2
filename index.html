@@ -413,7 +413,6 @@ section h3{margin:18px 0 6px;font-size:1.05rem}
 </div></div>
 
 <main><div class="wrap"><div id="open-races" hidden></div><section id="v-board">
-  <button class="act" id="event-create-btn" type="button" hidden>+ Add calendar event</button>
   <details class="composer" id="composer">
     <summary>Create a post</summary>
     <div class="row">
@@ -705,7 +704,6 @@ function renderBoardActions(){
  $("#board-actions").classList.toggle("has-race-entry",canOpenRaceEntry);
  $("#board-actions").classList.toggle("race-entry-only",canOpenRaceEntry&&!canSee);
  $("#create-post-btn").hidden=!canSee;$("#race-scan-btn").hidden=!canSee;
- $("#event-create-btn").hidden=!isAdmin;
  $("#board-actions").hidden=!canSee&&!canOpenRaceEntry;$("#composer").hidden=!canSee;
 }
 function renderFeed(){
@@ -1720,17 +1718,16 @@ function drawCal(){
  el.innerHTML=h;
 }
 function openEventEditor(id){
- if(!isAdmin)return;
- editId=id||null;
+ if(!isAdmin||!id)return;
+ editId=id;
  var el=$("#event-modal .mbox"),h="";
- if(isAdmin)h+='<div class="panel"><h3 style="margin-top:0">Add to the calendar</h3><select id="c-d" aria-label="Type">'+(CL.disc?getDisciplines().filter(function(d){return d.id===CL.disc&&raceTypes.indexOf(d.id)!==-1}):[{id:"club",name:"Club event"}].concat(getDisciplines().filter(function(d){return raceTypes.indexOf(d.id)!==-1}))).map(function(d){return '<option value="'+escA(d.id)+'">'+esc(d.name)+'</option>'}).join("")+'</select><label class="entry-check" id="c-ranking-wrap"'+(CL.disc==="marathon"?"":" hidden")+'><input id="c-ranking" type="checkbox"'+(CL.disc==="marathon"?" checked":"")+'> 🏅 Ranking Race (counts toward Divisional Rankings &amp; Ribadesella Trophy)</label><input id="c-t" placeholder="Event name" aria-label="Event name" maxlength="90"><input id="c-dt" type="date" aria-label="Event date"><input id="c-tm" type="time" aria-label="Start time"><input id="c-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="c-b" placeholder="Details" aria-label="Details" maxlength="300" style="width:100%"><label class="meta" for="c-f" style="display:block;margin-top:8px">Attach the event notice (image or PDF, optional)</label><input id="c-f" type="file" accept="image/*,application/pdf"><button class="btn" data-a="cadd" type="button">Add event</button><p class="meta">Events appear on the global calendar. Club events are scoped to this club, discipline events to their discipline, and existing Open events remain shared.</p></div>';
+ h+='<div class="panel"><h3 style="margin-top:0">Edit event</h3><select id="c-d" aria-label="Type">'+(CL.disc?getDisciplines().filter(function(d){return d.id===CL.disc&&raceTypes.indexOf(d.id)!==-1}):[{id:"club",name:"Club event"}].concat(getDisciplines().filter(function(d){return raceTypes.indexOf(d.id)!==-1}))).map(function(d){return '<option value="'+escA(d.id)+'">'+esc(d.name)+'</option>'}).join("")+'</select><label class="entry-check" id="c-ranking-wrap"'+(CL.disc==="marathon"?"":" hidden")+'><input id="c-ranking" type="checkbox"'+(CL.disc==="marathon"?" checked":"")+'> 🏅 Ranking Race (counts toward Divisional Rankings &amp; Ribadesella Trophy)</label><input id="c-t" placeholder="Event name" aria-label="Event name" maxlength="90"><input id="c-dt" type="date" aria-label="Event date"><input id="c-tm" type="time" aria-label="Start time"><input id="c-p" placeholder="Venue" aria-label="Venue" maxlength="60"><input id="c-b" placeholder="Details" aria-label="Details" maxlength="300" style="width:100%"><label class="meta" for="c-f" style="display:block;margin-top:8px">Attach the event notice (image or PDF, optional)</label><input id="c-f" type="file" accept="image/*,application/pdf"><button class="btn" data-a="cadd" type="button">Save changes</button></div>';
  el.innerHTML=h;
  el.insertAdjacentHTML("beforeend",'<p class="meta" id="event-error" role="status" aria-live="polite"></p>');
- var sb=$("[data-a=cadd]");sb.insertAdjacentHTML("afterend",' <button class="act" data-a="ccancel" type="button">Cancel</button>'+(editId?' <button class="act" data-a="cdel" type="button">Remove event</button>':''));
- if(editId&&LS.notices[editId]){var en=LS.notices[editId],typeSelect=$("#c-d");if(!Array.prototype.some.call(typeSelect.options,function(option){return option.value===en.disc})){var legacyOption=document.createElement("option");legacyOption.value=en.disc;legacyOption.textContent=eventTypeLabel(en.disc)+" (existing)";typeSelect.appendChild(legacyOption)}typeSelect.value=en.disc;$("#c-ranking-wrap").hidden=en.disc!=="marathon";$("#c-ranking").checked=en.is_ranking===true;$("#c-t").value=en.title;$("#c-dt").value=en.date||"";$("#c-tm").value=en.time||"";if(en.nf)$("#c-f").insertAdjacentHTML("afterend",'<div class="meta">A notice is attached. Choose a file to replace it.</div>');$("#c-p").value=en.place||"";$("#c-b").value=en.body||"";sb.textContent="Save changes";el.querySelector("h3").textContent="Edit event"}
+ var sb=$("[data-a=cadd]");sb.insertAdjacentHTML("afterend",' <button class="act" data-a="ccancel" type="button">Cancel</button> <button class="act" data-a="cdel" type="button">Remove event</button>');
+ if(LS.notices[editId]){var en=LS.notices[editId],typeSelect=$("#c-d");if(!Array.prototype.some.call(typeSelect.options,function(option){return option.value===en.disc})){var legacyOption=document.createElement("option");legacyOption.value=en.disc;legacyOption.textContent=eventTypeLabel(en.disc)+" (existing)";typeSelect.appendChild(legacyOption)}typeSelect.value=en.disc;$("#c-ranking-wrap").hidden=en.disc!=="marathon";$("#c-ranking").checked=en.is_ranking===true;$("#c-t").value=en.title;$("#c-dt").value=en.date||"";$("#c-tm").value=en.time||"";if(en.nf)$("#c-f").insertAdjacentHTML("afterend",'<div class="meta">A notice is attached. Choose a file to replace it.</div>');$("#c-p").value=en.place||"";$("#c-b").value=en.body||""}
  $("#event-modal").hidden=false;$("#c-t").focus();
 }
-$("#event-create-btn").addEventListener("click",function(){openEventEditor(null)});
 $("#v-cal").addEventListener("click",function(e){
  var dl=e.target.closest("[data-event-post]");if(dl){openCalendarPost(dl.getAttribute("data-event-post"),dl.getAttribute("data-event-thread"));return}
  var mb=e.target.closest("[data-m]");if(mb){calMode=mb.getAttribute("data-m");if(calMode==="all")ensureAll();drawCal();return}
@@ -1742,7 +1739,7 @@ $("#v-cal").addEventListener("click",function(e){
 $("#event-modal").addEventListener("click",function(e){
  if(e.target===this){this.hidden=true;editId=null;return}
  var b=e.target.closest("[data-a]");if(!b)return;var a=b.getAttribute("data-a");
- if(a==="cadd"){var t=$("#c-t").value.trim(),dt=$("#c-dt").value;if(!t||!dt){$("#event-error").textContent="Enter an event name and date.";return}var nid=editId||"k"+Date.now().toString(36),old=(editId&&LS.notices[editId])||null,nts=(old&&old.ts)||Date.now(),f=$("#c-f").files[0],eventType=$("#c-d").value;if(raceTypes.indexOf(eventType)===-1&&!(old&&eventType&&old.disc===eventType)){$("#event-error").textContent="Select a valid event type.";return}var o={disc:eventType,title:t,date:dt,time:$("#c-tm").value,place:$("#c-p").value.trim(),body:$("#c-b").value.trim(),ts:nts};if(eventType==="marathon"&&$("#c-ranking").checked)o.is_ranking=true;if(eventType==="club")o.club_id=CL.id;
+ if(a==="cadd"){var t=$("#c-t").value.trim(),dt=$("#c-dt").value;if(!t||!dt){$("#event-error").textContent="Enter an event name and date.";return}var nid=editId,old=LS.notices[editId]||null,nts=(old&&old.ts)||Date.now(),f=$("#c-f").files[0],eventType=$("#c-d").value;if(raceTypes.indexOf(eventType)===-1&&!(old&&eventType&&old.disc===eventType)){$("#event-error").textContent="Select a valid event type.";return}var o={disc:eventType,title:t,date:dt,time:$("#c-tm").value,place:$("#c-p").value.trim(),body:$("#c-b").value.trim(),ts:nts};if(eventType==="marathon"&&$("#c-ranking").checked)o.is_ranking=true;if(eventType==="club")o.club_id=CL.id;
   var fin=function(nf){if(nf)o.nf=nf;else if(old&&old.nf)o.nf=old.nf;calSel=dt;CAL.y=+dt.slice(0,4);CAL.m=+dt.slice(5,7)-1;put("notices",nid,o);editId=null;$("#event-modal").hidden=true;if(!dbOn)feedRefresh()};
   if(!f){fin(null);return}
   var img=f.type.indexOf("image/")===0;
